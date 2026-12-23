@@ -281,7 +281,8 @@ function findRevealed(){
 }
 const indoors=()=>revealed.size>0;
 // True if someone is hidden under a roof from the people on this device.
-const underRoof=f=>{const i=at(Math.floor(f.x/T),Math.floor((f.y-3)/T));return inside(Math.floor(f.x/T),Math.floor((f.y-3)/T))&&G.rf[i]>0&&!revealed.has(i)};
+// A doorway is the threshold, so whoever stands in it is not hidden.
+const underRoof=f=>{const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T),i=at(X,Y);return inside(X,Y)&&G.rf[i]>0&&G.o[i]!='d'&&!revealed.has(i)};
 const changed=()=>{checkRoofs();rooms();recolour();hud();save()};
 
 // ---------- actions (these run on the device that owns the island) ----------
@@ -821,7 +822,7 @@ function object(i,x,y){
   if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
   for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
- else if(o=='d'){s=anyoneOn(i)?S.D:S.d;lintel(i,x,y,X)}
+ else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
 }
@@ -855,7 +856,8 @@ function roofs(){
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
  // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
- for(let i=0;i<N;i++)if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i))put(cx,anyoneOn(i)?S.D:S.d,i%W*T,(i/W|0)*T-8,tint[i]);
+ for(let i=0;i<N;i++)if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
+  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}
 }
 // Season colour over everything, then the weather. Inside a house there is no rain.
 function weatherFx(){
@@ -872,6 +874,12 @@ function weatherFx(){
  if(k=='wind'){const c=[['#f6a5c0','#fbf6ea'],['#9be08a','#62c462'],['#e07a30','#f2b84b','#c9562b'],['#fbf6ea']][s];
   for(let j=0;j<24;j++){const x=((j*71+now*(80+j%4*25))%430)-20,y=(j*43+Math.sin(now*2.2+j)*10+240)%240;cx.fillStyle=c[j%c.length];cx.fillRect(x|0,y|0,2+(j%2),2)}}
 }
+// A player's sprite and where it goes: [sprite, x, y].
+function heroAt(w){const p=G.p[w],l=p.swing>0?3:0,lean=leanOf(w),dir=lean?lean.dir:p.dir;
+ return[HERO[w][dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l]}
+// An open door into a roofed house seen from outside: dark inside, not the floor.
+function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)){cx.fillStyle='#0f0c1a';cx.fillRect(X+3,Y+9,10,15)}
+ put(cx,open?S.D:S.d,X,Y,tint[i])}
 // While two players hug or kiss, they lean in and face each other.
 function leanOf(w){const f=fx.find(f=>f.a==w||f.b==w);if(!f)return null;const o=f.a==w?f.b:f.a,d=Math.sign(G.p[o].x-G.p[w].x)||1;return{d,dir:d>0?3:2,f}}
 const flat=o=>o=='f'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
@@ -881,8 +889,7 @@ function draw(){
  refresh();cx.drawImage(ground,0,0);findRevealed();
  cast.length=0;let n=0;
  for(const list of[folk,G.pals])for(const f of list)if(n<36&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
- for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||underRoof(p))continue;const l=p.swing>0?3:0,lean=leanOf(w),dir=lean?lean.dir:p.dir;
-  actor(n++,HERO[w][dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l,p.y,true)}
+ for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||underRoof(p))continue;const h=heroAt(w);actor(n++,h[0],h[1],h[2],p.y,true)}
  cast.sort(byY);
  // Walk down the rows, slotting people in between the things they stand behind and in front of.
  let c=0;const until=y=>{while(c<cast.length&&cast[c].y<y){const a=cast[c++];cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(a.x+3,Math.round(a.y)-1,10,2);blit(cx,a.s,a.x,a.top)}};
