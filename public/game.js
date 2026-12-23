@@ -239,12 +239,29 @@ function roofable(e){
  return{cells:[...e.cells,...e.edge],inner:e.cells,h:Math.min(...walls.map(ht))};
 }
 // The roof the player facing tile i would build: the room i is in, or the room behind the wall at i.
+const roomTries=i=>edgeOf(G.o[i])?DIR.map(([dx,dy])=>{const X=i%W+dx,Y=(i/W|0)+dy;return inside(X,Y)?at(X,Y):-1}):[i];
 function roofSpot(i){
  if(i<0)return null;
- const tries=edgeOf(G.o[i])?DIR.map(([dx,dy])=>{const X=i%W+dx,Y=(i/W|0)+dy;return inside(X,Y)?at(X,Y):-1}):[i];
- for(const j of tries){const r=roofable(enclosure(j));if(r&&!r.inner.some(c=>G.rf[c]))return r}
+ for(const j of roomTries(i)){const r=roofable(enclosure(j));if(r&&!r.inner.some(c=>G.rf[c]))return r}
  return null;
 }
+// Why a roof will not go on here: the closed room in front of the player, and its walls that are too low.
+function roofTrouble(i){
+ if(i<0)return null;
+ for(const j of roomTries(i)){const e=enclosure(j);if(e)return{e,short:e.edge.filter(c=>isWall(G.o[c])&&ht(c)<ROOF_AT),roofed:e.cells.some(c=>G.rf[c])}}
+ return null;
+}
+// A door joins two sides. In a wall running left to right you walk through it up and down, and the other way round.
+// These are the two tiles a door opens onto, which must stay free.
+function doorWay(j){
+ const X=j%W,Y=j/W|0,side=(x,y)=>inside(x,y)&&edgeOf(G.o[at(x,y)]);
+ const lr=side(X-1,Y)||side(X+1,Y),ud=side(X,Y-1)||side(X,Y+1);
+ // A door with no wall beside it yet, or walls on both axes, has no clear way through: keep nothing free.
+ if(lr==ud)return [];
+ const across=lr?[[0,-1],[0,1]]:[[-1,0],[1,0]];
+ return across.map(([dx,dy])=>inside(X+dx,Y+dy)?at(X+dx,Y+dy):-1).filter(k=>k>=0);
+}
+const blocksDoor=i=>{const X=i%W,Y=i/W|0;return DIR.some(([dx,dy])=>{const x=X+dx,y=Y+dy;return inside(x,y)&&G.o[at(x,y)]=='d'&&doorWay(at(x,y)).includes(i)})};
 // After any change, a roof stays only while its room is still closed and its walls still tall enough.
 function checkRoofs(){
  const keep=new Array(N).fill(0),done=new Uint8Array(N);let fell=-1;
@@ -308,6 +325,7 @@ function canPlace(p,it){
  if(it.id=='r')return !!roofSpot(i);
  if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
  if(G.o[i]&&G.o[i]!='S')return false;
+ if(solidObj(it.id)&&blocksDoor(i))return false;
  if(it.id=='F')return !G.fl[i];
  if(it.id=='0')return G.g[i]==2&&!G.fl[i];
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
@@ -332,7 +350,12 @@ function usePlace(p){
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
   const i=facing(p);
   if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
-  else if(it.id=='r')hint('A roof goes on a closed room whose walls are all at least '+ROOF_AT+' high. Place a wall on a wall to make it taller.');
+  else if(it.id=='r'){const r=roofTrouble(i);
+   hint(!r?'A roof goes on a closed room: walls all the way round, no gaps, and at most 40 tiles inside. Face the room, or stand inside it.'
+    :r.roofed?'This room already has a roof.'
+    :r.short.length?r.short.length+(r.short.length>1?' walls around this room are':' wall around this room is')+' lower than '+ROOF_AT+', marked in red. Place a wall on a wall to make it taller.'
+    :'This room cannot take a roof.')}
+  else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');return}
  beep(520,.06);guest()?send('p',p,p.it):place(p);
 }
@@ -653,6 +676,21 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('net').open|
  if(isKey(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}});
 addEventListener('keyup',e=>release(e.code));
 addEventListener('blur',()=>{down[0]=[];down[1]=[]});
+// Mouse, for player 1: left click hits, right click places. The player first turns towards the click,
+// so the tile next to them on that side is the one used. Touch taps on the picture do nothing here:
+// phones and tablets have their own buttons, and a stray tap should not knock anything down.
+$('view').addEventListener('contextmenu',e=>e.preventDefault());
+$('view').addEventListener('pointerdown',e=>{
+ if(e.pointerType!='mouse'||(e.button!=0&&e.button!=2))return;
+ e.preventDefault();
+ const p=G.p[mine[0]];
+ if(started&&p.on&&!B&&!pick&&$('end').hidden){
+  const r=view.getBoundingClientRect(),mx=(e.clientX-r.left)*384/r.width,my=(e.clientY-r.top)*240/r.height;
+  const dx=mx-p.x,dy=my-(p.y-6);
+  if(Math.abs(dx)>4||Math.abs(dy)>4)p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
+ }
+ press(e.button==0?'KeyF':'KeyG');
+});
 document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();press(b.dataset.k)};
  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>release(b.dataset.k)});
 
@@ -783,7 +821,7 @@ function object(i,x,y){
   if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
   for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
- else if(o=='d')s=anyoneOn(i)?S.D:S.d;
+ else if(o=='d'){s=anyoneOn(i)?S.D:S.d;lintel(i,x,y,X)}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
 }
@@ -796,6 +834,18 @@ function tallWall(s,n,colour){
   for(let L=0;L<n;L++)x.drawImage(sheet,colour?s.x:s.gx,colour?s.y:s.gy,16,24,0,(n-1-L)*8,16,24);tallWalls.set(key,c)}
  return c;
 }
+// The wall carries on above a door, as tall as the walls beside it, so a door in a tall wall has no gap over it.
+function lintel(i,x,y,X){
+ // The wall the door sits in runs left to right if there is wall beside it, or else up and down.
+ const flat=x>0&&isWall(G.o[i-1])||x<W-1&&isWall(G.o[i+1]);
+ const side=flat?[x>0?i-1:-1,x<W-1?i+1:-1]:[y>0?i-W:-1,y<H-1?i+W:-1];
+ const walls=side.filter(j=>j>=0&&isWall(G.o[j]));if(!walls.length)return;
+ const n=Math.min(...walls.map(ht));if(n<2)return;const o=G.o[walls[0]],same=j=>side.includes(j)&&G.o[j]==o;
+ const s=WALL[o][(same(i-1)?1:0)|(same(i+1)?2:0)|(same(i-W)?4:0)|(same(i+W)?8:0)];
+ cx.save();cx.beginPath();cx.rect(X,0,16,y*T-4);cx.clip();
+ for(let L=1;L<n;L++)put(cx,s,X,y*T-8-L*8,tint[i]);
+ cx.restore();
+}
 function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,1);cx.fillRect(x,y+1,7,2);cx.fillRect(x+1,y+3,5,1);cx.fillRect(x+2,y+4,3,1);cx.fillRect(x+3,y+5,1,1)}
 // A roof over every roofed tile, at the height of its walls, except over the house someone here is in.
 function roofs(){
@@ -804,6 +854,8 @@ function roofs(){
   put(cx,S.r,X,Y,tint[i]);cx.fillStyle='#1a1628';
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
+ // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
+ for(let i=0;i<N;i++)if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i))put(cx,anyoneOn(i)?S.D:S.d,i%W*T,(i/W|0)*T-8,tint[i]);
 }
 // Season colour over everything, then the weather. Inside a house there is no rain.
 function weatherFx(){
@@ -862,6 +914,9 @@ function draw(){
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
    else id=='F'?blit(cx,S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
+  // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
+  if(id=='r'){const r=roofSpot(i)?null:roofTrouble(i);if(r)for(const c of r.short){const x=c%W*T,y=(c/W|0)*T-8*ht(c)+4;
+   cx.fillStyle='#ef5d78';cx.fillRect(x,y,4,1);cx.fillRect(x,y,1,4);cx.fillRect(x+12,y,4,1);cx.fillRect(x+15,y,1,4);cx.fillRect(x,y+15,4,1);cx.fillRect(x,y+12,1,4);cx.fillRect(x+12,y+15,4,1);cx.fillRect(x+15,y+12,1,4)}}
   cx.fillStyle=p.no>0?'#1a1628':PC[w];
   cx.fillRect(X,Y,5,1);cx.fillRect(X,Y,1,5);cx.fillRect(X+11,Y,5,1);cx.fillRect(X+15,Y,1,5);cx.fillRect(X,Y+15,5,1);cx.fillRect(X,Y+11,1,5);cx.fillRect(X+11,Y+15,5,1);cx.fillRect(X+15,Y+11,1,5)}
  for(const b of bits){const x=Math.round(b.x),y=Math.round(b.y);

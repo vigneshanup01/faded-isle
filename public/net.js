@@ -74,9 +74,11 @@ $('chatform').onsubmit=e=>{e.preventDefault();const box=$('chatin'),t=box.value.
  if(!t){box.blur();return}
  if(net.ws?.readyState!=1){hint('Not connected. Wait a moment and try again.');return}
  if(performance.now()-chatAt<650)return;chatAt=performance.now();
- say({k:'chat',t:t.slice(0,120)});box.value='';if(matchMedia('(pointer:fine)').matches)box.blur()};
+ say({k:'chat',t:t.slice(0,120)});box.value=''}; // stay in the chat bar: Escape or a click on the game goes back
 $('chatin').onfocus=()=>{down[0]=[];down[1]=[]};
 $('chatin').onkeydown=e=>{if(e.key=='Escape'){e.preventDefault();e.target.blur()}};
+// The game picture cannot take focus, so clicking or tapping it leaves the chat bar by hand.
+$('stage').addEventListener('pointerdown',()=>{if(document.activeElement==$('chatin'))$('chatin').blur()});
 // Enter or T opens the chat. Enter on a button still presses the button.
 addEventListener('keydown',e=>{if(!net.role||e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('net').open||e.target.matches?.('input,textarea,select'))return;
  if(e.code=='KeyT'||e.key=='Enter'&&!e.target.matches?.('button,a')){e.preventDefault();$('chatin').focus()}});
