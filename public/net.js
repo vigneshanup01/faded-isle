@@ -44,15 +44,40 @@ function leave(){
  net.timer?.terminate();const played=net.role;
  Object.assign(net,{role:null,home:null,ready:false,timer:null});mine=[0,1];down[0]=[];down[1]=[];B=null;closeSay();
  if(played){if(h){let s=null;try{s=JSON.parse(h)}catch{}load(s)}else{for(const i of[1,2,3])G.p[i].on=false;for(const f of foes)if(f.by>0)f.by=-1}}
+ $('chatlog').replaceChildren();$('chatin').value='';
  hud();netUI();status('');
 }
-function netUI(){const on=!!net.role;$('host').hidden=$('joinform').hidden=on;$('leave').hidden=$('invite').hidden=!on;
+function netUI(){const on=!!net.role;$('chat').hidden=!on;$('host').hidden=$('joinform').hidden=on;$('leave').hidden=$('invite').hidden=!on;
  if(on)status(net.role=='guest'?'You are visiting island '+net.code+'.':'Your code is '+net.code+'. Send friends the link, or have them type the code.')}
 $('online').onclick=$('goonline').onclick=()=>{netUI();if(!net.role)status('');$('net').showModal()};
 $('host').onclick=()=>online('host',myCode());
 $('joinform').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();/^[A-Z]{4}$/.test(c)?online('guest',c):status('A code is four letters.')};
 $('leave').onclick=()=>{leave();$('net').close()};$('netclose').onclick=()=>$('net').close();
 $('invite').onclick=async()=>{try{await navigator.clipboard.writeText(link());status('Link copied. Send it to your friends.')}catch{status('Send your friends this link: '+link())}};
+
+// ---------- chat ----------
+// Lines go through the Room, which stamps who said them and sends them to everyone, us too.
+// Text is only ever shown with textContent, so a message cannot add anything to the page.
+let chatAt=0;
+function addChat(slot,text){
+ const log=$('chatlog'),li=document.createElement('li'),who=document.createElement('b');
+ who.textContent=slot==net.slot?'You':'Player '+(slot+1);who.style.color=PC[slot];
+ li.append(who,text);
+ const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<8;
+ log.append(li);while(log.children.length>50)log.firstChild.remove();
+ if(atEnd||slot==net.slot)log.scrollTop=log.scrollHeight;
+ if(slot!=net.slot)beep(660,.05);
+}
+$('chatform').onsubmit=e=>{e.preventDefault();const box=$('chatin'),t=box.value.trim();
+ if(!t){box.blur();return}
+ if(net.ws?.readyState!=1){hint('Not connected. Wait a moment and try again.');return}
+ if(performance.now()-chatAt<650)return;chatAt=performance.now();
+ say({k:'chat',t:t.slice(0,120)});box.value='';if(matchMedia('(pointer:fine)').matches)box.blur()};
+$('chatin').onfocus=()=>{down[0]=[];down[1]=[]};
+$('chatin').onkeydown=e=>{if(e.key=='Escape'){e.preventDefault();e.target.blur()}};
+// Enter or T opens the chat. Enter on a button still presses the button.
+addEventListener('keydown',e=>{if(!net.role||e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('net').open||e.target.matches?.('input,textarea,select'))return;
+ if(e.code=='KeyT'||e.key=='Enter'&&!e.target.matches?.('button,a')){e.preventDefault();$('chatin').focus()}});
 
 function became(role,slot){
  const first=!net.role;net.role=role;net.slot=slot;net.code=net.want.code;net.tries=0;net.ready=role=='host';
@@ -81,6 +106,7 @@ function receive(d){
    net.tiles=null;if(guests())sendWorld();save()}
   hud();netUI();return}
  if(m.k=='promote'){if(net.ready)promote(m.left|0,Array.isArray(m.here)?m.here:[]);else leave();return}
+ if(m.k=='chat'){if(num(m.s,0,3)&&typeof m.t=='string')addChat(m.s,m.t.slice(0,240));return}
  if(net.role=='host'){
   if(m.k=='join'&&num(m.slot,0,3)&&m.slot!=net.slot){const p=G.p[m.slot],was=p.on;p.on=true;if(!was){home(p);p.tx=p.x;p.ty=p.y;tune([330,494])}
    sendWorld();if(!was)talk('Online','Player '+(m.slot+1)+' is here.');hud()}

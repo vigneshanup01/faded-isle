@@ -6,7 +6,7 @@ No game engine and no build step. The whole game is about 90 KB.
 
 ## Run it
 
-Needs Node 22 or newer.
+Needs Node 22.19 or newer.
 
     npm install
     npm run dev
@@ -47,6 +47,7 @@ The server never runs the game. The host's browser owns the island; guests move 
 - Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change.
 - If the host leaves, the next player takes over and the island carries on. Nobody's own saved island is overwritten.
 - A dropped player reconnects to the same place.
+- Chat goes through the server, which stamps who sent each line and passes it to everyone on the island. Press Enter or T to chat and Escape to stop. Lines are cut to 120 characters, hidden and line-break characters are removed, and each player can send one line every 0.6 seconds. Nothing is stored.
 - Limits: 4 players per island, 60 messages a second per player, small message sizes, and connections only from the game's own site.
 
 The host's browser is trusted, so a modified host could cheat on their own island. That is fine for friends, not for ranked play.

@@ -7,6 +7,9 @@ const MAX_PLAYERS = 4;
 const HOST_LIMIT = 8192, GUEST_LIMIT = 16; // bytes per message
 const RATE = 60, BURST = 120;              // messages per second, per player
 const STALE_MS = 45_000, SWEEP_MS = 20_000;
+const CHAT_MAX = 120, CHAT_GAP_MS = 600;   // characters per chat line, and time between lines
+// Characters that could hide text, fake line breaks or flip the direction of a line.
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
 
 export default {
   async fetch(req, env) {
@@ -25,6 +28,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.buckets = new WeakMap();
+    this.lastChat = new WeakMap();
     // Answered by the platform without waking this object, so idle rooms cost nothing.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("p", "P"));
   }
@@ -84,6 +88,7 @@ export class Room extends DurableObject {
   webSocketMessage(ws, msg) {
     const me = ws.deserializeAttachment();
     if (!me || me.gone || !this.allowed(ws)) return;
+    if (typeof msg === "string" && msg.startsWith('{"k":"chat"')) return this.chat(ws, me, msg);
     if (me.host) {
       if ((typeof msg === "string" ? msg.length : msg.byteLength) > HOST_LIMIT) return;
       for (const p of this.here()) if (!p.host) this.send(p.ws, msg);
@@ -95,6 +100,21 @@ export class Room extends DurableObject {
       const h = this.here().find(p => p.host);
       if (h) this.send(h.ws, out);
     }
+  }
+
+  // A chat line goes to everyone here, the sender too. The Room stamps who said it.
+  chat(ws, me, msg) {
+    if (msg.length > 1024) return;
+    let t;
+    try { t = JSON.parse(msg).t; } catch { return; }
+    if (typeof t !== "string") return;
+    t = Array.from(t.replace(HIDDEN, " ").replace(/\s+/g, " ").trim()).slice(0, CHAT_MAX).join("").trim();
+    if (!t) return;
+    const now = Date.now();
+    if (now - (this.lastChat.get(ws) || 0) < CHAT_GAP_MS) return;
+    this.lastChat.set(ws, now);
+    const out = JSON.stringify({ k: "chat", s: me.slot, t });
+    for (const p of this.here()) this.send(p.ws, out);
   }
 
   webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} }

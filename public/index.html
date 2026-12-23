@@ -28,6 +28,10 @@
  <div id="end" hidden><strong>All of it stays in</strong><p>The Eraser let go of the last colour, and the sea turned blue.</p><p id="endtext"></p><button id="keep">Keep playing</button></div>
 </div></div>
 <p id="hint" aria-live="polite"></p>
+<section id="chat" aria-label="Chat" hidden>
+ <ol id="chatlog" aria-live="polite"></ol>
+ <form id="chatform"><label for="chatin" class="sr">Chat message</label><input id="chatin" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Press Enter or T to chat"><button>Send</button></form>
+</section>
 <footer>
  <section class="p1"><h2 id="h1"><span id="l1">Player 1</span> <i id="t1"></i></h2><div class="bar" id="b0"></div>
   <p class="keys"><kbd>W A S D</kbd> move <kbd>F</kbd> hit, water, talk <kbd>G</kbd> place <kbd>R</kbd> next item</p></section>
