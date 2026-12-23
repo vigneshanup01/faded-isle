@@ -3,7 +3,7 @@
 // and louder the closer they stand. Sound goes straight between the two devices (WebRTC);
 // the Room only passes along the short messages that set up each connection.
 // The player with the lower number starts each connection, so two never start at once.
-const voice={on:false,busy:false,stream:null,me:null,meTalk:false,mics:new Set(),peers:{},retry:{},fails:{}};
+const voice={on:false,busy:false,stream:null,me:null,meTalk:false,mics:new Set(),peers:{},retry:{},fails:{},blocked:false};
 const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];
 const NEAR=40,FAR=150;            // full volume up to NEAR pixels apart, silent from FAR
 const TALK=.035;                  // how loud counts as talking, for the little sound marks
@@ -50,19 +50,27 @@ const signal=(s,d)=>say({k:'rtc',to:s,d});
 function meter(node){const an=ac.createAnalyser();an.fftSize=512;node.connect(an);return{an,buf:new Uint8Array(512)}}
 function loudness(m){if(!m)return 0;m.an.getByteTimeDomainData(m.buf);let t=0;for(const v of m.buf)t+=(v-128)**2;return Math.sqrt(t/m.buf.length)/128}
 
+// Voices play through a plain audio element, with its volume set by distance. Sending a call's sound
+// through Web Audio instead comes out silent in some browsers, and it stops echo cancellation from
+// working, so Web Audio here only listens, to show who is talking.
+function playVoice(peer){
+ if(!peer.el)return;
+ peer.el.play().then(()=>{if(voice.blocked){voice.blocked=false;hint('Voices are on.')}}).catch(()=>{
+  if(!voice.blocked){voice.blocked=true;hint('The browser held back the voices. Click or press a key to hear them.')}});
+}
+// After the browser blocks sound, the next click or key press lets it play.
+const unblock=()=>{if(!voice.blocked)return;for(const s in voice.peers)playVoice(voice.peers[s])};
+addEventListener('pointerdown',unblock,true);addEventListener('keydown',unblock,true);
+
 function makePeer(s){
- const pc=new RTCPeerConnection({iceServers:ICE}),peer={pc,queue:[],gain:null,pan:null,el:null,m:null,talk:false,g:0};
+ const pc=new RTCPeerConnection({iceServers:ICE}),peer={pc,queue:[],el:null,m:null,talk:false,g:-1};
  voice.peers[s]=peer;
  for(const t of voice.stream.getTracks())pc.addTrack(t,voice.stream);
  pc.onicecandidate=e=>{if(e.candidate&&voice.peers[s]==peer)signal(s,{c:e.candidate.toJSON()})};
  pc.ontrack=e=>{
   if(peer.el)return;const st=e.streams[0]||new MediaStream([e.track]);
-  // Chrome only lets remote sound into Web Audio while a media element holds the stream.
-  const el=new Audio();el.muted=true;el.srcObject=st;el.play().catch(()=>{});peer.el=el;
-  const src=ac.createMediaStreamSource(st);peer.gain=ac.createGain();peer.gain.gain.value=0;
-  peer.pan=ac.createStereoPanner?ac.createStereoPanner():null;
-  (peer.pan?src.connect(peer.pan):src).connect(peer.gain).connect(ac.destination);
-  peer.m=meter(src);
+  const el=new Audio();el.autoplay=true;el.volume=0;el.srcObject=st;peer.el=el;playVoice(peer);
+  try{peer.m=meter(ac.createMediaStreamSource(st))}catch{}
  };
  pc.onconnectionstatechange=()=>{
   if(voice.peers[s]!=peer)return;
@@ -79,8 +87,8 @@ async function offer(s,peer){
 }
 function dropPeer(s){
  const p=voice.peers[s];if(!p)return;delete voice.peers[s];
- try{p.pc.close()}catch{}try{p.gain?.disconnect();p.pan?.disconnect()}catch{}
- if(p.el){p.el.srcObject=null;p.el=null}
+ try{p.pc.close()}catch{}
+ if(p.el){p.el.pause();p.el.srcObject=null;p.el=null}
 }
 // Set-up messages from another player, passed on by the Room. Checked like everything else from the network.
 async function voiceSignal(s,d){
@@ -113,10 +121,10 @@ function voiceTick(){
   else if(want&&!p&&net.slot<s&&now>=(voice.retry[s]||0))offer(s,makePeer(s))}
  voice.meTalk=voice.on&&loudness(voice.me)>TALK;
  const me=G.p[net.slot];
- for(const s in voice.peers){const pr=voice.peers[s],p=G.p[s];if(!pr.gain)continue;
-  const dx=p.x-me.x,d=Math.hypot(dx,p.y-me.y),g=d<=NEAR?1:d>=FAR?0:1-(d-NEAR)/(FAR-NEAR);
-  if(Math.abs(g-pr.g)>.01){pr.g=g;pr.gain.gain.setTargetAtTime(g*g,ac.currentTime,.08)}
-  if(pr.pan)pr.pan.pan.setTargetAtTime(Math.max(-.7,Math.min(.7,dx/120)),ac.currentTime,.1);
+ for(const s in voice.peers){const pr=voice.peers[s],p=G.p[s];if(!pr.el)continue;
+  const d=Math.hypot(p.x-me.x,p.y-me.y),g=d<=NEAR?1:d>=FAR?0:1-(d-NEAR)/(FAR-NEAR);
+  // Glide towards the new volume, so walking away fades out instead of stepping down.
+  let v=pr.g<0?g*g:pr.g+(g*g-pr.g)*.25;if(Math.abs(v-g*g)<.01)v=g*g;if(Math.abs(v-pr.g)>.002){pr.g=v;pr.el.volume=Math.max(0,Math.min(1,v))}
   pr.talk=g>0&&loudness(pr.m)>TALK}
 }
 const voiceBusy=()=>voice.on&&(voice.meTalk||Object.values(voice.peers).some(p=>p.talk));
