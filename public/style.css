@@ -69,3 +69,16 @@ kbd{font:inherit;color:var(--text);border:1px solid var(--soft);padding:0 5px}
 }
 @media (max-width:560px){footer{gap:8px}.bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:560px) and (pointer:coarse){.bar{grid-template-columns:repeat(8,minmax(0,1fr))}}
+/* Wide screens: the player panels sit in the empty space either side, so the island gets the full height. */
+@media (min-width:900px) and (min-aspect-ratio:8/5) and (pointer:fine){
+ body{display:grid;grid-template:"head head head" auto "p1 stage p2" minmax(0,1fr) "hint hint hint" auto "chat chat chat" auto/minmax(190px,230px) minmax(0,1fr) minmax(190px,230px)}
+ header{grid-area:head}#stage{grid-area:stage;margin-inline:8px}#hint{grid-area:hint;padding-top:6px}#chat{grid-area:chat}
+ footer{display:contents}
+ .p1,.p2{align-self:center;padding:10px 12px}.p1{grid-area:p1;margin-left:16px}.p2{grid-area:p2;margin-right:16px}
+ section h2{flex-direction:column;gap:2px;margin-bottom:10px}
+ .bar{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px}
+ .bar button{background:none;min-height:0;padding:4px 0}
+ .bar button:hover{border-color:var(--line)}
+ .bar button[aria-pressed=true]{background:#ffffff1f;border-color:currentColor}
+ .keys{display:grid;gap:5px;margin-top:12px}
+}
