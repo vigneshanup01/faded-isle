@@ -7,7 +7,7 @@
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
 const HZ=12,Q=64; // updates a second, and position steps per pixel
-const FKIND=['smudge','moth','scribble','eraser'],AKIND=['h','p','b','e','r','a'],OUT=['calm','shoo','faint'];
+const FKIND=['smudge','moth','scribble','boss'],AKIND=['h','p','b','e','r','a','v','k'],OUT=['calm','shoo','faint'];
 $('netabout').textContent='Up to four people can share an island, one on each device. No account needed: host an island and send your friends the link.';
 
 const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
@@ -98,7 +98,8 @@ function promote(left,here){
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
  fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),
- wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands});
+ wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
+ lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3;
 function setHeight(i,v){if(!num(v,0,63)||!Number.isInteger(v))return;const h=v&7,r=v>>3;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r}}
@@ -121,10 +122,10 @@ function receive(d){
  if(net.role=='host'){
   if(m.k=='join'&&num(m.slot,0,3)&&m.slot!=net.slot){const p=G.p[m.slot],was=p.on;p.on=true;if(!was){home(p);p.tx=p.x;p.ty=p.y;tune([330,494])}
    sendWorld();if(!was)talk('Online','Player '+(m.slot+1)+' is here.');hud()}
-  if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
+  if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){dropFromBoat(m.slot);G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
   return}
  if(net.role!='guest')return;
- if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready;m.tiles.forEach((c,i)=>setTile(i,c));if(Array.isArray(m.hts)&&m.hts.length==N)m.hts.forEach((v,i)=>setHeight(i,v));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
+ if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready||m.lvl!==G.lvl;m.tiles.forEach((c,i)=>setTile(i,c));if(Array.isArray(m.hts)&&m.hts.length==N)m.hts.forEach((v,i)=>setHeight(i,v));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
   readStats(m);recolour();if(first){for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();net.fresh=true}net.ready=true;hud()}
  if(!net.ready)return;
  if(m.k=='s'){const n=folk.map(f=>f.base).join()+G.won;readStats(m);if(folk.map(f=>f.base).join()+G.won!=n)recolour();hud()}
@@ -149,6 +150,10 @@ function readStats(m){
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
+ // The level: a new one paints its own colours, and everyone lands next to the plane.
+ if(num(m.lvl,0,LAST)&&Number.isInteger(m.lvl)&&m.lvl!=G.lvl){G.lvl=m.lvl;setLevel(m.lvl);camSnap=true;for(const p of G.p)p.jump=true;net.fresh=true}
+ G.top=num(m.top,0,LAST)?m.top|0:0;G.beat=slots(m.bt);G.tired=slots(m.td);
+ if(Array.isArray(m.bo)&&num(m.bo[0],0,W*T)&&num(m.bo[1],0,H*T)){const by=slots(m.bo.slice(2,6));G.boat=G.boat||{};G.boat.x=m.bo[0];G.boat.y=m.bo[1];G.boat.by=by}
  hands=arr(m.hd).filter(h=>Array.isArray(h)&&num(h[0],0,3)&&num(h[1],0,3)&&h[0]!=h[1]).map(h=>[h[0]|0,h[1]|0]);
 }
 const moveTo=(f,x,y)=>{f.tx=x;f.ty=y;if(f.jump){f.x=x;f.y=y;f.jump=false}};
@@ -157,7 +162,7 @@ function fromHost(v){
  if(op==1){for(let k=1;k+2<v.byteLength;k+=3){const i=v.getUint16(k);if(i<N)setTile(i,v.getUint8(k+2))}recolour();hud()}
  if(op==4){for(let k=1;k+2<v.byteLength;k+=3){const i=v.getUint16(k);if(i<N)setHeight(i,v.getUint8(k+2))}}
  if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
- if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(384,v.getUint16(k)/Q),Math.min(240,v.getUint16(k+2)/Q));k+=4};
+ if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(W*T,v.getUint16(k)/Q),Math.min(H*T,v.getUint16(k+2)/Q));k+=4};
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
    if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1}
   net.fresh=false;
@@ -166,15 +171,17 @@ function fromHost(v){
 function fromGuest(v){
  if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
  const op=v.getUint8(1);
- if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(384,v.getUint16(3)/Q);p.ty=Math.min(240,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1}
+ if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(W*T,v.getUint16(3)/Q);p.ty=Math.min(H*T,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1}
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
-  p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(384,v.getUint16(4)/Q);p.y=p.ty=Math.min(240,v.getUint16(6)/Q);
+  p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);
   if(kind=='p'&&ITEMS[a]){p.it=a;place(p)}
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
-  if(kind=='a'&&a<=4&&b<=3)loveAct(s,a,b)}
+  if(kind=='a'&&a<=4&&b<=3)loveAct(s,a,b);
+  if(kind=='v')fly(s,a);
+  if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}
 }
 const buf=new DataView(new ArrayBuffer(256));
 function netTick(dt){
