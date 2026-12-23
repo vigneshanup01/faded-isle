@@ -99,7 +99,7 @@ function promote(left,here){
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
  fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
- lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null});
+ lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3;
 function setHeight(i,v){if(!num(v,0,63)||!Number.isInteger(v))return;const h=v&7,r=v>>3;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r}}
@@ -134,8 +134,8 @@ function receive(d){
   if(e[0]=='pop'&&num(e[1],0,N-1)&&RES.includes(e[2])){showPop(e[1],e[2],Math.min(8,e[3]|0));beep(330,.06)}
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
   if(e[0]=='end')ending();
-  if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&num(e[3],0,2))askIn[net.slot]={from:e[1],kind:e[3],t:now};
-  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,4))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0))}
+  if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5))askIn[net.slot]={from:e[1],kind:e[3],t:now};
+  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,6))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0))}
 }
 // Everything from the network is checked before use: it is another person's data.
 function setTile(i,c){const L=CODES.length;if(!num(c,0,L*6-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=+(g>2)}
@@ -152,7 +152,8 @@ function readStats(m){
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.
  if(num(m.lvl,0,LAST)&&Number.isInteger(m.lvl)&&m.lvl!=G.lvl){G.lvl=m.lvl;setLevel(m.lvl);camSnap=true;for(const p of G.p)p.jump=true;net.fresh=true}
- G.top=num(m.top,0,LAST)?m.top|0:0;G.beat=slots(m.bt);G.tired=slots(m.td);
+ G.top=num(m.top,0,LAST)?m.top|0:0;
+ G.sleep=arr(m.sl).filter(z=>Array.isArray(z)&&num(z[0],0,3)&&num(z[1],0,3)&&z[0]!=z[1]&&num(z[2],0,N-1)&&G.o[z[2]]=='e').slice(0,2).map(z=>[z[0]|0,z[1]|0,z[2]|0]);G.beat=slots(m.bt);G.tired=slots(m.td);
  if(Array.isArray(m.bo)&&num(m.bo[0],0,W*T)&&num(m.bo[1],0,H*T)){const by=slots(m.bo.slice(2,6));G.boat=G.boat||{};G.boat.x=m.bo[0];G.boat.y=m.bo[1];G.boat.by=by}
  hands=arr(m.hd).filter(h=>Array.isArray(h)&&num(h[0],0,3)&&num(h[1],0,3)&&h[0]!=h[1]).map(h=>[h[0]|0,h[1]|0]);
 }
@@ -179,7 +180,7 @@ function fromGuest(v){
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
-  if(kind=='a'&&a<=4&&b<=3)loveAct(s,a,b);
+  if(kind=='a'&&a<=6&&b<=3)loveAct(s,a,b);
   if(kind=='v')fly(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}
 }
