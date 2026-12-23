@@ -818,7 +818,8 @@ function object(i,x,y){
  let o=G.o[i],s;const h=hp[i],X=x*T+(h&&h.shake>0?(now*40&1?1:-1):0);
  // A taller wall is the same wall stacked, 8 pixels a level, so its top sits higher and its face grows.
  if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)];
-  const n=ht(i),t=tint[i];
+  // The walls of the house you are in drop to one level, so the room can be seen. Only for you: others still see the house.
+  const n=revealed.has(i)?1:ht(i),t=tint[i];
   if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
   for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
@@ -837,6 +838,7 @@ function tallWall(s,n,colour){
 }
 // The wall carries on above a door, as tall as the walls beside it, so a door in a tall wall has no gap over it.
 function lintel(i,x,y,X){
+ if(revealed.has(i))return;
  // The wall the door sits in runs left to right if there is wall beside it, or else up and down.
  const flat=x>0&&isWall(G.o[i-1])||x<W-1&&isWall(G.o[i+1]);
  const side=flat?[x>0?i-1:-1,x<W-1?i+1:-1]:[y>0?i-W:-1,y<H-1?i+W:-1];
