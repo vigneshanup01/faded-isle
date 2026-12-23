@@ -779,11 +779,22 @@ function object(i,x,y){
  let o=G.o[i],s;const h=hp[i],X=x*T+(h&&h.shake>0?(now*40&1?1:-1):0);
  // A taller wall is the same wall stacked, 8 pixels a level, so its top sits higher and its face grows.
  if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)];
-  for(let L=0,n=ht(i);L<n;L++)put(cx,s,X,y*T-8-L*8,tint[i]);return}
+  const n=ht(i),t=tint[i];
+  if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
+  for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
  else if(o=='d')s=anyoneOn(i)?S.D:S.d;
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
+}
+// A tall wall is drawn once into its own small canvas and kept, so it costs one draw a frame however tall.
+// Walls that are part grey, part coloured, are drawn layer by layer while they change.
+const tallWalls=new Map();
+function tallWall(s,n,colour){
+ const key=s.x+','+s.y+','+n+(colour?'c':'g');let c=tallWalls.get(key);
+ if(!c){c=document.createElement('canvas');c.width=16;c.height=24+(n-1)*8;const x=c.getContext('2d');
+  for(let L=0;L<n;L++)x.drawImage(sheet,colour?s.x:s.gx,colour?s.y:s.gy,16,24,0,(n-1-L)*8,16,24);tallWalls.set(key,c)}
+ return c;
 }
 function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,1);cx.fillRect(x,y+1,7,2);cx.fillRect(x+1,y+3,5,1);cx.fillRect(x+2,y+4,3,1);cx.fillRect(x+3,y+5,1,1)}
 // A roof over every roofed tile, at the height of its walls, except over the house someone here is in.
@@ -870,12 +881,13 @@ fit.observe($('stage'));
 let last=0,shownAt=0;
 function idle(){
  if(B||settling||bits.length||foes.length||!started)return !started;
- if(fx.length||hands.length||flash>0||(!calm&&G.wx.k!='clear')||(typeof voiceBusy=='function'&&voiceBusy()))return false;
+ if(fx.length||hands.length||flash>0||(typeof voiceBusy=='function'&&voiceBusy()))return false;
  for(const p of G.p)if(p.on&&(p.walk||p.swing>0||p.no>0))return false;
  return true}
 function frame(t){requestAnimationFrame(frame);
  if(t-last<15)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(started)update(dt);
- if(idle()&&t-shownAt<80)return;shownAt=t;draw()}
+ // Falling weather needs only 30 frames a second when nothing else moves.
+ if(idle()&&t-shownAt<(!calm&&G.wx.k!='clear'?30:80))return;shownAt=t;draw()}
 function boot(d){let s=d?.G;if(!valid(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch{}load(s);if(d?.started)start();if(typeof d?.typed=='string')$('code').value=d.typed;
  requestAnimationFrame(frame);if(d?.net?.role&&/^[A-Z]{4}$/.test(d.net.code))online(d.net.role,d.net.code);
  const m=/^#([a-z]{4})$/i.exec(location.hash);if(m&&!d?.net?.role){$('code').value=m[1].toUpperCase();$('online').click()}}
