@@ -11,9 +11,9 @@ const P={k:['#1a1628','#1a1628'],w:['#fbf6ea','#d9d6de'],s:['#8f97b8','#8d8a96']
  N:['#74402f','#5a5764'],y:['#f7c948','#c9c6cf'],p:['#ef5d78','#8d8a96'],a:['#f3dc9c','#c4c1ca']};
 
 // Every sprite lives in one sheet: a colour copy and a grey copy, drawn once at load.
-const sheet=document.createElement('canvas');sheet.width=512;sheet.height=176;
+const sheet=document.createElement('canvas');sheet.width=512;sheet.height=240;
 const shc=sheet.getContext('2d'),rows={};let rowsEnd=0;
-function slot(w,h){let r=rows[h];if(!r||r.x+w>512){r=rows[h]={x:0,y:rowsEnd};rowsEnd+=h;if(rowsEnd>176)throw Error('sprite sheet is full')}const x=r.x;r.x+=w;return[x,r.y]}
+function slot(w,h){let r=rows[h];if(!r||r.x+w>512){r=rows[h]={x:0,y:rowsEnd};rowsEnd+=h;if(rowsEnd>240)throw Error('sprite sheet is full')}const x=r.x;r.x+=w;return[x,r.y]}
 function sprite(w,h,draw,colourOnly){
  const s={w,h,x:0,y:0,gx:0,gy:0};
  for(const m of colourOnly?[0]:[0,1]){const[X0,Y0]=slot(w,h);if(m){s.gx=X0;s.gy=Y0}else{s.x=X0;s.y=Y0}
@@ -70,7 +70,9 @@ const S={
  seed:sprite(16,16,r=>{r('k',5,3,6,11);r('k',4,6,8,6);r('y',5,6,6,6);r('y',6,4,4,9);r('w',6,6,1,3)}),
  frog:sprite(16,16,r=>{r('k',2,2,5,4);r('k',9,2,5,4);r('k',1,5,14,9);r('g',2,6,12,7);r('g',3,3,3,3);r('g',10,3,3,3);r('w',3,3,2,2);r('w',11,3,2,2);r('k',4,4);r('k',11,4);r('k',4,9,8,1);r('p',3,8);r('p',12,8);r('G',3,12,3,1);r('G',10,12,3,1)}),
  ghost:sprite(16,16,r=>{r('k',3,1,10,14);r('k',2,3,12,11);r('w',4,2,8,11);r('w',3,4,10,9);r('k',5,5,2,3);r('k',9,5,2,3);r('k',7,9,2,2);r('k',5,13,1,2);r('k',10,13,1,2);r('p',4,8);r('p',11,8)}),
- snail:sprite(16,16,r=>{r('k',4,2,10,11);r('k',0,10,16,5);r('p',5,3,8,9);r('y',7,5,4,5);r('p',8,6,2,2);r('a',1,11,14,3);r('k',1,6,1,5);r('k',3,6,1,5);r('w',1,5);r('w',3,5);r('k',2,12)})
+ snail:sprite(16,16,r=>{r('k',4,2,10,11);r('k',0,10,16,5);r('p',5,3,8,9);r('y',7,5,4,5);r('p',8,6,2,2);r('a',1,11,14,3);r('k',1,6,1,5);r('k',3,6,1,5);r('w',1,5);r('w',3,5);r('k',2,12)}),
+ // Roof shingles, tiled over a whole room.
+ r:sprite(16,16,r=>{r('N',0,0,16,16);for(const y of[0,4,8,12]){r('n',0,y+1,16,2);for(let x=y%8?0:4;x<16;x+=8)r('N',x,y+1,1,2)}})
 };
 // Walls join up with their neighbours. Bits: 1 left, 2 right, 4 above, 8 below.
 const WALL={w:[],s:[]};
@@ -92,8 +94,9 @@ const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprit
 },1))));
 
 // ---------- items ----------
-const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1}},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor or bridge',cost:{wood:1}},
- {id:'s',name:'Stone wall',cost:{stone:1}},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}}];
+const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor or bridge',cost:{wood:1}},
+ {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
+ {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'}];
 const COST=Object.fromEntries(ITEMS.map(i=>[i.id,i.cost]));
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
 const REACH={w:1.5,s:1.5,F:1.1,d:2.3,l:3.3,f:2.3,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
@@ -101,11 +104,17 @@ const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food'];
 const costText=i=>Object.entries(i.cost).map(([k,v])=>v+' '+k).join(', ');
 const PC=['#ef5d78','#f7c948','#6db1f5','#62c462'];
+const MAXH=5,ROOF_AT=4;          // walls stack up to 5 high; a roof needs walls at least 4 high
+const isWall=o=>o=='w'||o=='s',edgeOf=o=>o=='w'||o=='s'||o=='d';
+const ht=i=>isWall(G.o[i])?Math.max(1,G.h[i]|0):0;
+const LOVE_KEY=['KeyE','KeyL'],KISS_AT=10,ASK_T=10,LOVE_NEAR=30;
+const LOVE_ACTS=['Hold hands','Hug','Kiss'],LOVE_PTS=[1,3,5];
 
 // ---------- world ----------
 const DAY=240,DUSK=150,NIGHT=165,DAWN=230; // seconds
 let G,tint=new Float32Array(N),goal=new Uint8Array(N),hp={},bits=[],folk=[],foes=[],mine=[0,1],B=null,
- started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1;
+ started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1,
+ hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set();
 const at=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const isNight=()=>G.t>=NIGHT&&G.t<DAWN;
 const guest=()=>net.role=='guest';
@@ -120,21 +129,41 @@ function fresh(){
   o.push(q);
  }
  for(let n=0;n<3;){const i=rnd(N);if(g[i]==2&&!(Math.abs(i%W-11.5)<3.5&&Math.abs((i/W|0)-7)<2)&&o[i]!='B'){o[i]='B';n++}}
- return{g,o,fl:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}]};
+ return{g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}]};
 }
+const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
 const valid=s=>s&&Array.isArray(s.g)&&s.g.length==N&&s.o?.length==N&&s.fl?.length==N&&s.inv&&s.p?.length>=2;
 // Fill in whatever an older save did not have yet.
 function upgrade(s){
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;s.inv.food??=0;
+ s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);
+ if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
+ if(!s.love||typeof s.love!='object')s.love={};
  for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=168+i*16;p.y??=120;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0}
  return s;
 }
 function load(s){
  G=upgrade(valid(s)?s:fresh());hp={};bits=[];folk=[];foes=[];B=null;closeSay();
+ hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;
  rooms(true);recolour();for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();hud();
 }
 const save=()=>{if(net.home)return;try{localStorage.setItem(KEY,JSON.stringify({...G,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
+
+// ---------- seasons and weather ----------
+// A season lasts three days. The weather changes by itself every minute or two, picked by the season.
+const SEASONS=['Spring','Summer','Autumn','Winter'],SEASON_DAYS=3;
+const season=()=>Math.floor((G.day-1)/SEASON_DAYS)%4;
+const WX={clear:'Clear',rain:'Rain',storm:'Storm',snow:'Snow',fog:'Fog',wind:'Windy'},WXK=Object.keys(WX);
+const WXODDS=[{clear:4,rain:3,wind:2,fog:1},{clear:6,rain:1,storm:2,wind:1},{clear:3,rain:2,wind:3,fog:2},{clear:2,snow:5,fog:2,wind:1}];
+const WXSAY={clear:'The sky clears.',rain:'It starts to rain. Rain waters the crops for you.',storm:'A storm rolls in off the sea.',snow:'Snow starts to fall.',fog:'Fog drifts in from the water.',wind:'The wind picks up.'};
+const SEASONSAY=['Spring is here. Everything wants to grow.','Summer. Long warm days, and the odd storm.','Autumn. The wind is full of leaves.','Winter. Crops grow slowly in the cold.'];
+function newWeather(){
+ const odds=WXODDS[season()];let r=Math.random()*Object.values(odds).reduce((a,b)=>a+b,0),k='clear';
+ for(const[n,v]of Object.entries(odds))if((r-=v)<0){k=n;break}
+ G.wx={k,t:60+Math.random()*90};
+}
+const wet=()=>G.wx.k=='rain'||G.wx.k=='storm';
 const solidObj=q=>q&&!'fdS0123xyz'.includes(q);
 const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)]);
 // A player's feet are a 10x6 box centred on x, ending at y.
@@ -190,7 +219,53 @@ function rooms(quiet){
  if(!quiet)for(const f of folk)if(!next.includes(f)&&!next.some(n=>f.open.includes(n.home)))talk(FOLK[f.kind].name,'My room is gone. I will wait for another one.');
  folk=next;
 }
-const changed=()=>{rooms();recolour();hud();save()};
+
+// ---------- roofs ----------
+// The open tiles closed in around tile s, and the walls and doors around them. Null if it is not closed.
+function enclosure(s){
+ if(s<0||edgeOf(G.o[s]))return null;
+ const seen=new Set([s]),q=[s],cells=[],edge=new Set();
+ while(q.length){const i=q.pop();cells.push(i);if(cells.length>40||(!G.g[i]&&!G.fl[i]))return null;const X=i%W,Y=i/W|0;
+  for(const[dx,dy]of DIR){if(!inside(X+dx,Y+dy))return null;const j=at(X+dx,Y+dy);
+   if(edgeOf(G.o[j]))edge.add(j);else if(!seen.has(j)){seen.add(j);q.push(j)}}}
+ // The corners belong to the house too.
+ for(const i of cells)for(const dx of[-1,1])for(const dy of[-1,1]){const X=i%W+dx,Y=(i/W|0)+dy;if(inside(X,Y)&&edgeOf(G.o[at(X,Y)]))edge.add(at(X,Y))}
+ return{cells,edge:[...edge]};
+}
+// A room that can take a roof: closed in, every wall at least ROOF_AT high. The roof sits on the lowest wall.
+function roofable(e){
+ if(!e)return null;const walls=e.edge.filter(j=>isWall(G.o[j]));
+ if(!walls.length||walls.some(j=>ht(j)<ROOF_AT))return null;
+ return{cells:[...e.cells,...e.edge],inner:e.cells,h:Math.min(...walls.map(ht))};
+}
+// The roof the player facing tile i would build: the room i is in, or the room behind the wall at i.
+function roofSpot(i){
+ if(i<0)return null;
+ const tries=edgeOf(G.o[i])?DIR.map(([dx,dy])=>{const X=i%W+dx,Y=(i/W|0)+dy;return inside(X,Y)?at(X,Y):-1}):[i];
+ for(const j of tries){const r=roofable(enclosure(j));if(r&&!r.inner.some(c=>G.rf[c]))return r}
+ return null;
+}
+// After any change, a roof stays only while its room is still closed and its walls still tall enough.
+function checkRoofs(){
+ const keep=new Array(N).fill(0),done=new Uint8Array(N);let fell=-1;
+ for(let s=0;s<N;s++){if(!G.rf[s]||done[s]||edgeOf(G.o[s]))continue;
+  const e=enclosure(s),r=roofable(e);
+  if(e)for(const c of e.cells)done[c]=1;
+  if(r)for(const c of r.cells)keep[c]=r.h;else fell=s}
+ for(let i=0;i<N;i++)if(G.rf[i]&&!keep[i]&&!edgeOf(G.o[i])&&fell<0)fell=i;
+ G.rf=keep;
+ if(fell>=0&&!guest()){pop(fell,'wood',2);talk('The island','A roof fell in. Its walls were no longer closed, or no longer tall enough.')}
+}
+// Which tiles the people on this device can see under a roof: the house they are standing in.
+function findRevealed(){
+ revealed.clear();
+ for(const w of mine){const p=G.p[w];if(!p?.on)continue;const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
+  if(G.rf[i]){const e=enclosure(i);if(e){for(const c of e.cells)revealed.add(c);for(const c of e.edge)revealed.add(c)}}}
+}
+const indoors=()=>revealed.size>0;
+// True if someone is hidden under a roof from the people on this device.
+const underRoof=f=>{const i=at(Math.floor(f.x/T),Math.floor((f.y-3)/T));return inside(Math.floor(f.x/T),Math.floor((f.y-3)/T))&&G.rf[i]>0&&!revealed.has(i)};
+const changed=()=>{checkRoofs();rooms();recolour();hud();save()};
 
 // ---------- actions (these run on the device that owns the island) ----------
 function pop(i,kind,n){G.inv[kind]+=n;showPop(i,kind,n);tell('pop',i,kind,n)}
@@ -219,6 +294,8 @@ function hit(p,who){
  if(team){tune([440,660]);bits.push({icon:'team',x:i%W*T,y:(i/W|0)*T-10,vy:-14,t:.7})}
  if(h.n>0)return;
  delete hp[i];
+ if(isWall(o)&&ht(i)>1){G.h[i]=ht(i)-1;for(const[k,v]of Object.entries(COST[o]))pop(i,k,v);changed();return}
+ if(isWall(o))G.h[i]=0;
  if(o=='T'){G.o[i]='S';pop(i,'wood',3);pop(i,'seed',1);G.step=Math.max(G.step,1);beep(130,.15)}
  else if(o=='R'){G.o[i]='';pop(i,'stone',3)}
  else if(o=='B'){G.o[i]='';pop(i,'stone',8)}
@@ -228,6 +305,8 @@ function hit(p,who){
 function canPlace(p,it){
  const i=facing(p);if(i<0)return false;
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
+ if(it.id=='r')return !!roofSpot(i);
+ if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
  if(G.o[i]&&G.o[i]!='S')return false;
  if(it.id=='F')return !G.fl[i];
  if(it.id=='0')return G.g[i]==2&&!G.fl[i];
@@ -236,7 +315,10 @@ function canPlace(p,it){
 function place(p){
  const it=ITEMS[p.it],i=facing(p);if(!canPlace(p,it))return;
  for(const[k,v]of Object.entries(it.cost))G.inv[k]-=v;
- if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}else G.o[i]=it.id;
+ if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells)G.rf[c]=r.h;tune([392,523,659]);
+  talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p))}
+ else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
+ else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
  delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);changed();
 }
 // What a key press does: act here, or ask the host to.
@@ -248,10 +330,91 @@ function useHit(p,w){
 function usePlace(p){
  const it=ITEMS[p.it];
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
-  if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');return}
+  const i=facing(p);
+  if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
+  else if(it.id=='r')hint('A roof goes on a closed room whose walls are all at least '+ROOF_AT+' high. Place a wall on a wall to make it taller.');
+  else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');return}
  beep(520,.06);guest()?send('p',p,p.it):place(p);
 }
 const useNext=(p,n)=>{p.it=(typeof n=='number'?n:p.it+1)%ITEMS.length;beep(700,.03);hud();save()};
+
+// ---------- affection ----------
+// Holding hands, hugging and kissing are always asked first. The other player has to say yes.
+// Love points are kept for each pair of players. Kissing opens up at KISS_AT points.
+const pairKey=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
+const loveOf=(a,b)=>G.love[pairKey(a,b)]|0;
+const gap=(a,b)=>Math.hypot(G.p[a].x-G.p[b].x,G.p[a].y-G.p[b].y);
+const holding=(a,b)=>hands.some(h=>h.includes(a)&&h.includes(b));
+const loveKeyFor=w=>!net.role&&mine.length>1&&w==mine[1]?'L':'E';
+function nearestPlayer(w){let best=-1,d=LOVE_NEAR;for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&gap(w,o)<=d){d=gap(w,o);best=o}return best}
+// Love key: say yes to a question, or ask the nearest player something.
+function useLove(p,w,k){
+ const q=askIn[w];
+ if(q&&now-q.t<ASK_T&&G.p[q.from]?.on){delete askIn[w];beep(660,.05);guest()?send('a',p,3,q.from):loveAct(w,3,q.from);return}
+ const o=nearestPlayer(w);
+ if(o<0){beep(90,.1);hint('Stand right next to another player to hold hands, hug or kiss.');return}
+ openPick(k,w,o);
+}
+function openPick(k,w,to){
+ const love=loveOf(w,to);
+ const opts=[{act:holding(w,to)?4:0,label:holding(w,to)?'Let go':'Hold hands'},{act:1,label:'Hug'},
+  {act:2,label:love>=KISS_AT?'Kiss':'Kiss ('+KISS_AT+' love)',locked:love<KISS_AT},{act:-1,label:'Cancel'}];
+ pick={k,w,to,opts,sel:0};beep(560,.03);drawPick();
+}
+function drawPick(){
+ const box=$('love');if(!pick){box.hidden=true;return}
+ const b=document.createElement('b');b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to];
+ const row=document.createElement('div');row.className='acts';
+ pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
+  btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
+ box.replaceChildren(b,row);box.hidden=false;
+}
+function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
+function choosePick(){
+ if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
+ if(o.locked){beep(90,.1);hint('Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
+ closePick();if(o.act<0)return;
+ guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
+ if(o.act<3)hint('You asked player '+(to+1)+'. Waiting for a yes...');
+}
+// These run on the device that owns the island.
+function loveAct(from,act,to){
+ const a=G.p[from],b=G.p[to];if(from==to||!a?.on||!b?.on)return;
+ if(act==4){hands=hands.filter(h=>!(h.includes(from)&&h.includes(to)));showLove(from,to,4,0);tell('love',from,to,4,0);return}
+ if(gap(from,to)>LOVE_NEAR+12)return;
+ if(act==3){const n=asks.findIndex(q=>q.from==to&&q.to==from&&now-q.t<ASK_T);if(n<0)return;const kind=asks[n].kind;asks.splice(n,1);doLove(to,from,kind);return}
+ if(act>2||(act==2&&loveOf(from,to)<KISS_AT))return;
+ // Both asked each other for the same thing: that is a yes from both.
+ const back=asks.findIndex(q=>q.from==to&&q.to==from&&q.kind==act&&now-q.t<ASK_T);
+ if(back>=0){asks.splice(back,1);doLove(to,from,act);return}
+ asks=asks.filter(q=>q.from!=from);asks.push({from,to,kind:act,t:now});
+ if(mine.includes(to))askIn[to]={from,kind:act,t:now};else tell('ask',from,to,act);
+ const what=['Can I hold your hand?','Can I have a hug?','Can I have a kiss?'][act];
+ talk('Player '+(from+1),what+' Press '+loveKeyFor(to)+' to say yes, or just walk away.',to);
+}
+function doLove(a,b,kind){
+ const key=pairKey(a,b);
+ if(kind==0&&!holding(a,b)){hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));hands.push([a,b]);cool['h'+key]=now}
+ const counts=kind==0||now-(cool[kind+key]??-99)>20;if(kind)cool[kind+key]=now;
+ const n=counts?LOVE_PTS[kind]:0;if(n)G.love[key]=loveOf(a,b)+n;
+ showLove(a,b,kind,n);tell('love',a,b,kind,n);hud();save();
+}
+// Everyone sees this: hearts, a short hug or kiss, a sound.
+function showLove(a,b,kind,n){
+ const A=G.p[a],Bp=G.p[b];if(!A||!Bp)return;
+ if(kind==4){if(mine.includes(a)||mine.includes(b))hint('You let go.');return}
+ if(kind==1||kind==2)fx.push({a,b,kind,t:kind==1?1.4:1.6});
+ const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,many=kind==2?6:kind==1?4:kind==3?1:2;
+ if(!calm||kind==3)for(let k=0;k<many;k++)bits.push({icon:'heart',x:x-4+(k-(many-1)/2)*7,y:y+(k%2)*3,vy:-14-(k%3)*3,t:1+k*.12});
+ if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);
+ if(n&&kind<3&&(mine.includes(a)||mine.includes(b))){const o=mine.includes(a)?b:a;hint(['Holding hands','A hug','A kiss','Still holding hands'][kind]+' with player '+(o+1)+'. +'+n+' love.')}
+}
+// Holding hands: a point every 8 seconds, until somebody walks off.
+function handsTick(){
+ for(const h of [...hands]){const[a,b]=h,key=pairKey(a,b);
+  if(!G.p[a].on||!G.p[b].on||gap(a,b)>48){hands=hands.filter(x=>x!=h);showLove(a,b,4,0);tell('love',a,b,4,0);continue}
+  if(now-(cool['h'+key]??now)>8){cool['h'+key]=now;G.love[key]=loveOf(a,b)+1;showLove(a,b,3,1);tell('love',a,b,3,1);hud()}}
+}
 
 // Slow growth, so nobody can run out for good.
 let grow=0,tick=0,worldNo=0,settling=true;
@@ -262,7 +425,9 @@ function regrow(){
   if(G.g[i]==2&&!G.o[i]&&!G.fl[i]&&!busy(i)&&!G.p.some(p=>p.on&&Math.hypot(p.x-cx8(i),p.y-cy8(i))<30))G.o[i]='R'}
  save();
 }
-function crops(){for(let i=0;i<N;i++){const n=GROW[G.o[i]];if(n&&Math.random()<1/15)G.o[i]=n}}
+// Rain waters dry crops. In winter everything grows slower.
+function crops(){const slow=season()==3?1/40:1/15,rain=wet()?1/8:0;
+ for(let i=0;i<N;i++){const o=G.o[i],n=GROW[o];if(n&&Math.random()<slow)G.o[i]=n;else if(WET[o]&&!G.rf[i]&&Math.random()<rain)G.o[i]=WET[o]}}
 
 // ---------- night creatures ----------
 const ACTS=[['listen','Listen'],['sing','Sing'],['joke','Joke'],['give','Give a crop'],['shoo','Shoo']];
@@ -416,7 +581,7 @@ function music(dt){if((beat-=dt)>0)return;const k=B?'foe':isNight()?'night':'day
 function icon(c,name){const x=c.getContext('2d'),s=S[name];s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
- b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it);b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='0'?'3':it.id)})});
+ b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='0'?'3':it.id)})});
 const HINTS=['Face a tree and hit it three times to get wood.','You have wood. Pick an item and place it to wake up the ground.','Add a door, then close the walls around it to make a room.','Close the walls into a room with at least two empty tiles inside.'];
 function advice(){
  if(B)return B.phase=='dodge'?'Move your spark and do not get hit.':'Left and right to choose, hit to confirm. Fill the green bar to calm it.';
@@ -432,7 +597,9 @@ function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
 function hud(){
  for(const k of RES)setText('n'+k,G.inv[k]);
- setText('pct',G.pct+'% colour');setText('clock','Day '+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
+ setText('pct',G.pct+'% colour');setText('clock',SEASONS[season()]+', day '+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
+ setText('wx',WX[G.wx.k]);
+ mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
  mine.forEach((w,k)=>{const p=G.p[w],it=ITEMS[p.it];setText('l'+(k+1),net.role?'You are player '+(w+1):'Player '+(w+1));$('h'+(k+1)).style.color=PC[w];$('b'+k).style.color=PC[w];
   setText('t'+(k+1),!p.on?'Press an arrow key to join':it.name+', '+costText(it));
@@ -440,6 +607,9 @@ function hud(){
  setText('online',net.role?'Code '+net.code+', '+G.p.filter(p=>p.on).length+' here':'Play online');
  if(hintT<=0)setText('hint',advice());
 }
+// The time on this computer, in the top right corner.
+const showTime=()=>{const d=new Date();setText('now',d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));$('now').dateTime=d.toISOString()};
+showTime();setInterval(showTime,1000);
 function fillSay(who,text){const b=document.createElement('b');b.textContent=who+': ';$('say').replaceChildren(b,text);$('say').classList.toggle('fight',!!B)}
 function closeSay(){lastSay=null;$('say').hidden=true}
 // Shows a line here, and passes it on. With `to`, only that player sees it.
@@ -460,19 +630,26 @@ const down=[[],[]];
 // Alone on a device, both sets of keys move the same player.
 const heldBy=w=>mine.length>1?down[mine.indexOf(w)]:[...new Set([...down[0],...down[1]])];
 function press(code){
- for(const k of[0,1])if(code in MOVE[k]||code in ACT[k]){
+ for(const k of[0,1])if(code in MOVE[k]||code in ACT[k]||code==LOVE_KEY[k]){
   if(!started)start();
   if(!$('end').hidden){if(code in ACT[k])$('end').hidden=true;return}
   const w=mine[k]??mine[0],p=G.p[w];
   if(!p.on){p.on=true;home(p);hud();tune([330,494])}
+  // The love menu takes this player's keys while it is open: left and right choose, love key picks, hit cancels.
+  if(pick&&pick.w==w){
+   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2){pick.sel=(pick.sel+(d==3?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
+   else if(code==LOVE_KEY[k])choosePick();else closePick();
+   return}
+  if(code==LOVE_KEY[k]){if(!B)useLove(p,w,k);return}
   if(code in MOVE[k]){const d=MOVE[k][code];if(!down[k].includes(d))down[k].unshift(d);
    if(B?.phase=='menu'){B.sel=(B.sel+(d==0||d==3?1:4))%5;beep(500,.02);mark()}return}
   if(B){if(ACT[k][code]==useHit){if(B.phase=='menu')choose();else if(B.phase!='dodge'&&B.t>.4)advance()}return}
   const f=ACT[k][code];f==useNext?useNext(p):f(p,w);return}
 }
 const release=code=>{for(const k of[0,1])if(code in MOVE[k])down[k]=down[k].filter(d=>d!=MOVE[k][code])};
-const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]);
+const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('net').open||e.target.matches?.('input'))return;
+ if(e.key=='Escape'&&pick){e.preventDefault();closePick();return}
  if(isKey(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}});
 addEventListener('keyup',e=>release(e.code));
 addEventListener('blur',()=>{down[0]=[];down[1]=[]});
@@ -507,7 +684,11 @@ function update(dt){
   const was=G.t;G.t+=dt;
   if(was<NIGHT&&G.t>=NIGHT)nightfall();
   if(G.t>=DAWN&&foes.some(f=>f.by<0)){foes=foes.filter(f=>f.by>=0);hud()}
-  if(G.t>=DAY){G.t=0;G.day++;talk('Day '+G.day,G.won?'The sea is blue all the way out.':G.pct>=100?'The Eraser went back to the water. It will return tonight.':'Morning. The colour is still here.');save()}
+  if(G.t>=DAY){G.t=0;G.day++;const newSeason=(G.day-1)%SEASON_DAYS==0;
+   talk(newSeason?SEASONS[season()]:'Day '+G.day,newSeason?SEASONSAY[season()]:G.won?'The sea is blue all the way out.':G.pct>=100?'The Eraser went back to the water. It will return tonight.':'Morning. The colour is still here.');
+   if(newSeason||(G.wx.k=='snow'&&season()!=3))newWeather();save()}
+  if((G.wx.t-=dt)<=0)newWeather();
+  handsTick();asks=asks.filter(q=>now-q.t<ASK_T);
   if((tick+=dt)>1){tick=0;crops()}
   if((grow+=dt)>5){grow=0;regrow()}
  }
@@ -517,6 +698,13 @@ function update(dt){
  else if(lastSay){sayT+=dt;const n=Math.min(lastSay.text.length,Math.floor(sayT*38));
   if(n!=shown){shown=n;fillSay(lastSay.who,lastSay.text.slice(0,n));if(n%3==1)beep(lastSay.who=='Ghost'?330:lastSay.who=='Frog'?160:240,.03)}
   if(sayT>lastSay.text.length/38+3.5)closeSay()}
+ // Weather, as everybody sees it. Each device says it, since the island's owner only sends the kind.
+ if(G.wx.k!=wxWas){wxWas=G.wx.k;hint(WXSAY[G.wx.k]);hud()}
+ flash=Math.max(0,flash-dt*2.5);
+ if(G.wx.k=='storm'&&!calm&&Math.random()<dt/9){flash=1;beep(48,.7,.25,.05)}
+ for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
+ for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
+ if(pick&&(B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
  music(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
@@ -588,22 +776,50 @@ const actors=[];for(let i=0;i<40;i++)actors.push({y:0,s:null,x:0,top:0,sh:false}
 const byY=(a,b)=>a.y-b.y;let cast=[];
 function actor(n,s,x,top,y,sh){const a=actors[n];a.s=s;a.x=x;a.top=top;a.y=y;a.sh=sh;cast.push(a)}
 function object(i,x,y){
- let o=G.o[i],s;const h=hp[i];
- if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)]}
+ let o=G.o[i],s;const h=hp[i],X=x*T+(h&&h.shake>0?(now*40&1?1:-1):0);
+ // A taller wall is the same wall stacked, 8 pixels a level, so its top sits higher and its face grows.
+ if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)];
+  for(let L=0,n=ht(i);L<n;L++)put(cx,s,X,y*T-8-L*8,tint[i]);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
  else if(o=='d')s=anyoneOn(i)?S.D:S.d;
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
- put(cx,s,x*T+(h&&h.shake>0?(now*40&1?1:-1):0),y*T-8,tint[i]);
+ put(cx,s,X,y*T-8,tint[i]);
 }
+function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,1);cx.fillRect(x,y+1,7,2);cx.fillRect(x+1,y+3,5,1);cx.fillRect(x+2,y+4,3,1);cx.fillRect(x+3,y+5,1,1)}
+// A roof over every roofed tile, at the height of its walls, except over the house someone here is in.
+function roofs(){
+ const no=j=>!G.rf[j]||revealed.has(j);
+ for(let i=0;i<N;i++){const e=G.rf[i];if(!e||revealed.has(i))continue;const x=i%W,y=i/W|0,X=x*T,Y=y*T-8*e+4;
+  put(cx,S.r,X,Y,tint[i]);cx.fillStyle='#1a1628';
+  if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
+  if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
+}
+// Season colour over everything, then the weather. Inside a house there is no rain.
+function weatherFx(){
+ const s=season(),k=G.wx.k;
+ const tone=[null,'rgba(255,196,80,.05)','rgba(224,120,40,.09)','rgba(214,230,255,.16)'][s];
+ if(tone){cx.fillStyle=tone;cx.fillRect(0,0,384,240)}
+ if(k=='rain'||k=='storm'){cx.fillStyle=k=='storm'?'rgba(20,24,56,.24)':'rgba(30,40,80,.12)';cx.fillRect(0,0,384,240)}
+ if(k=='fog'){cx.fillStyle='rgba(225,228,240,.12)';cx.fillRect(0,0,384,240);
+  for(let j=0;j<5;j++){const y=j*52-10+(calm?0:Math.sin(now*.2+j)*6),x=(calm?j*70:(now*(6+j*2)+j*90)%560)-180;cx.fillStyle='rgba(225,228,240,.16)';cx.fillRect(x|0,y|0,300,34);cx.fillRect((x+40)|0,(y+8)|0,220,18)}}
+ if(calm||indoors())return;
+ if(k=='rain'||k=='storm'){const n=k=='storm'?120:70,v=k=='storm'?300:220;cx.fillStyle='rgba(196,214,255,.6)';
+  for(let j=0;j<n;j++){const y=((j*97+now*v*(1+j%3*.15))%260)-10,x=((j*53.7+y*.35)%390)-3;cx.fillRect(x|0,y|0,1,4)}}
+ if(k=='snow'){cx.fillStyle='#fbf6ea';for(let j=0;j<70;j++){const y=((j*61+now*(12+j%4*5))%250)-5,x=(j*89+Math.sin(now*1.2+j)*7+390)%390;cx.fillRect(x|0,y|0,j%3?1:2,j%3?1:2)}}
+ if(k=='wind'){const c=[['#f6a5c0','#fbf6ea'],['#9be08a','#62c462'],['#e07a30','#f2b84b','#c9562b'],['#fbf6ea']][s];
+  for(let j=0;j<24;j++){const x=((j*71+now*(80+j%4*25))%430)-20,y=(j*43+Math.sin(now*2.2+j)*10+240)%240;cx.fillStyle=c[j%c.length];cx.fillRect(x|0,y|0,2+(j%2),2)}}
+}
+// While two players hug or kiss, they lean in and face each other.
+function leanOf(w){const f=fx.find(f=>f.a==w||f.b==w);if(!f)return null;const o=f.a==w?f.b:f.a,d=Math.sign(G.p[o].x-G.p[w].x)||1;return{d,dir:d>0?3:2,f}}
 const flat=o=>o=='f'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
 function draw(){
  if(B){drawBattle();return}
  cx.imageSmoothingEnabled=false;
- refresh();cx.drawImage(ground,0,0);
+ refresh();cx.drawImage(ground,0,0);findRevealed();
  cast.length=0;let n=0;
- for(const list of[folk,G.pals])for(const f of list)if(n<36)actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
- for(let w=0;w<4;w++){const p=G.p[w];if(!p.on)continue;const l=p.swing>0?3:0;
-  actor(n++,HERO[w][p.dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[p.dir][0]*l,Math.round(p.y-19)+DIR[p.dir][1]*l,p.y,true)}
+ for(const list of[folk,G.pals])for(const f of list)if(n<36&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
+ for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||underRoof(p))continue;const l=p.swing>0?3:0,lean=leanOf(w),dir=lean?lean.dir:p.dir;
+  actor(n++,HERO[w][dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l,p.y,true)}
  cast.sort(byY);
  // Walk down the rows, slotting people in between the things they stand behind and in front of.
  let c=0;const until=y=>{while(c<cast.length&&cast[c].y<y){const a=cast[c++];cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(a.x+3,Math.round(a.y)-1,10,2);blit(cx,a.s,a.x,a.top)}};
@@ -612,22 +828,37 @@ function draw(){
   until(y*T+12);for(let x=0;x<W;x++){const o=G.o[i+x];if(o&&!flat(o))object(i+x,x,y)}
   i+=W}
  until(1e9);
+ // Held hands: a short line between the two of them.
+ for(const[a,b]of hands){const A=G.p[a],Bq=G.p[b];if(!A.on||!Bq.on||underRoof(A)||underRoof(Bq))continue;
+  const L=A.x<Bq.x?A:Bq,R=A.x<Bq.x?Bq:A,x0=Math.round(L.x+5),y0=Math.round(L.y-7),x1=Math.round(R.x-5),y1=Math.round(R.y-7),m=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));
+  cx.fillStyle='#fbf6ea';for(let k=0;k<=m;k++)cx.fillRect(Math.round(x0+(x1-x0)*k/m),Math.round(y0+(y1-y0)*k/m),1,2)}
+ for(const f of fx)if(f.kind==2&&!underRoof(G.p[f.a])){const A=G.p[f.a],Bq=G.p[f.b];heart(Math.round((A.x+Bq.x)/2)-3,Math.round(Math.min(A.y,Bq.y)-25-(1.6-f.t)*4),'#ef5d78')}
+ roofs();
+ // Inside a house, everything outside it goes dim.
+ if(indoors()){cx.fillStyle='rgba(15,12,26,.5)';for(let i=0;i<N;i++)if(!revealed.has(i))cx.fillRect(i%W*T,(i/W|0)*T,T,T)}
  const dark=darkness();
+ weatherFx();
  if(dark>.5&&!calm){ // fireflies, and stars on the water
   for(let k=0;k<14;k++){const x=(k*67+Math.sin(now*.5+k)*18+384)%384|0,y=(k*41+Math.cos(now*.4+k*2)*14+240)%240|0,i=at(x>>4,y>>4);
    if(tint[i]>.9&&G.g[i]==2&&Math.sin(now*2+k*1.7)>0){cx.fillStyle='#f7e08a';cx.fillRect(x,y,2,2)}}
   cx.fillStyle='#fbf6ea';for(let k=0;k<26;k++){const x=k*97%384,y=k*53%240,i=at(x>>4,y>>4);if(!G.g[i]&&!G.fl[i]&&Math.sin(now+k*2)>-.4)cx.fillRect(x,y,1,1)}
  }
- for(const f of foes){const s=S[f.kind],k=f.kind=='eraser'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
+ for(const f of foes){if(underRoof(f))continue;const s=S[f.kind],k=f.kind=='eraser'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
   if(f.by>=0){cx.fillStyle=PC[f.by]||'#fff';cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-10),3,5);cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-4),3,2)}}
  // A see-through preview of the item each player here is about to place
  if(started)for(const w of mine){const p=G.p[w];if(!p.on)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;
-  if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;id=='F'?blit(cx,S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
+  if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
+   if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
+   else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
+   else id=='F'?blit(cx,S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   cx.fillStyle=p.no>0?'#1a1628':PC[w];
   cx.fillRect(X,Y,5,1);cx.fillRect(X,Y,1,5);cx.fillRect(X+11,Y,5,1);cx.fillRect(X+15,Y,1,5);cx.fillRect(X,Y+15,5,1);cx.fillRect(X,Y+11,1,5);cx.fillRect(X+11,Y+15,5,1);cx.fillRect(X+15,Y+11,1,5)}
  for(const b of bits){const x=Math.round(b.x),y=Math.round(b.y);
   if(b.icon=='team'){cx.fillStyle='#ef5d78';cx.fillRect(x+2,y+2,5,8);cx.fillStyle='#f7c948';cx.fillRect(x+9,y+2,5,8)}
+  else if(b.icon=='heart')heart(x,y,'#ef5d78');
   else if(b.icon)blit(cx,S[b.icon],x,y);else{cx.fillStyle=P[b.c][0];cx.fillRect(x,y,2,2)}}
+ if(typeof voiceDraw=='function')voiceDraw();
+ if(flash>0&&!indoors()){cx.fillStyle='rgba(255,255,255,'+(flash*.45).toFixed(2)+')';cx.fillRect(0,0,384,240)}
 }
 
 // Fit the canvas, snapping to whole device pixels when that wastes little space.
@@ -639,6 +870,7 @@ fit.observe($('stage'));
 let last=0,shownAt=0;
 function idle(){
  if(B||settling||bits.length||foes.length||!started)return !started;
+ if(fx.length||hands.length||flash>0||(!calm&&G.wx.k!='clear')||(typeof voiceBusy=='function'&&voiceBusy()))return false;
  for(const p of G.p)if(p.on&&(p.walk||p.swing>0||p.no>0))return false;
  return true}
 function frame(t){requestAnimationFrame(frame);

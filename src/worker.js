@@ -8,6 +8,7 @@ const HOST_LIMIT = 8192, GUEST_LIMIT = 16; // bytes per message
 const RATE = 60, BURST = 120;              // messages per second, per player
 const STALE_MS = 45_000, SWEEP_MS = 20_000;
 const CHAT_MAX = 120, CHAT_GAP_MS = 600;   // characters per chat line, and time between lines
+const RTC_LIMIT = 12000;                   // characters per voice set-up message
 // Characters that could hide text, fake line breaks or flip the direction of a line.
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
 
@@ -54,7 +55,10 @@ export class Room extends DurableObject {
     // The same browser tab coming back after a dropped connection takes its old place.
     let all = this.here();
     const old = all.find(p => p.id === id);
-    if (old) { this.retire(old.ws, 4408, "replaced"); all = all.filter(p => p !== old); }
+    if (old) {
+      this.retire(old.ws, 4408, "replaced"); all = all.filter(p => p !== old);
+      if (old.mic) this.everyone({ k: "mic", s: old.slot, on: false }, all);
+    }
 
     let host = old ? old.host : false;
     if (!old) {
@@ -68,7 +72,7 @@ export class Room extends DurableObject {
 
     this.ctx.acceptWebSocket(ws);
     ws.serializeAttachment({ id, slot, host, at: Date.now() });
-    ws.send(JSON.stringify({ k: "hi", slot, host, here: all.map(p => p.slot) }));
+    ws.send(JSON.stringify({ k: "hi", slot, host, here: all.map(p => p.slot), mics: all.filter(p => p.mic).map(p => p.slot) }));
     if (!host) this.toHost({ k: "join", slot });
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
     return new Response(null, { status: 101, webSocket: client });
@@ -76,6 +80,7 @@ export class Room extends DurableObject {
 
   toHost(msg) { const h = this.here().find(p => p.host); if (h) this.send(h.ws, JSON.stringify(msg)); }
   send(ws, data) { try { ws.send(data); } catch {} }
+  everyone(msg, list = this.here()) { const d = JSON.stringify(msg); for (const p of list) this.send(p.ws, d); }
 
   allowed(ws) {
     const now = Date.now(), b = this.buckets.get(ws) || { n: BURST, t: now };
@@ -89,6 +94,8 @@ export class Room extends DurableObject {
     const me = ws.deserializeAttachment();
     if (!me || me.gone || !this.allowed(ws)) return;
     if (typeof msg === "string" && msg.startsWith('{"k":"chat"')) return this.chat(ws, me, msg);
+    if (typeof msg === "string" && msg.startsWith('{"k":"mic"')) return this.mic(ws, me, msg);
+    if (typeof msg === "string" && msg.startsWith('{"k":"rtc"')) return this.rtc(me, msg);
     if (me.host) {
       if ((typeof msg === "string" ? msg.length : msg.byteLength) > HOST_LIMIT) return;
       for (const p of this.here()) if (!p.host) this.send(p.ws, msg);
@@ -117,6 +124,27 @@ export class Room extends DurableObject {
     for (const p of this.here()) this.send(p.ws, out);
   }
 
+  // Voice. Whether a player's mic is on is kept on their socket, so newcomers are told in "hi".
+  mic(ws, me, msg) {
+    if (msg.length > 64) return;
+    let on;
+    try { on = JSON.parse(msg).on === true; } catch { return; }
+    if (!!me.mic === on) return;
+    ws.serializeAttachment({ ...me, mic: on });
+    this.everyone({ k: "mic", s: me.slot, on });
+  }
+
+  // A voice set-up message goes to the one player it is for, stamped with who sent it.
+  // The sound itself never comes through here: it goes between the two browsers.
+  rtc(me, msg) {
+    if (msg.length > RTC_LIMIT || !me.mic) return;
+    let m;
+    try { m = JSON.parse(msg); } catch { return; }
+    if (!Number.isInteger(m.to) || m.to === me.slot || !m.d || typeof m.d !== "object") return;
+    const to = this.here().find(p => p.slot === m.to);
+    if (to && to.mic) this.send(to.ws, JSON.stringify({ k: "rtc", s: me.slot, d: m.d }));
+  }
+
   webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} }
   webSocketError(ws) { this.leave(ws); }
 
@@ -131,6 +159,7 @@ export class Room extends DurableObject {
     if (!a || a.gone) return;
     ws.serializeAttachment({ ...a, gone: true });
     const rest = this.here();
+    if (a.mic) this.everyone({ k: "mic", s: a.slot, on: false }, rest);
     if (a.host && rest.length) {
       const next = rest.sort((x, y) => x.slot - y.slot)[0];
       const { ws: nws, ...na } = next;

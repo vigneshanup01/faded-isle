@@ -1,12 +1,13 @@
 // ---------- online ----------
 // The host's browser owns the island. Guests move themselves and send the host short actions.
 // Things that change often go as bytes, and only when they changed; everything else is JSON, sent once.
-//   host to guests   1 tiles: [index u16, value u8]...   2 clock: u16   3 positions   text: w world, s stats, e event
+//   host to guests   1 tiles: [index u16, value u8]...   2 clock: u16   3 positions   4 heights: [index u16, wall | roof<<3]...
+//                    text: w world, s stats, e event
 //   guest to host    1 moved: [flags, x u16, y u16]      2 action: [kind, flags, x u16, y u16, a, b]
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
 const HZ=12,Q=64; // updates a second, and position steps per pixel
-const FKIND=['smudge','moth','scribble','eraser'],AKIND=['h','p','b','e','r'],OUT=['calm','shoo','faint'];
+const FKIND=['smudge','moth','scribble','eraser'],AKIND=['h','p','b','e','r','a'],OUT=['calm','shoo','faint'];
 $('netabout').textContent='Up to four people can share an island, one on each device. No account needed: host an island and send your friends the link.';
 
 const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
@@ -14,7 +15,7 @@ const say=o=>{if(net.ws?.readyState==1)net.ws.send(typeof o=='string'?o:o instan
 const guests=()=>{for(let i=0;i<4;i++)if(i!=mine[0]&&G.p[i].on)return true;return false};
 function tell(...e){if(net.role=='host'&&guests())say({k:'e',e})}
 const flags=p=>p.dir|(p.walk?4:0)|(p.swing>0?8:0);
-function send(kind,p,a=0,b=0){
+function send(kind,p,a=0,b=0){ // b for 'r' is an outcome name, for the rest a number
  const d=new DataView(new ArrayBuffer(9));d.setUint8(0,2);d.setUint8(1,AKIND.indexOf(kind));d.setUint8(2,p.dir);d.setUint16(3,p.x*Q);d.setUint16(5,p.y*Q);
  d.setUint8(7,a);d.setUint8(8,kind=='r'?OUT.indexOf(b):b);say(new Uint8Array(d.buffer))}
 function status(t){$('netmsg').textContent=t}
@@ -45,9 +46,10 @@ function leave(){
  Object.assign(net,{role:null,home:null,ready:false,timer:null});mine=[0,1];down[0]=[];down[1]=[];B=null;closeSay();
  if(played){if(h){let s=null;try{s=JSON.parse(h)}catch{}load(s)}else{for(const i of[1,2,3])G.p[i].on=false;for(const f of foes)if(f.by>0)f.by=-1}}
  $('chatlog').replaceChildren();$('chatin').value='';
+ hands=[];asks=[];askIn={};closePick();if(typeof voiceReset=='function')voiceReset();
  hud();netUI();status('');
 }
-function netUI(){const on=!!net.role;$('chat').hidden=!on;$('host').hidden=$('joinform').hidden=on;$('leave').hidden=$('invite').hidden=!on;
+function netUI(){const on=!!net.role;$('chat').hidden=!on;if(typeof micUI=='function')micUI();$('host').hidden=$('joinform').hidden=on;$('leave').hidden=$('invite').hidden=!on;
  if(on)status(net.role=='guest'?'You are visiting island '+net.code+'.':'Your code is '+net.code+'. Send friends the link, or have them type the code.')}
 $('online').onclick=$('goonline').onclick=()=>{netUI();if(!net.role)status('');$('net').showModal()};
 $('host').onclick=()=>online('host',myCode());
@@ -93,9 +95,13 @@ function promote(left,here){
  for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
- fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind)});
-function sendWorld(){net.tiles=Uint8Array.from({length:N},(_,i)=>code(i));const s=statsNow();net.stats=JSON.stringify(s);
- say({k:'w',tiles:[...net.tiles],t:G.t,...s});net.motion='';net.clock=0}
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),
+ wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands});
+// A wall's height and the roof over a tile, in one byte.
+const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3;
+function setHeight(i,v){if(!num(v,0,63)||!Number.isInteger(v))return;const h=v&7,r=v>>3;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r}}
+function sendWorld(){net.tiles=Uint8Array.from({length:N},(_,i)=>code(i));net.hts=Uint8Array.from({length:N},(_,i)=>hbyte(i));const s=statsNow();net.stats=JSON.stringify(s);
+ say({k:'w',tiles:[...net.tiles],hts:[...net.hts],t:G.t,...s});net.motion='';net.clock=0}
 
 function receive(d){
  if(typeof d!='string'){const v=new DataView(d);net.role=='host'?fromGuest(v):net.role=='guest'&&fromHost(v);return}
@@ -104,7 +110,10 @@ function receive(d){
   if(m.host){G.p.forEach((p,i)=>{const on=i==m.slot||(back&&m.here.includes(i));if(on&&!p.on)home(p);p.on=on});
    if(!back&&m.slot==0){for(const i of[1,2,3])G.p[i].on=false}
    net.tiles=null;if(guests())sendWorld();save()}
+  if(typeof voiceHello=='function')voiceHello(m.mics);
   hud();netUI();return}
+ if(m.k=='mic'){if(num(m.s,0,3)&&typeof voiceMic=='function')voiceMic(m.s,!!m.on);return}
+ if(m.k=='rtc'){if(num(m.s,0,3)&&m.d&&typeof m.d=='object'&&typeof voiceSignal=='function')voiceSignal(m.s,m.d);return}
  if(m.k=='promote'){if(net.ready)promote(m.left|0,Array.isArray(m.here)?m.here:[]);else leave();return}
  if(m.k=='chat'){if(num(m.s,0,3)&&typeof m.t=='string')addChat(m.s,m.t.slice(0,240));return}
  if(net.role=='host'){
@@ -113,7 +122,7 @@ function receive(d){
   if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
   return}
  if(net.role!='guest')return;
- if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready;m.tiles.forEach((c,i)=>setTile(i,c));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
+ if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready;m.tiles.forEach((c,i)=>setTile(i,c));if(Array.isArray(m.hts)&&m.hts.length==N)m.hts.forEach((v,i)=>setHeight(i,v));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
   readStats(m);recolour();if(first){for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();net.fresh=true}net.ready=true;hud()}
  if(!net.ready)return;
  if(m.k=='s'){const n=folk.map(f=>f.base).join()+G.won;readStats(m);if(folk.map(f=>f.base).join()+G.won!=n)recolour();hud()}
@@ -121,7 +130,9 @@ function receive(d){
   if(e[0]=='say'&&(e[3]<0||e[3]==net.slot))showTalk(String(e[1]).slice(0,40),String(e[2]).slice(0,240));
   if(e[0]=='pop'&&num(e[1],0,N-1)&&RES.includes(e[2])){showPop(e[1],e[2],Math.min(8,e[3]|0));beep(330,.06)}
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
-  if(e[0]=='end')ending()}
+  if(e[0]=='end')ending();
+  if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&num(e[3],0,2))askIn[net.slot]={from:e[1],kind:e[3],t:now};
+  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,4))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0))}
 }
 // Everything from the network is checked before use: it is another person's data.
 function setTile(i,c){const L=CODES.length;if(!num(c,0,L*6-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=+(g>2)}
@@ -134,11 +145,15 @@ function readStats(m){
  const oldF=folk,oldP=G.pals;
  folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
+ G.wx={k:WXK[m.wx]||'clear',t:0};
+ G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
+ hands=arr(m.hd).filter(h=>Array.isArray(h)&&num(h[0],0,3)&&num(h[1],0,3)&&h[0]!=h[1]).map(h=>[h[0]|0,h[1]|0]);
 }
 const moveTo=(f,x,y)=>{f.tx=x;f.ty=y;if(f.jump){f.x=x;f.y=y;f.jump=false}};
 function fromHost(v){
  if(!net.ready||!v.byteLength)return;const op=v.getUint8(0);
  if(op==1){for(let k=1;k+2<v.byteLength;k+=3){const i=v.getUint16(k);if(i<N)setTile(i,v.getUint8(k+2))}recolour();hud()}
+ if(op==4){for(let k=1;k+2<v.byteLength;k+=3){const i=v.getUint16(k);if(i<N)setHeight(i,v.getUint8(k+2))}}
  if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
  if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(384,v.getUint16(k)/Q),Math.min(240,v.getUint16(k+2)/Q));k+=4};
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
@@ -156,10 +171,12 @@ function fromGuest(v){
   if(kind=='p'&&ITEMS[a]){p.it=a;place(p)}
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
-  if(kind=='r'&&OUT[b])resolve(a,s,OUT[b])}
+  if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
+  if(kind=='a'&&a<=4&&b<=3)loveAct(s,a,b)}
 }
 const buf=new DataView(new ArrayBuffer(256));
 function netTick(dt){
+ if(typeof voiceTick=='function')voiceTick(dt);
  if(!net.role)return;
  if((net.ping-=dt)<=0){net.ping=10;say('p')}
  if(net.role=='guest')G.t=Math.min(DAY-.01,G.t+dt);
@@ -173,6 +190,8 @@ function netTick(dt){
  const s=statsNow(),j=JSON.stringify(s);
  const ch=[];for(let i=0;i<N;i++){const c=code(i);if(c!=net.tiles[i]){net.tiles[i]=c;ch.push(i>>8,i&255,c)}}
  if(ch.length)say(Uint8Array.from([1,...ch]));
+ const hc=[];for(let i=0;i<N;i++){const v=hbyte(i);if(v!=net.hts[i]){net.hts[i]=v;hc.push(i>>8,i&255,v)}}
+ if(hc.length)say(Uint8Array.from([4,...hc]));
  if(j!=net.stats){net.stats=j;net.motion='';say({k:'s',...s})}
  if((net.clock-=1/HZ)<=0){net.clock=5;u8(2);buf.setUint16(1,G.t*100);say(new Uint8Array(buf.buffer,0,3).slice());k=0}
  u8(3);for(const p of G.p)if(p.on){u8(flags(p));xy(p)}
