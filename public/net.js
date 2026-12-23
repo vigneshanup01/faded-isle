@@ -1,0 +1,154 @@
+// ---------- online ----------
+// The host's browser owns the island. Guests move themselves and send the host short actions.
+// Things that change often go as bytes, and only when they changed; everything else is JSON, sent once.
+//   host to guests   1 tiles: [index u16, value u8]...   2 clock: u16   3 positions   text: w world, s stats, e event
+//   guest to host    1 moved: [flags, x u16, y u16]      2 action: [kind, flags, x u16, y u16, a, b]
+const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
+const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
+const HZ=12,Q=64; // updates a second, and position steps per pixel
+const FKIND=['smudge','moth','scribble','eraser'],AKIND=['h','p','b','e','r'],OUT=['calm','shoo','faint'];
+$('netabout').textContent='Up to four people can share an island, one on each device. No account needed: host an island and send your friends the link.';
+
+const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
+const say=o=>{if(net.ws?.readyState==1)net.ws.send(typeof o=='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))};
+const guests=()=>{for(let i=0;i<4;i++)if(i!=mine[0]&&G.p[i].on)return true;return false};
+function tell(...e){if(net.role=='host'&&guests())say({k:'e',e})}
+const flags=p=>p.dir|(p.walk?4:0)|(p.swing>0?8:0);
+function send(kind,p,a=0,b=0){
+ const d=new DataView(new ArrayBuffer(9));d.setUint8(0,2);d.setUint8(1,AKIND.indexOf(kind));d.setUint8(2,p.dir);d.setUint16(3,p.x*Q);d.setUint16(5,p.y*Q);
+ d.setUint8(7,a);d.setUint8(8,kind=='r'?OUT.indexOf(b):b);say(new Uint8Array(d.buffer))}
+function status(t){$('netmsg').textContent=t}
+const LET='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>LET[b%24]).join('');
+function myCode(renew){let c;try{c=localStorage.getItem(KEY+'-code')}catch{}if(renew||!/^[A-Z]{4}$/.test(c||'')){c=newCode();try{localStorage.setItem(KEY+'-code',c)}catch{}}return c}
+const link=()=>location.origin+location.pathname+'#'+net.code;
+
+function online(role,code,again){
+ if(net.ws&&!again)return;
+ net.want={role,code};if(!again){net.tries=0;status('Connecting...')}
+ let ws;try{ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host+'/ws/'+code+'?role='+role+'&id='+myId)}catch{status('Could not connect.');return}
+ ws.binaryType='arraybuffer';net.ws=ws;
+ ws.onmessage=e=>{if(net.ws==ws)receive(e.data)};
+ ws.onclose=e=>{if(net.ws!=ws)return;net.ws=null;net.ready=false;
+  if(e.code==4409){ // code taken: someone else's island, or ours with a friend now running it
+   if(net.role){online('guest',code,true);return}
+   online('host',myCode(true),true);return}
+  const why={4404:'Nobody is hosting island '+code+' right now.',4403:'Island '+code+' is full.'}[e.code];
+  if(why&&!net.role){status(why);return}
+  if(net.want&&net.tries++<7){status('Connection lost. Trying again...');hint('Connection lost. Trying again...');
+   setTimeout(()=>{if(net.want&&!net.ws)online(net.role||role,code,true)},Math.min(8000,400*2**net.tries));return}
+  if(net.role){leave();showTalk('Online','The connection ended. You are back on your own island.')}else status('Could not connect. Please try again.')};
+}
+function leave(){
+ const ws=net.ws,h=net.home;net.want=null;net.ws=null;try{ws?.close(1000)}catch{}
+ net.timer?.terminate();const played=net.role;
+ Object.assign(net,{role:null,home:null,ready:false,timer:null});mine=[0,1];down[0]=[];down[1]=[];B=null;closeSay();
+ if(played){if(h){let s=null;try{s=JSON.parse(h)}catch{}load(s)}else{for(const i of[1,2,3])G.p[i].on=false;for(const f of foes)if(f.by>0)f.by=-1}}
+ hud();netUI();status('');
+}
+function netUI(){const on=!!net.role;$('host').hidden=$('joinform').hidden=on;$('leave').hidden=$('invite').hidden=!on;
+ if(on)status(net.role=='guest'?'You are visiting island '+net.code+'.':'Your code is '+net.code+'. Send friends the link, or have them type the code.')}
+$('online').onclick=$('goonline').onclick=()=>{netUI();if(!net.role)status('');$('net').showModal()};
+$('host').onclick=()=>online('host',myCode());
+$('joinform').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();/^[A-Z]{4}$/.test(c)?online('guest',c):status('A code is four letters.')};
+$('leave').onclick=()=>{leave();$('net').close()};$('netclose').onclick=()=>$('net').close();
+$('invite').onclick=async()=>{try{await navigator.clipboard.writeText(link());status('Link copied. Send it to your friends.')}catch{status('Send your friends this link: '+link())}};
+
+function became(role,slot){
+ const first=!net.role;net.role=role;net.slot=slot;net.code=net.want.code;net.tries=0;net.ready=role=='host';
+ if(first&&role=='guest')net.home=JSON.stringify(G);
+ mine=[slot];down[0]=[];down[1]=[];
+ if(!net.timer){try{net.timer=new Worker('timer.js');net.timer.onmessage=()=>{if(document.hidden&&started&&net.role){update(.05);update(.05)}}}catch{}}
+ start();if(role=='guest'&&$('net').open)$('net').close();
+}
+// This device takes over an island whose host left.
+function promote(left,here){
+ net.role='host';net.ready=true;G.p.forEach((p,i)=>{p.on=i==net.slot||here.includes(i);p.tx=p.x;p.ty=p.y});
+ rooms(true);for(const f of foes){if(!here.includes(f.by))f.by=-1;f.wait=2;foeId=Math.max(foeId,f.id+1)}
+ for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
+}
+const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind)});
+function sendWorld(){net.tiles=Uint8Array.from({length:N},(_,i)=>code(i));const s=statsNow();net.stats=JSON.stringify(s);
+ say({k:'w',tiles:[...net.tiles],t:G.t,...s});net.motion='';net.clock=0}
+
+function receive(d){
+ if(typeof d!='string'){const v=new DataView(d);net.role=='host'?fromGuest(v):net.role=='guest'&&fromHost(v);return}
+ if(d=='P')return;let m;try{m=JSON.parse(d)}catch{return}
+ if(m.k=='hi'&&num(m.slot,0,3)){const back=net.role;became(m.host?'host':'guest',m.slot);
+  if(m.host){G.p.forEach((p,i)=>{const on=i==m.slot||(back&&m.here.includes(i));if(on&&!p.on)home(p);p.on=on});
+   if(!back&&m.slot==0){for(const i of[1,2,3])G.p[i].on=false}
+   net.tiles=null;if(guests())sendWorld();save()}
+  hud();netUI();return}
+ if(m.k=='promote'){if(net.ready)promote(m.left|0,Array.isArray(m.here)?m.here:[]);else leave();return}
+ if(net.role=='host'){
+  if(m.k=='join'&&num(m.slot,0,3)&&m.slot!=net.slot){const p=G.p[m.slot],was=p.on;p.on=true;if(!was){home(p);p.tx=p.x;p.ty=p.y;tune([330,494])}
+   sendWorld();if(!was)talk('Online','Player '+(m.slot+1)+' is here.');hud()}
+  if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
+  return}
+ if(net.role!='guest')return;
+ if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready;m.tiles.forEach((c,i)=>setTile(i,c));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
+  readStats(m);recolour();if(first){for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();net.fresh=true}net.ready=true;hud()}
+ if(!net.ready)return;
+ if(m.k=='s'){const n=folk.map(f=>f.base).join()+G.won;readStats(m);if(folk.map(f=>f.base).join()+G.won!=n)recolour();hud()}
+ if(m.k=='e'&&Array.isArray(m.e)){const e=m.e;
+  if(e[0]=='say'&&(e[3]<0||e[3]==net.slot))showTalk(String(e[1]).slice(0,40),String(e[2]).slice(0,240));
+  if(e[0]=='pop'&&num(e[1],0,N-1)&&RES.includes(e[2])){showPop(e[1],e[2],Math.min(8,e[3]|0));beep(330,.06)}
+  if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
+  if(e[0]=='end')ending()}
+}
+// Everything from the network is checked before use: it is another person's data.
+function setTile(i,c){const L=CODES.length;if(!num(c,0,L*6-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=+(g>2)}
+function readStats(m){
+ const arr=v=>Array.isArray(v)?v.slice(0,12):[],keep=(list,test,make)=>list.find(test)||make();
+ RES.forEach((k,n)=>G.inv[k]=Math.max(0,m.inv?.[n]|0));G.day=m.day|0;G.won=!!m.won;G.step=Math.max(0,Math.min(4,m.step|0));G.harvest=m.hv|0;
+ G.fed={};for(const k in FOLK)if(num(m.fed?.[k],0,1e6))G.fed[k]=m.fed[k];
+ G.p.forEach((p,i)=>{const on=!!m.on?.[i];if(on&&!p.on)p.jump=true;p.on=on});
+ foes=arr(m.fo).filter(e=>Array.isArray(e)&&FKIND[e[1]]).map(e=>{const f=keep(foes,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true}));f.kind=FKIND[e[1]];f.by=B&&B.id==f.id?net.slot:e[2]|0;return f});
+ const oldF=folk,oldP=G.pals;
+ folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
+ G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
+}
+const moveTo=(f,x,y)=>{f.tx=x;f.ty=y;if(f.jump){f.x=x;f.y=y;f.jump=false}};
+function fromHost(v){
+ if(!net.ready||!v.byteLength)return;const op=v.getUint8(0);
+ if(op==1){for(let k=1;k+2<v.byteLength;k+=3){const i=v.getUint16(k);if(i<N)setTile(i,v.getUint8(k+2))}recolour();hud()}
+ if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
+ if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(384,v.getUint16(k)/Q),Math.min(240,v.getUint16(k+2)/Q));k+=4};
+  for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
+   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1}
+  net.fresh=false;
+  for(const list of[foes,folk,G.pals])for(const f of list){if(!left(4))return;xy(f)}}
+}
+function fromGuest(v){
+ if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
+ const op=v.getUint8(1);
+ if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(384,v.getUint16(3)/Q);p.ty=Math.min(240,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1}
+ if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
+  p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(384,v.getUint16(4)/Q);p.y=p.ty=Math.min(240,v.getUint16(6)/Q);
+  if(kind=='h')hit(p,s);
+  if(kind=='p'&&ITEMS[a]){p.it=a;place(p)}
+  if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
+  if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
+  if(kind=='r'&&OUT[b])resolve(a,s,OUT[b])}
+}
+const buf=new DataView(new ArrayBuffer(256));
+function netTick(dt){
+ if(!net.role)return;
+ if((net.ping-=dt)<=0){net.ping=10;say('p')}
+ if(net.role=='guest')G.t=Math.min(DAY-.01,G.t+dt);
+ if((net.hop-=dt)>0||net.ws?.readyState!=1||!net.ready)return;net.hop=1/HZ;
+ let k=0;const u8=v=>buf.setUint8(k++,v),xy=f=>{buf.setUint16(k,Math.max(0,f.x*Q));buf.setUint16(k+2,Math.max(0,f.y*Q));k+=4};
+ // Send bytes only if they differ from the last ones.
+ const flush=()=>{let s='';for(let i=0;i<k;i++)s+=String.fromCharCode(buf.getUint8(i));if(s!=net.motion){net.motion=s;say(new Uint8Array(buf.buffer,0,k).slice())}};
+ if(net.role=='guest'){const p=G.p[net.slot];u8(1);u8(flags(p));xy(p);flush();return}
+ if(!guests())return;
+ if(!net.tiles){sendWorld();return}
+ const s=statsNow(),j=JSON.stringify(s);
+ const ch=[];for(let i=0;i<N;i++){const c=code(i);if(c!=net.tiles[i]){net.tiles[i]=c;ch.push(i>>8,i&255,c)}}
+ if(ch.length)say(Uint8Array.from([1,...ch]));
+ if(j!=net.stats){net.stats=j;net.motion='';say({k:'s',...s})}
+ if((net.clock-=1/HZ)<=0){net.clock=5;u8(2);buf.setUint16(1,G.t*100);say(new Uint8Array(buf.buffer,0,3).slice());k=0}
+ u8(3);for(const p of G.p)if(p.on){u8(flags(p));xy(p)}
+ for(const list of[foes,folk,G.pals])for(const f of list)xy(f);flush();
+}

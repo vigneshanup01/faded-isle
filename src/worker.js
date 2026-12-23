@@ -1,0 +1,130 @@
+// Faded Isle server: static files come from /public, and each island code gets its own Room.
+// A Room never runs the game. One player's browser is the host and owns the island; the Room
+// passes messages between the host and the guests, and hands the island on if the host leaves.
+import { DurableObject } from "cloudflare:workers";
+
+const MAX_PLAYERS = 4;
+const HOST_LIMIT = 8192, GUEST_LIMIT = 16; // bytes per message
+const RATE = 60, BURST = 120;              // messages per second, per player
+const STALE_MS = 45_000, SWEEP_MS = 20_000;
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const m = /^\/ws\/([A-Z]{4})$/.exec(url.pathname);
+    if (!m) return new Response("Not found", { status: 404 });
+    if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+    // Only pages served from this site may connect.
+    const origin = req.headers.get("Origin");
+    if (!origin || new URL(origin).host !== url.host) return new Response("Forbidden", { status: 403 });
+    return env.ROOMS.getByName(m[1]).fetch(req);
+  },
+};
+
+export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.buckets = new WeakMap();
+    // Answered by the platform without waking this object, so idle rooms cost nothing.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("p", "P"));
+  }
+
+  // Everyone here, as {ws, slot, host, id}. State lives on the sockets, so it survives hibernation.
+  here() {
+    const out = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a && !a.gone) out.push({ ws, ...a });
+    }
+    return out;
+  }
+
+  async fetch(req) {
+    const q = new URL(req.url).searchParams;
+    const id = q.get("id") || "";
+    const pair = new WebSocketPair();
+    const [client, ws] = Object.values(pair);
+    const refuse = (code, why) => { ws.accept(); ws.close(code, why); return new Response(null, { status: 101, webSocket: client }); };
+    if (!/^[a-z0-9]{8,32}$/.test(id)) return refuse(4400, "bad id");
+
+    // The same browser tab coming back after a dropped connection takes its old place.
+    let all = this.here();
+    const old = all.find(p => p.id === id);
+    if (old) { this.retire(old.ws, 4408, "replaced"); all = all.filter(p => p !== old); }
+
+    let host = old ? old.host : false;
+    if (!old) {
+      const hosted = all.some(p => p.host);
+      if (q.get("role") === "host") { if (hosted) return refuse(4409, "code in use"); host = true; }
+      else if (!hosted) return refuse(4404, "nobody is hosting");
+      if (all.length >= MAX_PLAYERS) return refuse(4403, "full");
+    }
+    const used = new Set(all.map(p => p.slot));
+    const slot = old ? old.slot : [0, 1, 2, 3].find(n => !used.has(n));
+
+    this.ctx.acceptWebSocket(ws);
+    ws.serializeAttachment({ id, slot, host, at: Date.now() });
+    ws.send(JSON.stringify({ k: "hi", slot, host, here: all.map(p => p.slot) }));
+    if (!host) this.toHost({ k: "join", slot });
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  toHost(msg) { const h = this.here().find(p => p.host); if (h) this.send(h.ws, JSON.stringify(msg)); }
+  send(ws, data) { try { ws.send(data); } catch {} }
+
+  allowed(ws) {
+    const now = Date.now(), b = this.buckets.get(ws) || { n: BURST, t: now };
+    b.n = Math.min(BURST, b.n + (now - b.t) / 1000 * RATE); b.t = now;
+    this.buckets.set(ws, b);
+    if (b.n < 1) return false;
+    b.n--; return true;
+  }
+
+  webSocketMessage(ws, msg) {
+    const me = ws.deserializeAttachment();
+    if (!me || me.gone || !this.allowed(ws)) return;
+    if (me.host) {
+      if ((typeof msg === "string" ? msg.length : msg.byteLength) > HOST_LIMIT) return;
+      for (const p of this.here()) if (!p.host) this.send(p.ws, msg);
+    } else {
+      if (typeof msg === "string" || msg.byteLength > GUEST_LIMIT || !msg.byteLength) return;
+      // The Room stamps the sender, so a guest cannot act as somebody else.
+      const out = new Uint8Array(msg.byteLength + 1);
+      out[0] = me.slot; out.set(new Uint8Array(msg), 1);
+      const h = this.here().find(p => p.host);
+      if (h) this.send(h.ws, out);
+    }
+  }
+
+  webSocketClose(ws, code) { this.leave(ws); try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} }
+  webSocketError(ws) { this.leave(ws); }
+
+  retire(ws, code, why) {
+    const a = ws.deserializeAttachment();
+    if (a) ws.serializeAttachment({ ...a, gone: true });
+    try { ws.close(code, why); } catch {}
+  }
+
+  leave(ws) {
+    const a = ws.deserializeAttachment();
+    if (!a || a.gone) return;
+    ws.serializeAttachment({ ...a, gone: true });
+    const rest = this.here();
+    if (a.host && rest.length) {
+      const next = rest.sort((x, y) => x.slot - y.slot)[0];
+      const { ws: nws, ...na } = next;
+      nws.serializeAttachment({ ...na, host: true });
+      this.send(nws, JSON.stringify({ k: "promote", left: a.slot, here: rest.map(p => p.slot) }));
+    } else this.toHost({ k: "left", slot: a.slot });
+  }
+
+  // Drop players whose connection died without saying so.
+  async alarm() {
+    for (const p of this.here()) {
+      const seen = Math.max(p.at, +(this.ctx.getWebSocketAutoResponseTimestamp(p.ws) || 0));
+      if (Date.now() - seen > STALE_MS) { this.leave(p.ws); try { p.ws.close(4408, "timed out"); } catch {} }
+    }
+    if (this.here().length) await this.ctx.storage.setAlarm(Date.now() + SWEEP_MS);
+  }
+}

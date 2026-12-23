@@ -1,0 +1,13 @@
+{
+  "name": "faded-isle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny co-op pixel game with WebSocket multiplayer",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

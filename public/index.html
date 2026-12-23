@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Faded Isle</title>
+<meta name="claude:search" content="A small co-op pixel game about bringing colour back to a grey island. Players chop, mine, build houses, grow crops and befriend villagers by day, then calm strange creatures at night in a short dodge minigame, up to a final encounter. Two people can share a keyboard, or up to four can join online with a code. Low-spec top-down 16-pixel tiles; a cosy building sandbox, farming-life and bullet-dodging adventure.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A tiny co-op pixel game. Build, farm and calm the creatures of the night to bring colour back to a grey island. Up to four players.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <h1>Faded Isle</h1>
+ <div class="res" aria-label="Shared chest">
+  <span title="Wood"><canvas id="iwood" width="16" height="16"></canvas><b id="nwood">0</b></span>
+  <span title="Stone"><canvas id="istone" width="16" height="16"></canvas><b id="nstone">0</b></span>
+  <span title="Seeds"><canvas id="iseed" width="16" height="16"></canvas><b id="nseed">0</b></span>
+  <span title="Crops"><canvas id="ifood" width="16" height="16"></canvas><b id="nfood">0</b></span>
+  <span id="clock">Day 1</span><span id="pct">0% colour</span>
+ </div>
+ <button id="online">Play online</button><button id="snd">Sound on</button><button id="reset">New island</button>
+</header>
+<div id="stage"><div id="wrap">
+ <canvas id="view" width="384" height="240" role="img" aria-label="The island, seen from above"></canvas>
+ <div id="say" aria-live="polite" hidden></div>
+ <div id="intro"><strong>Faded Isle</strong><p>The island has lost its colour. Build, farm and make odd friends to bring it back.</p><div><button id="go">Play here</button> <button id="goonline">Play online</button></div></div>
+ <div id="end" hidden><strong>All of it stays in</strong><p>The Eraser let go of the last colour, and the sea turned blue.</p><p id="endtext"></p><button id="keep">Keep playing</button></div>
+</div></div>
+<p id="hint" aria-live="polite"></p>
+<footer>
+ <section class="p1"><h2 id="h1"><span id="l1">Player 1</span> <i id="t1"></i></h2><div class="bar" id="b0"></div>
+  <p class="keys"><kbd>W A S D</kbd> move <kbd>F</kbd> hit, water, talk <kbd>G</kbd> place <kbd>R</kbd> next item</p></section>
+ <section class="p2" id="sec2"><h2 id="h2"><span id="l2">Player 2</span> <i id="t2"></i></h2><div class="bar" id="b1"></div>
+  <p class="keys"><kbd>Arrows</kbd> move <kbd>,</kbd> hit, water, talk <kbd>.</kbd> place <kbd>/</kbd> next item</p></section>
+</footer>
+<div id="pad"><div>
+ <i></i><button data-k="KeyW" aria-label="Up">▲</button><i></i>
+ <button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Down">▼</button><button data-k="KeyD" aria-label="Right">▶</button>
+</div><div class="act"><button data-k="KeyF">Hit</button><button data-k="KeyG">Place</button></div></div>
+
+<dialog id="net" aria-labelledby="nett"><h2 id="nett">Play online</h2>
+ <p id="netabout"></p>
+ <button id="host">Host my island</button>
+ <form id="joinform"><label for="code">Or join with a friend's code</label><div><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button>Join</button></div></form>
+ <p id="netmsg" role="status"></p>
+ <div class="row"><button id="invite" hidden>Copy invite link</button><button id="leave" hidden>Leave online game</button><button id="netclose">Close</button></div>
+</dialog>
+<script src="game.js" defer></script>
+<script src="net.js" defer></script>
+</body>
+</html>
