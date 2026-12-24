@@ -693,7 +693,8 @@ function checkRoofs(){
 function findRevealed(){
  revealed.clear();
  for(const w of mine){const p=G.p[w];if(!p?.on)continue;const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
-  if(G.rf[i]){const e=enclosure(i);if(e){for(const c of e.cells)revealed.add(c);for(const c of e.edge)revealed.add(c)}}}
+  // Standing in a doorway (a door is part of the wall, not the room): the house on either side of it.
+  if(G.rf[i])for(const j of roomTries(i)){const e=G.rf[j]&&enclosure(j);if(e){for(const c of e.cells)revealed.add(c);for(const c of e.edge)revealed.add(c);break}}}
 }
 const indoors=()=>revealed.size>0;
 // True if someone is hidden under a roof from the people on this device.
