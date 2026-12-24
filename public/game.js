@@ -180,7 +180,8 @@ const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprit
 
 // ---------- items ----------
 const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
- {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
+ {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},
+ {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
  {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter or TV. Place it to choose which'}];
@@ -199,9 +200,14 @@ const FURN_ART={
   ['p',3,3,2,5],['b',5,4,2,4],['y',7,3,1,5],['g',9,4,2,4],['w',11,3,2,5],['g',3,9,2,5],['p',5,10,1,4],['b',7,9,2,5],['a',10,11,3,3],['b',3,16,3,4],['y',7,15,2,5],['p',10,16,2,4],['g',12,15,1,5]],
  k:[['k',10,4,5,6],['s',11,5,3,4],['w',11,5,3,1],['k',0,8,16,15],['s',1,9,14,3],['w',1,9,14,1],['o',3,10,5,1],['n',1,12,14,9],['N',7,13,1,8],['y',5,16,1,2],['y',9,16,1,2],['N',1,21,14,1]],
  v:[['k',5,1,1,3],['k',10,1,1,3],['k',1,4,14,11],['o',2,5,12,9],['q',3,6,4,2],['q',3,8,1,1],['k',7,15,2,2],['k',1,17,14,6],['n',2,18,12,4],['N',7,18,1,4],['y',4,20,1,1],['y',11,20,1,1]]};
+// An inner wall: the same shape as the other walls (bits: 1 left, 2 right, 4 above, 8 below joined), a plaster top and face.
+function drawInner(c,X,Y,b,m){const L=b&1?0:1,R=b&2?16:15,D=b&8,U=b&4,r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)};
+ r('k',0,U?5:4,16,20);r('a',L,5,R-L,D?19:6);if(!U)r('w',L,5,R-L,1);if(L)r('w',L,5,1,D?19:6);
+ if(!D){r('w',L,11,R-L,12);r('k',L,11,R-L,1);r('a',L,16,R-L,1);r('n',L,20,R-L,3);r('N',L,20,R-L,1)}}
+const innerBits=i=>{const x=i%W,y=i/W|0,j=k=>G.o[k]=='i'||isWall(G.o[k]);return(x&&j(i-1)?1:0)|(x<W-1&&j(i+1)?2:0)|(y&&j(i-W)?4:0)|(y<H-1&&j(i+W)?8:0)};
 function drawFurn(c,o,X,Y,m){for(const[k,x,y,w,h]of FURN_ART[o]){c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)}}
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={w:1.5,s:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={w:1.5,s:1.5,i:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food'];
 const costText=i=>Object.entries(i.cost).map(([k,v])=>v+' '+k).join(', ');
@@ -663,7 +669,7 @@ function roofLive(){
 // A door joins two sides. In a wall running left to right you walk through it up and down, and the other way round.
 // These are the two tiles a door opens onto, which must stay free.
 function doorWay(j){
- const X=j%W,Y=j/W|0,side=(x,y)=>inside(x,y)&&edgeOf(G.o[at(x,y)]);
+ const X=j%W,Y=j/W|0,side=(x,y)=>inside(x,y)&&(edgeOf(G.o[at(x,y)])||G.o[at(x,y)]=='i');
  const lr=side(X-1,Y)||side(X+1,Y),ud=side(X,Y-1)||side(X,Y+1);
  // A door with no wall beside it yet, or walls on both axes, has no clear way through: keep nothing free.
  if(lr==ud)return [];
@@ -740,6 +746,7 @@ function canPlace(p,it){
  if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
  if(it.id=='r')return !!roofSpot(i);
  if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
+ if(isWall(it.id)&&G.rf[i]&&!edgeOf(G.o[i]))return false;
  if(G.o[i]&&G.o[i]!='S')return false;
  if(solidObj(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
@@ -796,6 +803,7 @@ function usePlace(p,w,k){
   else if(it.id=='e')hint('A bed goes inside a closed room: walls all the way round, and a door.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
+  else if(isWall(it.id)&&i>=0&&G.rf[i]&&!G.o[i])hint('A wall here would bring the roof down. Use the Inner wall to divide a house into rooms.');
   else if(it.id=='r'){roofShown=roofWhy(i).text;hint(roofShown)}
   else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');
@@ -1169,7 +1177,7 @@ let beat=0,beatN=0;
 function music(dt){if((beat-=dt)>0)return;const k=B?'foe':isNight()?'night':'day';beat=B?.17:.3;const f=LOOPS[k][beatN++%16];if(f)beep(f,B?.12:.24,0,.012);if(beatN%8==1)beep(LOOPS[k][0]/2,.4,0,.014)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(name=='u'){drawFurn(x,'c',0,-7,0);return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -1414,7 +1422,7 @@ function paint(i){
  if(!tall(x,y)){if(tall(x-1,y))gx.fillRect(X,Y+(tall(x-1,y-1)?0:4),4,tall(x-1,y-1)?16:12);if(tall(x,y-1)&&!tall(x-1,y))gx.fillRect(X,Y,16,3)}
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
-const CODES='.TRBSwsdlf0123xyzectbkv';
+const CODES='.TRBSwsdlf0123xyzectbkvi';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -1460,6 +1468,7 @@ function object(i,x,y){
  else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
  else if(FURN_ART[o]){drawFurn(cx,o,X,y*T-8,tint[i]>=.5?0:1);return}
+ else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
 }
@@ -1554,8 +1563,9 @@ function roofs(){
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}}
  for(const g of groupsOfRoofs())if(g.x1>=vis[0]&&g.x0<vis[1]&&g.y1>=vis[2]&&g.y0<vis[3])drawRoof(g);
- // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
- for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
+ // A door in the front wall of a roofed house stays in sight on top of the roof edge. Doors in the back and side walls,
+ // and inner doors, are under the roof and stay hidden, like the rest of the house.
+ for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)&&(y==H-1||!G.rf[i+W])){doorOf(i,i%W*T,(i/W|0)*T-8);
   for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}}
 }
 // Season colour over everything, then the weather. Inside a house there is no rain.
@@ -1640,6 +1650,7 @@ function draw(){
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
    else if(id=='u')drawFurn(cx,piece(p).id,X,Y-8,0);
+   else if(id=='i')drawInner(cx,X,Y-8,0,0);
    else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);
