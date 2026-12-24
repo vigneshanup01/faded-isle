@@ -245,7 +245,7 @@ const PILLOW=[
 const DAY=240,DUSK=150,NIGHT=165,DAWN=230; // seconds
 let G,tint=new Float32Array(N),goal=new Uint8Array(N),hp={},bits=[],folk=[],foes=[],mine=[0,1],B=null,
  started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1,
- hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),camX=0,camY=0,camSnap=true,lamps=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
+ hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),houseSet=new Set(),revKey='',camX=0,camY=0,camSnap=true,lamps=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
 const at=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const isNight=()=>G.t>=NIGHT&&G.t<DAWN;
 const guest=()=>net.role=='guest';
@@ -690,12 +690,35 @@ function checkRoofs(){
  if(fell>=0&&!guest()){pop(fell,'wood',2);talk('The island','A roof fell in. Its walls were no longer closed, or no longer tall enough.')}
 }
 // Which tiles the people on this device can see under a roof: the house they are standing in.
-function findRevealed(){
- revealed.clear();
- for(const w of mine){const p=G.p[w];if(!p?.on)continue;const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
-  // Standing in a doorway (a door is part of the wall, not the room): the house on either side of it.
-  if(G.rf[i])for(const j of roomTries(i)){const e=G.rf[j]&&enclosure(j);if(e){for(const c of e.cells)revealed.add(c);for(const c of e.edge)revealed.add(c);break}}}
+// A room of a house: the part between its walls and its inner walls, with the walls and inner walls around it
+// (corners too), and the whole house it is in. Kept until the island changes.
+const roomMemo=new Map();let roomAt=-1;
+function roomIn(s){
+ const sep=o=>edgeOf(o)||o=='i';if(s<0||sep(G.o[s]))return null;
+ if(roomAt!=encVer){roomMemo.clear();roomAt=encVer}
+ if(roomMemo.has(s))return roomMemo.get(s);
+ const e=enclosure(s);if(!e){roomMemo.set(s,null);return null}
+ const inH=new Set(e.cells),seen=new Set([s]),q=[s],cells=[],edge=new Set();
+ while(q.length){const c=q.pop();cells.push(c);const X=c%W,Y=c/W|0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=X+dx,y=Y+dy;if(!inside(x,y))continue;const j=at(x,y);
+   if(sep(G.o[j])){edge.add(j);continue}
+   if(!dx||!dy)if(inH.has(j)&&!seen.has(j)){seen.add(j);q.push(j)}}}
+ const r={cells,edge:[...edge],house:e};
+ if(roomMemo.size>4096)roomMemo.clear();for(const c of cells)roomMemo.set(c,r);return r;
 }
+// What the people on this device see under the roofs: only the room each stands in. Standing in a doorway (a door is
+// part of the wall, not a room), the rooms on both sides. houseSet is the whole house around them: its other rooms keep
+// their roof, set low so it covers them, and its walls drop to one level so they do not poke through.
+function findRevealed(){
+ let key=encVer+':'+roofVer+':';for(const w of mine){const p=G.p[w];if(p?.on)key+=at(Math.floor(p.x/T),Math.floor((p.y-3)/T))+','}
+ if(key==revKey)return;revKey=key;
+ revealed.clear();houseSet.clear();
+ for(const w of mine){const p=G.p[w];if(!p?.on)continue;const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
+  if(G.rf[i])for(const j of roomTries(i)){const r=G.rf[j]&&roomIn(j);if(!r)continue;
+   for(const c of r.cells)revealed.add(c);for(const c of r.edge)revealed.add(c);
+   for(const c of r.house.cells)houseSet.add(c);for(const c of r.house.edge)houseSet.add(c)}}
+}
+const roofH=i=>houseSet.has(i)?1:G.rf[i];
 const indoors=()=>revealed.size>0;
 // True if someone is hidden under a roof from the people on this device.
 // A doorway is the threshold, so whoever stands in it is not hidden.
@@ -1462,7 +1485,7 @@ function object(i,x,y){
  // A taller wall is the same wall stacked, 8 pixels a level, so its top sits higher and its face grows.
  if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)];
   // The walls of the house you are in drop to one level, so the room can be seen. Only for you: others still see the house.
-  const n=revealed.has(i)?1:ht(i),t=tint[i];
+  const n=revealed.has(i)||houseSet.has(i)?1:ht(i),t=tint[i];
   if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
   for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
@@ -1492,7 +1515,7 @@ function tallWall(s,n,colour){
 }
 // The wall carries on above a door, as tall as the walls beside it, so a door in a tall wall has no gap over it.
 function lintel(i,x,y,X){
- if(revealed.has(i))return;
+ if(revealed.has(i)||houseSet.has(i))return;
  // The wall the door sits in runs left to right if there is wall beside it, or else up and down.
  const flat=x>0&&isWall(G.o[i-1])||x<W-1&&isWall(G.o[i+1]);
  const side=flat?[x>0?i-1:-1,x<W-1?i+1:-1]:[y>0?i-W:-1,y<H-1?i+W:-1];
@@ -1521,7 +1544,7 @@ function groupsOfRoofs(){
 const RC=Object.fromEntries(Object.entries({slab:'#b9b1a4',rim:'#ebe4d6',vent:'#6f6860',c1:'#e8735c',c2:'#c9553f',c3:'#a03f2f',c4:'#7c2f24',ridge:'#5a1f18',
  dome:'#4f9bd6',domeHi:'#a6d8f5',domeLo:'#326fae',gold:'#f7c948',ink:'#1a1628'}).map(([k,v])=>[k,[v,greyOf(v,false)]]));
 function drawRoof(g){
- const lift=8*g.e-4,vx=Math.round(camX),vy=Math.round(camY);
+ const lift=8*(houseSet.has(g.cells[0])?1:g.e)-4,vx=Math.round(camX),vy=Math.round(camY);
  const shown=g.cells.filter(c=>{const x=c%W*T,y=(c/W|0)*T-lift;return x>vx-T&&x<vx+VW&&y>vy-T-2&&y<vy+VH&&!revealed.has(c)});if(!shown.length)return;
  const X0=g.x0*T,Y0=g.y0*T-lift,Wp=(g.x1-g.x0+1)*T,Hp=(g.y1-g.y0+1)*T,c=tint[g.cells[0]]>=.5?0:1,C=k=>RC[k][c];
  cx.fillStyle='rgba(26,22,40,.4)';for(const i of shown)if(!g.set.has(i+W)||revealed.has(i+W))cx.fillRect(i%W*T,(i/W|0)*T-lift+16,16,2);
@@ -1555,12 +1578,12 @@ function roofs(){
  const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j],bare=j=>{const e=G.rf[j];return e&&!revealed.has(j)&&!G.rs[j]};
  for(let y=vis[2];y<vis[3];y++){
   // the shingles: a fading tile on its own, the rest in runs of the same height and colour
-  for(let x=vis[0];x<vis[1];){const i=at(x,y);if(!bare(i)){x++;continue}const e=G.rf[i],t=tint[i],Y=y*T-8*e+4;
+  for(let x=vis[0];x<vis[1];){const i=at(x,y);if(!bare(i)){x++;continue}const e=roofH(i),t=tint[i],Y=y*T-8*e+4;
    if(t>0&&t<1){put(cx,S.r,x*T,Y,t);x++;continue}
-   let x2=x+1;while(x2<vis[1]){const j=at(x2,y);if(!bare(j)||G.rf[j]!=e||tint[j]!=t)break;x2++}
+   let x2=x+1;while(x2<vis[1]){const j=at(x2,y);if(!bare(j)||roofH(j)!=e||tint[j]!=t)break;x2++}
    const p=roofPattern(t<1?1:0);p.setTransform(new DOMMatrix([1,0,0,1,0,Y]));cx.fillStyle=p;cx.fillRect(x*T,Y,(x2-x)*T,16);x=x2}
   // their dark edges
-  for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(!bare(i))continue;const X=x*T,Y=y*T-8*G.rf[i]+4;cx.fillStyle='#1a1628';
+  for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(!bare(i))continue;const X=x*T,Y=y*T-8*roofH(i)+4;cx.fillStyle='#1a1628';
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}}
  for(const g of groupsOfRoofs())if(g.x1>=vis[0]&&g.x0<vis[1]&&g.y1>=vis[2]&&g.y0<vis[3])drawRoof(g);
