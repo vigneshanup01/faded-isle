@@ -446,7 +446,13 @@ const solidObj=q=>q&&!'fdS0123xyz'.includes(q);
 // On the beach, the tide covers the sand at midday. Floors stay dry.
 const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
-const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)]);
+const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y));
+// Locks. Doors have no height, so a door's height is 1 while it is locked: saved and sent online like a wall's.
+const locked=i=>G.o[i]=='d'&&G.h[i]>0,tileOf=p=>at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
+// True if p stands right beside door i, on the inside of a closed room.
+const insideOf=(p,i)=>{const s=tileOf(p);return DIR.some(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return inside(x,y)&&at(x,y)==s})&&!!enclosure(s)};
+// True if any player is in a room on either side of door i.
+const anyoneIn=i=>{const c=new Set();for(const j of roomTries(i)){const e=enclosure(j);if(e)for(const k of e.cells)c.add(k)}return G.p.some(p=>p.on&&c.has(tileOf(p)))};
 // Under the tide the sand is shallow water: you can still walk it, slowly.
 const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0&&i<N&&G.g[i]==1&&!G.fl[i]&&tideUp()};
 // A player's feet are a 10x6 box centred on x, ending at y.
@@ -510,22 +516,27 @@ function townTalk(f,who){
 const townWant=()=>G.t>=DUSK||isNight()?0:Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5));
 // A free spot just outside a door, not inside the room.
 function outside(d){const X=d%W,Y=d/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||blocked(x,y))continue;const j=at(x,y);if(!enclosure(j)&&free(cx8(j),cy8(j)))return[cx8(j),cy8(j)]}return null}
-// Somewhere to stroll to: a few tiles off, on the coloured part of town if there is any close by.
+// True if someone can walk in a straight line from (x0,y0) to (x1,y1): nothing in the way, every few pixels.
+const inSight=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/6);for(let k=1;k<=n;k++)if(!free(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n))return false;return true};
+// Somewhere to stroll to: a few tiles off, in plain sight, on the coloured part of town if there is any close by.
 function stroll(f){const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T);let any=null;
- for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||blocked(x,y))continue;const i=at(x,y);if(!free(cx8(i),cy8(i)))continue;
+ for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||blocked(x,y))continue;const i=at(x,y);if(!free(cx8(i),cy8(i))||!inSight(f.x,f.y,cx8(i),cy8(i)))continue;
   if(goal[i])return[cx8(i),cy8(i)];any??=[cx8(i),cy8(i)]}return any}
 function townTick(dt){
  if((townT-=dt)<=0){townT=2;const want=townWant(),here=town.filter(f=>!f.out);
   const doors=[];for(let i=0;i<N;i++)if(G.o[i]=='d'&&i%W<ZONE)doors.push(i);
   if(here.length<want&&doors.length){const used=new Set(town.map(f=>f.k)),k=[...TOWNSFOLK.keys()].find(k=>!used.has(k)),d=doors[rnd(doors.length)],at_=outside(d);
    if(k!=null&&at_){townId=townId%250+1;town.push({id:townId,k,x:at_[0],y:at_[1],tx:at_[0],ty:at_[1],wait:1+Math.random()*2,n:rnd(4)*2,dir:0,walk:false})}}
-  if(here.length>want){const f=here[0];f.out=true;f.leave=12;const d=doors.sort((a,b)=>Math.hypot(cx8(a)-f.x,cy8(a)-f.y)-Math.hypot(cx8(b)-f.x,cy8(b)-f.y))[0];
+  // Too many out (at dusk, all of them): they all head for the nearest door at once.
+  for(const f of here.slice(0,Math.max(0,here.length-want))){f.out=true;f.leave=12;const d=doors.sort((a,b)=>Math.hypot(cx8(a)-f.x,cy8(a)-f.y)-Math.hypot(cx8(b)-f.x,cy8(b)-f.y))[0];
    if(d!=null){const o=outside(d)||[cx8(d),cy8(d)];f.tx=o[0];f.ty=o[1]}else f.leave=0}}
  for(const f of town){
   if(f.out&&((f.leave-=dt)<0||Math.hypot(f.tx-f.x,f.ty-f.y)<2)){f.gone=true;continue}
   const dx=f.tx-f.x,dy=f.ty-f.y,m=Math.hypot(dx,dy);
-  if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
-   if(free(nx,ny)){f.x=nx;f.y=ny}else if(free(nx,f.y))f.x=nx;else if(free(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}}
+  if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s,ox=f.x,oy=f.y;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
+   if(free(nx,ny)){f.x=nx;f.y=ny}else if(free(nx,f.y))f.x=nx;else if(free(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}
+   // Up against a wall, only creeping along it: give up on that spot and pick another soon.
+   if(Math.hypot(f.x-ox,f.y-oy)<s*.4){if((f.stuck=(f.stuck||0)+dt)>.5){f.stuck=0;f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=.5+Math.random()}}else f.stuck=0}
   else{f.walk=false;if((f.wait-=dt)<0){f.wait=2+Math.random()*5;const t=stroll(f);if(t){f.tx=t[0];f.ty=t[1]}}}
  }
  if(town.some(f=>f.gone))town=town.filter(f=>!f.gone);
@@ -718,7 +729,9 @@ function findRevealed(){
    for(const c of r.cells)revealed.add(c);for(const c of r.edge)revealed.add(c);
    for(const c of r.house.cells)houseSet.add(c);for(const c of r.house.edge)houseSet.add(c)}}
 }
-const roofH=i=>houseSet.has(i)?1:G.rf[i];
+const roofH=i=>G.rf[i];
+// A room of the house you are in, but not the one you are in: dark, with nothing in it drawn. Its walls still show.
+const darkRoom=i=>houseSet.has(i)&&!revealed.has(i)&&!edgeOf(G.o[i])&&G.o[i]!='i';
 const indoors=()=>revealed.size>0;
 // True if someone is hidden under a roof from the people on this device.
 // A doorway is the threshold, so whoever stands in it is not hidden.
@@ -747,6 +760,11 @@ function hit(p,who){
  if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
  if(!o){if(G.fl[i]&&!anyoneOn(i)){const k=G.fl[i];G.fl[i]=0;pop(i,k==2?'seed':'wood',1);beep(180,.08);changed()}return}
  if(o=='e'&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
+ // A locked door: from inside, it says how to unlock it; from outside it only knocks, unless nobody is in there.
+ if(locked(i)){
+  if(insideOf(p,i)){beep(150,.08);talk('The door','It is locked. To unlock it, place a door on it.',who);return}
+  if(anyoneIn(i)){beep(110,.12);setTimeout(()=>beep(110,.12),140);talk('The door','Locked from inside.',who);return}
+  G.h[i]=0;beep(392,.05);talk('The door','Nobody was inside, so it opened. It is unlocked now.',who);changed();return}
  const h=hp[i]??={n:{T:3,R:4,B:12}[o]||1,by:-1,t:-9};
  const team=o=='B'&&h.by>=0&&h.by!=who&&now-h.t<.9;
  h.n-=team?4:1;h.by=who;h.t=now;h.shake=.15;
@@ -760,12 +778,14 @@ function hit(p,who){
  if(o=='T'){G.o[i]=i%W>=MZ?'S':'';pop(i,'wood',3);pop(i,'seed',1);G.step=Math.max(G.step,1);beep(130,.15)}
  else if(o=='R'){G.o[i]='';pop(i,'stone',3)}
  else if(o=='B'){G.o[i]='';pop(i,'stone',8)}
- else{G.o[i]='';for(const[k,v]of Object.entries(COST[o]))pop(i,k,v)}
+ else{G.o[i]='';G.h[i]=0;for(const[k,v]of Object.entries(COST[o]))pop(i,k,v)}
  changed();
 }
 function canPlace(p,it){
  if(it.id=='u')it=piece(p);
  const i=facing(p);if(i<0)return false;
+ // A door on a door, from inside: locks or unlocks it. It costs nothing.
+ if(it.id=='d'&&G.o[i]=='d')return insideOf(p,i)&&!anyoneOn(i);
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
  if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
  if(it.id=='r')return !!roofSpot(i);
@@ -787,6 +807,8 @@ function place(p,style){
  // The roof again, on a house that has one: a new style, for free.
  if(it.id=='r'&&style!=null&&!roofSpot(i)){const t=roofTrouble(i);if(t?.roofed){for(const c of[...t.e.cells,...t.e.edge])if(G.rf[c])G.rs[c]=style&3;tune([523,659]);changed();return}}
  if(!canPlace(p,it))return;
+ if(it.id=='d'&&G.o[i]=='d'){G.h[i]=G.h[i]?0:1;tune(G.h[i]?[523,392]:[392,523]);
+  talk('The door',G.h[i]?'Locked. Nobody gets in from outside now, not even the night creatures. Place a door on it again to unlock it.':'Unlocked.',G.p.indexOf(p));changed();return}
  for(const[k,v]of Object.entries(it.cost))G.inv[k]-=v;
  if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells){G.rf[c]=r.h;G.rs[c]=style&3}tune([392,523,659]);
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p))}
@@ -822,7 +844,8 @@ function usePlace(p,w,k){
  const it=itemOf(p);
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
   const i=facing(p);
-  if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
+  if(it.id=='d'&&i>=0&&G.o[i]=='d')hint(anyoneOn(i)?'Someone is standing in the doorway.':'A door locks from inside: stand in the room, face its door, and place a door on it.');
+  else if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
   else if(it.id=='L')hint('Grass goes on bare ground or over a floor.');
   else if(it.id=='e')hint('A bed goes inside a closed room: walls all the way round, and a door.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
@@ -1057,11 +1080,18 @@ function nightfall(){
  else{for(let k=0;k<n;k++)add(kinds[(G.day+k-1)%3],shore);talk('Night '+G.day,n>1?'Shapes are coming ashore.':'Something is coming ashore.')}
 }
 const stillToFace=()=>G.p.map((p,i)=>i).filter(i=>G.p[i].on&&!G.beat.includes(i));
+// Night creatures float over everything but walls, inner walls and locked doors, so a closed house keeps them out.
+const foeFree=(x,y)=>{for(const X of[x-4,x+4])for(const Y of[y-6,y-1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))return false;const j=at(tx,ty),o=G.o[j];if(isWall(o)||o=='i'||locked(j))return false}return true};
+function foeStep(f,nx,ny){
+ if(!foeFree(f.x,f.y)){f.x=nx;f.y=ny;return}   // caught in something just built: let it out
+ if(foeFree(nx,ny)){f.x=nx;f.y=ny}else if(foeFree(nx,f.y))f.x=nx;else if(foeFree(f.x,ny))f.y=ny;
+}
 function foeAI(dt){
  for(const f of foes){
   if(f.by>=0)continue;const boss=f.kind=='boss';
   const dx=f.tx-f.x,dy=f.ty-f.y,m=Math.hypot(dx,dy),s=(boss?12:19)*dt;
-  if(m>2){f.x+=dx/m*s;f.y+=dy/m*s}
+  if(m>2){const ox=f.x,oy=f.y;foeStep(f,f.x+dx/m*s,f.y+dy/m*s);
+   if(Math.hypot(f.x-ox,f.y-oy)<s*.4){if((f.stuck=(f.stuck||0)+dt)>.6){f.stuck=0;f.tx=f.x;f.ty=f.y;f.wait=.3}}else f.stuck=0}
   else if((f.wait-=dt)<0){f.wait=2+Math.random()*3;
    const i=at(Math.floor(f.x/T),Math.floor((f.y-3)/T));
    if(f.kind!='moth'&&!boss&&G.o[i]=='3'){G.o[i]='';talk(FOES[f.kind].name,'It ate a ripe crop. A lamp close by would keep it away.');changed()}
@@ -1073,7 +1103,7 @@ function foeAI(dt){
    if(!pick.length)pick=[...Array(N).keys()].filter(i=>G.g[i]);
    const by=pick.filter(i=>Math.abs(cx8(i)-f.x)<220&&Math.abs(cy8(i)-f.y)<160);if(by.length)pick=by;
    const j=pick[rnd(pick.length)];f.tx=cx8(j);f.ty=cy8(j)+(f.kind=='moth'?8:0)}
-  if(f.kind!='moth'&&!boss){const L=lampNear(f.x,f.y,46);if(L>=0){const a=f.x-cx8(L),b=f.y-cy8(L),d=Math.hypot(a,b)||1;f.x+=a/d*30*dt;f.y+=b/d*30*dt;f.wait=Math.min(f.wait,.3);f.tx=f.x;f.ty=f.y}}
+  if(f.kind!='moth'&&!boss){const L=lampNear(f.x,f.y,46);if(L>=0){const a=f.x-cx8(L),b=f.y-cy8(L),d=Math.hypot(a,b)||1;foeStep(f,f.x+a/d*30*dt,f.y+b/d*30*dt);f.wait=Math.min(f.wait,.3);f.tx=f.x;f.ty=f.y}}
   f.x=Math.max(8,Math.min(W*T-8,f.x));f.y=Math.max(16,Math.min(H*T-4,f.y));
  }
 }
@@ -1481,6 +1511,7 @@ const actors=[];for(let i=0;i<64;i++)actors.push({y:0,s:null,x:0,top:0,sh:false,
 const byY=(a,b)=>a.y-b.y;let cast=[];
 function actor(n,s,x,top,y,sh,fn=null){const a=actors[n];a.s=s;a.x=x;a.top=top;a.y=y;a.sh=sh;a.fn=fn;cast.push(a)}
 function object(i,x,y){
+ if(houseSet.size&&darkRoom(i))return;
  let o=G.o[i],s;const h=hp[i],X=x*T+(h&&h.shake>0?(now*40&1?1:-1):0);
  // A taller wall is the same wall stacked, 8 pixels a level, so its top sits higher and its face grows.
  if(o=='w'||o=='s'){const same=j=>G.o[j]==o;s=WALL[o][(x&&same(i-1)?1:0)|(x<W-1&&same(i+1)?2:0)|(y&&same(i-W)?4:0)|(y<H-1&&same(i+W)?8:0)];
@@ -1544,8 +1575,8 @@ function groupsOfRoofs(){
 const RC=Object.fromEntries(Object.entries({slab:'#b9b1a4',rim:'#ebe4d6',vent:'#6f6860',c1:'#e8735c',c2:'#c9553f',c3:'#a03f2f',c4:'#7c2f24',ridge:'#5a1f18',
  dome:'#4f9bd6',domeHi:'#a6d8f5',domeLo:'#326fae',gold:'#f7c948',ink:'#1a1628'}).map(([k,v])=>[k,[v,greyOf(v,false)]]));
 function drawRoof(g){
- const lift=8*(houseSet.has(g.cells[0])?1:g.e)-4,vx=Math.round(camX),vy=Math.round(camY);
- const shown=g.cells.filter(c=>{const x=c%W*T,y=(c/W|0)*T-lift;return x>vx-T&&x<vx+VW&&y>vy-T-2&&y<vy+VH&&!revealed.has(c)});if(!shown.length)return;
+ const lift=8*g.e-4,vx=Math.round(camX),vy=Math.round(camY);
+ const shown=g.cells.filter(c=>{const x=c%W*T,y=(c/W|0)*T-lift;return x>vx-T&&x<vx+VW&&y>vy-T-2&&y<vy+VH&&!revealed.has(c)&&!houseSet.has(c)});if(!shown.length)return;
  const X0=g.x0*T,Y0=g.y0*T-lift,Wp=(g.x1-g.x0+1)*T,Hp=(g.y1-g.y0+1)*T,c=tint[g.cells[0]]>=.5?0:1,C=k=>RC[k][c];
  cx.fillStyle='rgba(26,22,40,.4)';for(const i of shown)if(!g.set.has(i+W)||revealed.has(i+W))cx.fillRect(i%W*T,(i/W|0)*T-lift+16,16,2);
  cx.save();cx.beginPath();for(const i of shown)cx.rect(i%W*T,(i/W|0)*T-lift,T,T);cx.clip();
@@ -1575,7 +1606,8 @@ let roofPat=null;
 const roofPattern=grey=>(roofPat??=[0,1].map(m=>{const c=document.createElement('canvas');c.width=c.height=16;
  c.getContext('2d').drawImage(sheet,m?S.r.gx:S.r.x,m?S.r.gy:S.r.y,16,16,0,0,16,16);return cx.createPattern(c,'repeat')}))[grey];
 function roofs(){
- const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j],bare=j=>{const e=G.rf[j];return e&&!revealed.has(j)&&!G.rs[j]};
+ if(houseSet.size){cx.fillStyle='#1a1628';for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++)if(darkRoom(at(x,y)))cx.fillRect(x*T,y*T,T,T)}
+ const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j],bare=j=>{const e=G.rf[j];return e&&!revealed.has(j)&&!houseSet.has(j)&&!G.rs[j]};
  for(let y=vis[2];y<vis[3];y++){
   // the shingles: a fading tile on its own, the rest in runs of the same height and colour
   for(let x=vis[0];x<vis[1];){const i=at(x,y);if(!bare(i)){x++;continue}const e=roofH(i),t=tint[i],Y=y*T-8*e+4;
@@ -1589,7 +1621,7 @@ function roofs(){
  for(const g of groupsOfRoofs())if(g.x1>=vis[0]&&g.x0<vis[1]&&g.y1>=vis[2]&&g.y0<vis[3])drawRoof(g);
  // A door in the front wall of a roofed house stays in sight on top of the roof edge. Doors in the back and side walls,
  // and inner doors, are under the roof and stay hidden, like the rest of the house.
- for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)&&(y==H-1||!G.rf[i+W])){doorOf(i,i%W*T,(i/W|0)*T-8);
+ for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)&&!houseSet.has(i)&&(y==H-1||!G.rf[i+W])){doorOf(i,i%W*T,(i/W|0)*T-8);
   for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}}
 }
 // Season colour over everything, then the weather. Inside a house there is no rain.
@@ -1613,7 +1645,9 @@ function heroAt(w){const p=G.p[w],l=p.swing>0?3:0,lean=leanOf(w),dir=lean?lean.d
  return[HERO[w][dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l]}
 // An open door into a roofed house seen from outside: dark inside, not the floor.
 function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)){cx.fillStyle='#0f0c1a';cx.fillRect(X+3,Y+9,10,15)}
- put(cx,open?S.D:S.d,X,Y,tint[i])}
+ put(cx,open?S.D:S.d,X,Y,tint[i]);
+ if(G.h[i]>0){const c=tint[i]>=.5?0:1;cx.fillStyle=P.k[c];cx.fillRect(X+5,Y+13,6,6);cx.fillRect(X+6,Y+10,4,1);cx.fillRect(X+6,Y+10,1,3);cx.fillRect(X+9,Y+10,1,3);
+  cx.fillStyle=P.y[c];cx.fillRect(X+6,Y+14,4,4);cx.fillStyle=P.k[c];cx.fillRect(X+7,Y+15,2,2)}}
 // While two players hug or kiss, they lean in and face each other.
 function leanOf(w){const f=fx.find(f=>f.a==w||f.b==w);if(!f)return null;const o=f.a==w?f.b:f.a,d=Math.sign(G.p[o].x-G.p[w].x)||1;return{d,dir:d>0?3:2,f}}
 const flat=o=>o=='f'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
