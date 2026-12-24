@@ -1114,7 +1114,16 @@ function closeSay(){lastSay=null;$('say').hidden=true}
 // Shows a line here, and passes it on. With `to`, only that player sees it.
 function talk(who,text,to=-1){tell('say',who,text,to);if(to<0||mine.includes(to))showTalk(who,text)}
 function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',G.p[mine[0]].y-camY>130)}
-function start(){if(started)return;started=true;$('intro').hidden=true;try{ac=new AudioContext();ac.resume()}catch{}hud()}
+function start(){if(started)return;started=true;$('intro').hidden=true;$('quit').hidden=false;try{ac=new AudioContext();ac.resume()}catch{}hud()}
+// Leave game: online, you leave the island you are on and go back to your own; either way the island is saved and
+// you are back at the start screen. "Play here" carries on where you left off.
+function quit(){
+ if(net.role){if(!confirm('Leave the online game? You go back to your own island.'))return;leave()}
+ if(B){const f=foes.find(f=>f.id==B.id);if(f)f.by=-1;B=null}
+ down[0]=[];down[1]=[];closePick();closeSay();save();
+ started=false;$('quit').hidden=true;$('end').hidden=true;$('intro').hidden=false;hint('');$('go').focus();
+}
+$('quit').onclick=e=>{e.currentTarget.blur();quit()};
 $('go').onclick=start;$('keep').onclick=()=>{$('end').hidden=true};
 $('snd').onclick=e=>{loud=!loud;e.target.textContent=loud?'Sound on':'Sound off';e.target.blur()};
 let sure=0;
