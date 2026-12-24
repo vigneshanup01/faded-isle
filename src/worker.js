@@ -4,7 +4,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const MAX_PLAYERS = 4;
-const HOST_LIMIT = 16384, GUEST_LIMIT = 16; // bytes per message
+const HOST_LIMIT = 65536, GUEST_LIMIT = 16; // bytes per message
 const RATE = 60, BURST = 120;              // messages per second, per player
 const STALE_MS = 45_000, SWEEP_MS = 20_000;
 const CHAT_MAX = 120, CHAT_GAP_MS = 600;   // characters per chat line, and time between lines

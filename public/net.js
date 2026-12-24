@@ -6,7 +6,7 @@
 //   guest to host    1 moved: [flags, x u16, y u16]      2 action: [kind, flags, x u16, y u16, a, b]
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
-const HZ=12,Q=64; // updates a second, and position steps per pixel
+const HZ=12,Q=32; // updates a second, and position steps per pixel
 const FKIND=['smudge','moth','scribble','boss'],AKIND=['h','p','b','e','r','a','v','k'],OUT=['calm','shoo','faint'];
 $('netabout').textContent='Up to four people can share an island, one on each device. No account needed: host an island and send your friends the link.';
 
@@ -97,14 +97,17 @@ function promote(left,here){
  for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
- fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k]),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3;
 function setHeight(i,v){if(!num(v,0,63)||!Number.isInteger(v))return;const h=v&7,r=v>>3;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r}}
+// The whole map goes out as base64 text: a byte a tile, so a big island still fits in one message.
+const b64=a=>{let s='';for(let i=0;i<a.length;i+=4096)s+=String.fromCharCode(...a.subarray(i,i+4096));return btoa(s)};
+const unb64=v=>{if(typeof v!='string')return null;try{const t=atob(v);return Uint8Array.from(t,c=>c.charCodeAt(0))}catch{return null}};
 function sendWorld(){net.tiles=Uint8Array.from({length:N},(_,i)=>code(i));net.hts=Uint8Array.from({length:N},(_,i)=>hbyte(i));const s=statsNow();net.stats=JSON.stringify(s);
- say({k:'w',tiles:[...net.tiles],hts:[...net.hts],t:G.t,...s});net.motion='';net.clock=0}
+ say({k:'w',tiles:b64(net.tiles),hts:b64(net.hts),t:G.t,...s});net.motion='';net.clock=0}
 
 function receive(d){
  if(typeof d!='string'){const v=new DataView(d);net.role=='host'?fromGuest(v):net.role=='guest'&&fromHost(v);return}
@@ -125,7 +128,8 @@ function receive(d){
   if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){dropFromBoat(m.slot);G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
   return}
  if(net.role!='guest')return;
- if(m.k=='w'&&Array.isArray(m.tiles)&&m.tiles.length==N){const first=!net.ready||m.lvl!==G.lvl;m.tiles.forEach((c,i)=>setTile(i,c));if(Array.isArray(m.hts)&&m.hts.length==N)m.hts.forEach((v,i)=>setHeight(i,v));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];hp={};B=null}
+ const wt=m.k=='w'?unb64(m.tiles):null,wh=m.k=='w'?unb64(m.hts):null;
+ if(wt&&wt.length==N){const first=!net.ready||m.lvl!==G.lvl;wt.forEach((c,i)=>setTile(i,c));if(wh&&wh.length==N)wh.forEach((v,i)=>setHeight(i,v));G.t=num(m.t,0,DAY)?m.t:0;if(first){foes=[];folk=[];G.pals=[];town=[];hp={};B=null}
   readStats(m);recolour();if(first){for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();net.fresh=true}net.ready=true;hud()}
  if(!net.ready)return;
  if(m.k=='s'){const n=folk.map(f=>f.base).join()+G.won;readStats(m);if(folk.map(f=>f.base).join()+G.won!=n)recolour();hud()}
@@ -138,7 +142,7 @@ function receive(d){
   if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,6))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0))}
 }
 // Everything from the network is checked before use: it is another person's data.
-function setTile(i,c){const L=CODES.length;if(!num(c,0,L*6-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=+(g>2)}
+function setTile(i,c){const L=CODES.length;if(!num(c,0,L*9-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
 function readStats(m){
  const arr=v=>Array.isArray(v)?v.slice(0,12):[],keep=(list,test,make)=>list.find(test)||make();
  RES.forEach((k,n)=>G.inv[k]=Math.max(0,m.inv?.[n]|0));G.day=m.day|0;G.won=!!m.won;G.step=Math.max(0,Math.min(4,m.step|0));G.harvest=m.hv|0;
@@ -147,13 +151,14 @@ function readStats(m){
  foes=arr(m.fo).filter(e=>Array.isArray(e)&&FKIND[e[1]]).map(e=>{const f=keep(foes,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true}));f.kind=FKIND[e[1]];f.by=B&&B.id==f.id?net.slot:e[2]|0;return f});
  const oldF=folk,oldP=G.pals;
  folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
+ town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;return f});
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.
  if(num(m.lvl,0,LAST)&&Number.isInteger(m.lvl)&&m.lvl!=G.lvl){G.lvl=m.lvl;setLevel(m.lvl);camSnap=true;for(const p of G.p)p.jump=true;net.fresh=true}
  G.top=num(m.top,0,LAST)?m.top|0:0;
- G.sleep=arr(m.sl).filter(z=>Array.isArray(z)&&num(z[0],0,3)&&num(z[1],0,3)&&z[0]!=z[1]&&num(z[2],0,N-1)&&G.o[z[2]]=='e').slice(0,2).map(z=>[z[0]|0,z[1]|0,z[2]|0]);G.beat=slots(m.bt);G.tired=slots(m.td);
+ G.sleep=arr(m.sl).filter(z=>Array.isArray(z)&&num(z[0],0,3)&&num(z[1],0,3)&&z[0]!=z[1]&&num(z[2],0,N-1)&&G.o[z[2]]=='e').slice(0,2).map(z=>[z[0]|0,z[1]|0,z[2]|0,num(z[3],0,PILLOW_STEPS)?z[3]|0:0,num(z[4],0,PILLOW.length-1)?z[4]|0:-1]);G.beat=slots(m.bt);G.tired=slots(m.td);
  if(Array.isArray(m.bo)&&num(m.bo[0],0,W*T)&&num(m.bo[1],0,H*T)){const by=slots(m.bo.slice(2,6));G.boat=G.boat||{};G.boat.x=m.bo[0];G.boat.y=m.bo[1];G.boat.by=by}
  hands=arr(m.hd).filter(h=>Array.isArray(h)&&num(h[0],0,3)&&num(h[1],0,3)&&h[0]!=h[1]).map(h=>[h[0]|0,h[1]|0]);
 }
@@ -167,7 +172,7 @@ function fromHost(v){
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
    if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1}
   net.fresh=false;
-  for(const list of[foes,folk,G.pals])for(const f of list){if(!left(4))return;xy(f)}}
+  for(const list of[foes,folk,G.pals,town])for(const f of list){if(!left(4))return;xy(f)}}
 }
 function fromGuest(v){
  if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
@@ -180,11 +185,11 @@ function fromGuest(v){
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
-  if(kind=='a'&&a<=6&&b<=3)loveAct(s,a,b);
+  if(kind=='a'&&(a==7?b<PILLOW.length:a<=6&&b<=3))loveAct(s,a,b);
   if(kind=='v')fly(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}
 }
-const buf=new DataView(new ArrayBuffer(256));
+const buf=new DataView(new ArrayBuffer(1024));
 function netTick(dt){
  if(typeof voiceTick=='function')voiceTick(dt);
  if(!net.role)return;
@@ -205,5 +210,5 @@ function netTick(dt){
  if(j!=net.stats){net.stats=j;net.motion='';say({k:'s',...s})}
  if((net.clock-=1/HZ)<=0){net.clock=5;u8(2);buf.setUint16(1,G.t*100);say(new Uint8Array(buf.buffer,0,3).slice());k=0}
  u8(3);for(const p of G.p)if(p.on){u8(flags(p));xy(p)}
- for(const list of[foes,folk,G.pals])for(const f of list)xy(f);flush();
+ for(const list of[foes,folk,G.pals,town])for(const f of list)xy(f);flush();
 }

@@ -2,7 +2,7 @@
 
 A tiny co-op pixel game. Six islands have lost their colour: build, farm and calm the creatures of the night to bring it back, one island at a time, from a meadow to the polar ice. Two players on one keyboard, or up to four online.
 
-No game engine and no build step. The whole game is about 160 KB.
+No game engine and no build step. The whole game is about 175 KB.
 
 ## Run it
 
@@ -38,26 +38,31 @@ Good places to start changing things in `game.js`:
 - `FOES`: night creatures, their lines and what they like
 - `LEVELS`: the six islands: colours, tree shapes, how many trees and rocks, weather, and the line said on arrival
 - `BOSSES`: one boss per level: name, look, what it likes, its attacks (`moves`) and lines
-- `SEA0`, `SEA1`: the strip of sea between the building island and the raw materials island
-- `TIDE_IN`, `TIDE_OUT`: when the tide covers the sand on the beach
+- `W`, `H`, `ZONE`, `SEA0`, `SEA1`, `MZ`: the map size, the building land (everything left of `ZONE`), the strip of sea, and where the raw materials island starts
+- `HOMES_NEED`, `COLOUR_NEED`: how many homes with someone living in them, and how much colour, before a level's boss comes
+- `TOWNSFOLK`, `LEVEL_SAY`: the people who walk the town by day, and what they say
+- `TIDE_IN`, `TIDE_OUT`: when the tide covers the sand on the beach (you can still wade through it, at half speed)
 - `DAY`, `DUSK`, `NIGHT`, `DAWN`: length of the day in seconds
 - `battle()`: the dodge patterns
 - `SEASONS`, `SEASON_DAYS`, `WXODDS`: seasons, how long they last, and how likely each weather is in each
 - `MAXH`, `ROOF_AT`: how tall walls can go, and how tall they must be before a room can take a roof
+- `PILLOW`, `PILLOW_EACH`: the bedtime questions and answers, and how many each player answers before the night goes by
 - `KISS_AT`, `SLEEP_AT`, `LOVE_PTS`: love points needed before kissing and before sharing a bed, and how many points each action gives
 - `NEAR`, `FAR` in `voice.js`: how far voices carry, in pixels
 
 ## How a game goes
 
-- Each level is two islands, two screens wide, and the view slides to follow you. You build on the left island. Trees, rocks and boulders grow only on the right one, across a strip of sea. Any left on the building island from an older save are cleared away when it loads.
+- Each level has a big building land, three screens by three, and the view follows you whichever way you walk. Every tile of it can be walked on: it is grey until you bring the colour back. Trees, rocks and boulders grow only on the raw materials island, across a wide strip of sea. Nothing can be built on water, so the boat is the only way across, and nothing can be built where the boat is.
 - The boat waits at a pier. Hit it to get in: the first one in steers, anyone else rides along. Hit next to land to get off; when the one steering gets off, everyone does. If the boat is on the other side, hit the water at an empty pier to call it back.
-- A bed goes inside a closed room. Two players with over 100 love can ask to sleep in it together (from the love menu, next to the bed). Once everyone on the island is asleep, the night goes by and each pair in a bed gets +5 love. Any key gets you up. Nobody can sleep through the night a boss is due.
+- Floors and grass both bring colour back. Grass costs a seed, and sown over a floor it turns it back into grass.
+- As the town grows, townsfolk come out of the doors by day: one for each home, and one more for every five lamps, up to ten. They walk about and go back in at dusk. Hit next to one to talk: they each have their own things to say, and they talk about the weather, the island and how the town is doing.
+- A bed goes inside a closed room. Two players with over 100 love can ask to sleep in it together (from the love menu, next to the bed). In bed you talk: one picks a question from three, the other picks one of three answers, and you swap. Each answer is +1 love. Once each of you has answered three, you fall asleep, and once everyone on the island is asleep the night goes by, with +5 love for each pair. "Get up" in the menu, or the love key while it is not your turn, gets you up. Nobody can sleep through the night a boss is due.
 - Two players on one keyboard share one view, so they cannot walk more than a screen apart.
-- When the building island is all coloured in, that level's boss comes at night. Each player faces it alone, one at a time, and the level is done once everyone has calmed it. Whoever faints rests until the next night. Saying the same thing twice in a row does nothing.
+- The boss comes once the town is big enough: enough homes with someone living in them (4 on the first island, one more on each after) and a quarter of the building land coloured in. The header shows how close you are. Each player faces it alone, one at a time, and the level is done once everyone has calmed it. Whoever faints rests until the next night. Saying the same thing twice in a row does nothing.
 - Then a plane lands on the west of the building island. Everyone stands next to it to fly to the next level, or back to an old one. The chest and love points come along; each level keeps its own buildings.
 - Each level has one twist: the beach tide covers the sand at midday, the jungle is dim and busier at night, the desert dries watered crops, mountain gusts push you about, and the polar cold sends you back to the middle unless you stay near lamps or under a roof.
-- Only one level is in memory at a time. The others are saved as short strings, a few KB each, and a level's colours, trees and boss are painted into the same places in the sprite sheet, so more levels cost no more memory.
-- An island saved before levels existed becomes level 1, with the raw materials island added on the right. If it was won, it counts as done.
+- Only one level is in memory at a time. The others are saved as short strings, about 20 KB each, and a level's colours, trees and boss are painted into the same places in the sprite sheet, so more levels cost no more memory. Only the part of the ground around the view is kept as a picture, in a canvas a tile bigger than the screen, so the big map uses less image memory than the old small one.
+- An island saved by an older version keeps its houses: its building land is set down in the middle of the new, bigger one. Old trees and rocks on it are cleared, and the water around it becomes land.
 
 A new kind of tile also needs a letter in `CODES`, which is how tiles are sent online. Up to 42 kinds of tile fit in one byte.
 
@@ -65,7 +70,7 @@ A new kind of tile also needs a letter in `CODES`, which is how tiles are sent o
 
 The server never runs the game. The host's browser owns the island; guests move themselves and send short actions. Each island code gets its own Durable Object, which passes messages along and stamps who sent them.
 
-- Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change.
+- Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change; a guest joining gets the whole map as one short base64 message, a byte a tile.
 - If the host leaves, the next player takes over and the island carries on. Nobody's own saved island is overwritten.
 - A dropped player reconnects to the same place.
 - Wall heights and roofs go out as bytes too, one per tile, and only when they change.

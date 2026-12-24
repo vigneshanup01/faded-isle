@@ -2,7 +2,9 @@
 const $=id=>document.getElementById(id);
 // The world is two screens wide: building land on the left, raw materials past the bridge on the right.
 // The view shows one screen and slides along.
-const W=48,H=15,T=16,N=W*H,KEY='faded-isle-1',VW=384,VH=240,ZONE=24,MZ=27;
+const W=96,H=45,T=16,N=W*H,KEY='faded-isle-1',VW=384,VH=240,ZONE=72,MZ=80,MID=22,TOWN_X=35;
+// The boss of a level comes once the town is big enough: this many homes with someone living in them, and this much colour.
+const HOMES_NEED=[4,5,6,7,8,9],COLOUR_NEED=25;
 const view=$('view'),cx=view.getContext('2d',{alpha:false});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=n=>Math.floor(Math.random()*n);
@@ -177,7 +179,7 @@ const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprit
 },1))));
 
 // ---------- items ----------
-const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor or bridge',cost:{wood:1}},
+const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
  {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'}];
@@ -194,12 +196,34 @@ const ht=i=>isWall(G.o[i])?Math.max(1,G.h[i]|0):0;
 const LOVE_KEY=['KeyE','KeyL'],KISS_AT=10,ASK_T=10,LOVE_NEAR=30;
 const LOVE_ACTS=['Hold hands','Hug','Kiss'],LOVE_PTS=[1,3,5];
 const SLEEP_AT=100; // two players can share a bed once they have more love than this
+// Pillow talk: in bed, the two of you take turns. One picks a question from three, the other picks one of three answers.
+// Each of you answers three, and then you fall asleep. Six questions a night: each night offers all eighteen once.
+const PILLOW_EACH=3,PILLOW_STEPS=PILLOW_EACH*2*2;
+const PILLOW=[
+ ['What did you first notice about me?',['Your smile, that very first morning.','How you never gave up on a grey patch of ground.','Honestly? That you took all the wood.']],
+ ['If the whole island were ours, where would you take me?',['The beach at sunset, just the two of us.','Anywhere, as long as you hold my hand.','Up the mountain, to count the stars.']],
+ ['Do you remember our first hug?',['I think about it more than I say.','You were so warm. I did not want to let go.','Of course. You stepped on my foot.']],
+ ['What colour would you paint me?',['Gold, like the lamps at night.','The pink of the sky in the morning.','Every colour this island has.']],
+ ['Are you happy here, with me?',['Happier than I have ever been.','More every single day.','Ask me again in the morning. Still yes.']],
+ ['If I had to leave, would you come with me?',['On the very first boat.','I would fly the plane myself.','You are not going anywhere without me.']],
+ ['What is your favourite thing we have built?',['This little room, right now.','The garden. It grows like we do.','Us.']],
+ ['Can I tell you a secret?',['Always. I will keep it safe.','Only if I can tell you one back.','I think I already know. Me too.']],
+ ['What do you dream about?',['A house by the sea, with you in it.','The whole island in colour, and you laughing.','Mostly you. Sometimes boats.']],
+ ['Will you stay till morning?',['Till every morning.','I am right here.','Only if you share the blanket.']],
+ ['Can you hear the sea?',['It sounds like it is singing for us.','I can only hear your heart.','It is saying goodnight.']],
+ ['What made you smile today?',['You did. Lots of times.','When you said my name.','The way you are looking at me now.']],
+ ['Do you think the stars can see us?',['I hope they are jealous.','Only the brave ones.','Let them look. I am not hiding you.']],
+ ['What would you wish for, right now?',['This moment, a little longer.','Nothing. I have it already.','A bigger bed. Joking. Mostly.']],
+ ['When did you know you liked me?',['The first time you shared your crops.','When you came back for me in the boat.','I am still finding out how much.']],
+ ['Will you hold my hand while I fall asleep?',['I was hoping you would ask.','I will not let go all night.','Both hands, if you like.']],
+ ['What do you love most about this island?',['That I found you on it.','Quiet nights, like this one.','How it gets brighter, the longer we stay.']],
+ ['Say something sweet to me.',['Goodnight, my favourite person.','You make the grey go away.','I would cross every sea for you.']]];
 
 // ---------- world ----------
 const DAY=240,DUSK=150,NIGHT=165,DAWN=230; // seconds
 let G,tint=new Float32Array(N),goal=new Uint8Array(N),hp={},bits=[],folk=[],foes=[],mine=[0,1],B=null,
  started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1,
- hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),camX=0,camSnap=true,tideWas=false;
+ hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),camX=0,camY=0,camSnap=true,lamps=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
 const at=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const isNight=()=>G.t>=NIGHT&&G.t<DAWN;
 const guest=()=>net.role=='guest';
@@ -207,36 +231,44 @@ const guest=()=>net.role=='guest';
 // the raw materials island, where the trees and rocks grow. A boat goes between them.
 function fresh(lv=0){
  const L=LEVELS[lv],g=[],o=[],a=Math.random()*6,b=Math.random()*6,c=Math.random()*6,sand=L.sand||.83;
- const blob=(x,y,cx_,rx,ry,ph)=>{const dx=(x-cx_)/rx,dy=(y-7)/ry,t=Math.atan2(dy,dx);return Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7)};
+ const blob=(x,y,cx_,rx,ry,ph)=>{const dx=(x-cx_)/rx,dy=(y-MID)/ry,t=Math.atan2(dy,dx);return Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7)};
+ // The east coast of the building land wiggles a little, so it does not look ruled with a pencil.
+ const coast=y=>SEA0-1-Math.round(1+Math.sin(y*.45+a)+Math.sin(y*.17+c)*.8);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const e=Math.min(blob(x,y,11.5,10.2,6.6,a),blob(x,y,36.5,9.8,6.6,b));
-  const k=x>=SEA0&&x<=SEA1||e>.98?0:e>sand?1:2;g.push(k);
+  let k;
+  if(x<SEA0)k=x>coast(y)?0:x==coast(y)||x==coast(y)-1||x==0||y==0||y==H-1?1:2;
+  else{const e=blob(x,y,87.4,7.3,6.6,b);k=x<=SEA1||e>.98?0:e>sand?1:2}
+  g.push(k);
   let q='';if(k==2&&x>=MZ){const r=Math.random();q=r<L.wood?'T':r<L.wood+L.rock?'R':''}
   o.push(q);
  }
  for(let n=0,tries=0;n<3&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
- if(lv==5)for(const x of[9,14])o[at(x,6)]='l';
+ if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
   lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[]};
 }
-const SEA0=22,SEA1=25; // the strip of sea between the two islands, always open water
+const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
 const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
-const valid=s=>s&&Array.isArray(s.g)&&(s.g.length==N||s.g.length==OLD_N)&&s.o?.length==s.g.length&&s.fl?.length==s.g.length&&s.inv&&s.p?.length>=2;
-// Saves from before the island grew were one screen wide. That island stays where it was, on the left,
-// and the raw materials island is added across the sea on the right.
-const OLD_N=24*15;
-function widen(s){
- const f=fresh(0),old=(k,i)=>s[k]?.[i];
- for(let y=0;y<H;y++)for(let x=0;x<24;x++){const i=y*24+x,j=at(x,y);f.g[j]=old('g',i);f.o[j]=old('o',i)||'';f.fl[j]=old('fl',i)|0;f.h[j]=old('h',i)|0;f.rf[j]=old('rf',i)|0}
+// Saves from before: one screen wide (24x15), then two islands side by side (48x15). The building land of an old save
+// is set down in the middle of the new, much bigger building land, houses and all; everything around it is new.
+const OLD_SIZES=[24*15,48*15],OLD_W=[24,48],OX=TOWN_X-11,OY=MID-7;
+const valid=s=>s&&Array.isArray(s.g)&&(s.g.length==N||OLD_SIZES.includes(s.g.length))&&s.o?.length==s.g.length&&s.fl?.length==s.g.length&&s.inv&&s.p?.length>=2;
+function regrid(s,lv){
+ const ow=OLD_W[OLD_SIZES.indexOf(s.g.length)];if(!ow)return s;
+ const f=fresh(lv),old=(k,i)=>s[k]?.[i];
+ for(let y=0;y<15;y++)for(let x=0;x<24;x++){const i=y*ow+x,j=at(x+OX,y+OY),o=old('o',i)||'';
+  f.o[j]=o&&!'TRBS'.includes(o)?o:'';f.fl[j]=old('fl',i)|0;f.h[j]=old('h',i)|0;f.rf[j]=old('rf',i)|0;f.g[j]=old('g',i)==1&&!f.fl[j]?1:2}
  for(const k of['g','o','fl','h','rf'])s[k]=f[k];
- return s;
+ for(const p of s.p||[])if(typeof p?.x=='number'&&typeof p?.y=='number'){p.x+=OX*T;p.y+=OY*T}
+ for(const q of s.pals||[])if(typeof q?.x=='number'&&typeof q?.y=='number'){q.x+=OX*T;q.y+=OY*T}
+ s.boat=null;return s;
 }
 // Raw materials belong on the island across the sea. Any left on the building island, from older saves, are cleared.
 const tidy=s=>{for(let i=0;i<N;i++)if(i%W<ZONE&&'TRBS'.includes(s.o[i]||'-'))s.o[i]=''};
 // Fill in whatever an older save did not have yet.
 function upgrade(s){
- if(s.g.length==OLD_N)widen(s);
+ regrid(s,Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0);
  tidy(s);
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;s.inv.food??=0;
@@ -246,9 +278,9 @@ function upgrade(s){
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
  // An island won before there were levels counts as the first level done.
  s.top=Number.isInteger(s.top)&&s.top>=0&&s.top<=LAST?s.top:s.won?1:0;
- if(!s.maps||typeof s.maps!='object')s.maps={};for(const k in s.maps)if(!(k>=0&&k<=LAST&&k!=s.lvl&&unpack(s.maps[k])))delete s.maps[k];
+ if(!s.maps||typeof s.maps!='object')s.maps={};for(const k in s.maps)if(!(k>=0&&k<=LAST&&k!=s.lvl&&unpack(s.maps[k],+k)))delete s.maps[k];
  s.beat=slots(s.beat);s.tired=slots(s.tired);s.boat=okBoat(s.boat);s.sleep=[];
- for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=168+i*16;p.y??=120;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.inB=false;p.zz=false}
+ for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=TOWN_X*T+8+i*16;p.y??=MID*T+14;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.inB=false;p.zz=false}
  s.sleep=[];
  return s;
 }
@@ -256,18 +288,22 @@ const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
 const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind)});
-function unpack(m){
- const str=(v,ok)=>typeof v=='string'&&v.length==N&&[...v].every(ok);
- if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'01'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- return{boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),won:!!m.won,beat:slots(m.beat),
-  pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(11,7)),y:cy8(at(11,7))}))};
+function unpack(m,lv=0){
+ const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
+ const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
+ if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),won:!!m.won,beat:slots(m.beat),
+  pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
+ return n==N?u:regrid(u,lv);
 }
 function load(s){
- G=upgrade(valid(s)?s:fresh());setLevel(G.lvl);hp={};bits=[];folk=[];foes=[];B=null;closeSay();
+ s=grids(s);G=upgrade(valid(s)?s:fresh());town=[];setLevel(G.lvl);hp={};bits=[];folk=[];foes=[];B=null;closeSay();
  hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();camSnap=true;hud();
 }
-const save=()=>{if(net.home)return;try{localStorage.setItem(KEY,JSON.stringify({...G,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
+const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
+// A save with its map as strings gets its arrays back.
+function grids(s){if(typeof s?.g!='string')return s;const u=unpack(s,s.lvl|0);if(!u)return null;for(const k of['g','o','fl','h','rf'])s[k]=u[k];return s}
 // Paint this level's colours, trees and boss into the sprite sheet.
 function setLevel(lv){
  if(lv==LV&&setLevel.done)return;setLevel.done=1;LV=lv;setPalette(lv);for(const s of byLevel)paintSprite(s);tallWalls.clear();repaintAll();
@@ -283,13 +319,16 @@ function findDocks(){
  for(let y=0;y<H;y++)for(let x=SEA0;x<=SEA1;x++){const i=at(x,y);if(open(i)){sea[i]=1;q.push(i)}}
  while(q.length){const i=q.pop(),X=i%W,Y=i/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y))continue;const j=at(x,y);if(!sea[j]&&open(j)){sea[j]=1;q.push(j)}}}
  const pier=(side,from,to)=>{let best=-1,score=1e9;for(let y=0;y<H;y++)for(let x=from;x<=to;x++){const i=at(x,y),lx=x+side;
-   if(!sea[i]||!inside(lx,y)||!G.g[at(lx,y)]||blocked(lx,y))continue;const k=Math.abs(y-7)*3+Math.abs(x-(side<0?SEA0:SEA1));if(k<score){score=k;best=i}}return best};
+   if(!sea[i]||!inside(lx,y)||!(G.g[at(lx,y)]||G.fl[at(lx,y)])||blocked(lx,y))continue;const k=Math.abs(y-MID)*3+Math.abs(x-(side<0?SEA0:SEA1));if(k<score){score=k;best=i}}return best};
  docks=[pier(-1,1,SEA1),pier(1,SEA0,W-2)];
- for(let x=1;x<ZONE-2;x++)if(G.g[at(x,7)]==2&&G.g[at(x+1,7)]==2){strip=at(x,7);break}
+ for(let x=1;x<ZONE-2;x++)if(G.g[at(x,MID)]==2&&G.g[at(x+1,MID)]==2){strip=at(x,MID);break}
 }
-const resetBoat=()=>{findDocks();const d=docks[0]>=0?docks[0]:at(SEA0+1,7);G.boat={x:cx8(d),y:cy8(d),by:[]}};
+const resetBoat=()=>{findDocks();const d=docks[0]>=0?docks[0]:at(SEA0+1,MID);G.boat={x:cx8(d),y:cy8(d),by:[]}};
 // A boat saved somewhere it cannot sail from goes back to the pier.
-const boatStuck=()=>!G.boat||!sea[at(Math.floor(G.boat.x/T),Math.floor((G.boat.y-3)/T))]||!sails(G.boat.x,G.boat.y);
+const boatStuck=()=>{if(!G.boat)return true;const[x,y]=boatAt();return !sea[at(Math.floor(x/T),Math.floor((y-3)/T))]||!sails(x,y)};
+// The tiles the boat covers: nothing can be built there.
+const boatOn=i=>{if(!G.boat)return false;const[x,y]=boatAt(),X=i%W*T,Y=(i/W|0)*T;return x+6>X&&x-6<X+T&&y>Y&&y-8<Y+T};
+const deepSea=i=>i%W>=SEA0&&i%W<=SEA1&&!G.g[i];
 
 // ---------- the boat ----------
 // Whoever gets in first steers: the player becomes the boat. Anyone else who gets in rides along.
@@ -322,10 +361,15 @@ function boatAct(w,act,which){
 function dropFromBoat(w){G.sleep=G.sleep.filter(z=>z[0]!=w&&z[1]!=w);const b=G.boat;if(!b?.by.includes(w))return;if(b.by[0]==w){const[bx,by]=boatAt();b.x=bx;b.y=by;b.by=[]}else b.by=b.by.filter(s=>s!=w)}
 function useBoat(p,w,act,which=0){guest()?send('k',p,act,which):boatAct(w,act,which)}
 // The players here: steering moves the boat; riding keeps you in it; getting in or out puts you in the right place.
+let boatCheck=0;
 function boatTick(dt){
  if(!G.boat)return;
+ if((boatCheck-=dt)<=0){boatCheck=1;findDocks();
+  if(!guest()&&boatStuck()){const by=G.boat.by.filter(w=>G.p[w]?.on);resetBoat();G.boat.by=by;delete G.boat.dx;hud()}}
  for(const w of mine){const p=G.p[w];if(!p?.on)continue;const inb=inBoat(w);
   if(inb&&!p.inB){const[bx,by]=G.boat.by[0]==w?[G.boat.x,G.boat.y]:boatAt();p.x=p.tx=bx;p.y=p.ty=by}
+  // Steering a boat that was moved back to its pier: you go with it.
+  if(inb&&G.boat.by[0]==w&&!sails(p.x,p.y)){p.x=p.tx=G.boat.x;p.y=p.ty=G.boat.y}
   if(!inb&&p.inB){const l=landing(w);if(l){p.x=l[0];p.y=l[1]}else home(p);p.tx=p.x;p.ty=p.y}
   p.inB=inb}
  // Everyone else's idea of who is where, for drawing.
@@ -349,10 +393,10 @@ function fly(w,lv){
  if(B||foes.some(f=>f.by>=0)){talk('The plane','Not while someone is facing a creature.',w);return}
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
- const m=unpack(G.maps[lv])||fresh(lv);delete G.maps[lv];tidy(m);
+ const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
  for(const k of['g','o','fl','h','rf','won','beat','pals','boat'])G[k]=m[k];
  G.lvl=lv;G.tired=[];G.sleep=[];setLevel(lv);
- hp={};folk=[];foes=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
+ hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
  // Everyone steps out next to the plane.
  const[px,py]=planeXY();
@@ -380,7 +424,9 @@ const solidObj=q=>q&&!'fdS0123xyz'.includes(q);
 // On the beach, the tide covers the sand at midday. Floors stay dry.
 const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
-const blocked=(x,y)=>!inside(x,y)||(!ground_(at(x,y))&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)]);
+const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)]);
+// Under the tide the sand is shallow water: you can still walk it, slowly.
+const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0&&i<N&&G.g[i]==1&&!G.fl[i]&&tideUp()};
 // A player's feet are a 10x6 box centred on x, ending at y.
 const free=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(blocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const covers=(p,i)=>{const X=i%W*T,Y=(i/W|0)*T;return p.x+5>X&&p.x-5<X+T&&p.y>Y&&p.y-6<Y+T};
@@ -389,20 +435,91 @@ const facing=p=>{const[dx,dy]=DIR[p.dir],x=Math.floor((p.x+dx*13)/T),y=Math.floo
 const anyoneOn=i=>{for(const p of G.p)if(p.on&&covers(p,i))return true;for(const f of folk)if(covers(f,i))return true;return false};
 const people=()=>[...G.p.filter(p=>p.on),...folk];
 const cx8=i=>i%W*T+8,cy8=i=>(i/W|0)*T+14;
-function spawnAt(){let best=at(12,7),d=1e9;for(let i=0;i<N;i++){const X=i%W,Y=i/W|0,k=Math.hypot(X-11.5,Y-7)+Math.random()*.5;if(!blocked(X,Y)&&!G.o[i]&&k<d){d=k;best=i}}return best}
+function spawnAt(){let best=at(TOWN_X,MID),d=1e9;for(let i=0;i<N;i++){const X=i%W,Y=i/W|0,k=Math.hypot(X-TOWN_X-.5,Y-MID)+Math.random()*.5;if(!blocked(X,Y)&&!G.o[i]&&k<d){d=k;best=i}}return best}
 const home=p=>{const i=spawnAt();p.x=cx8(i);p.y=cy8(i)};
 
 function recolour(){
  worldNo++;settling=true;findDocks();
+ lamps=[];for(let i=0;i<N;i++)if(G.o[i]=='l')lamps.push(i);
  goal.fill(0);
  const spread=(i,r)=>{const X=i%W,Y=i/W|0,R=Math.ceil(r);for(let y=Y-R;y<=Y+R;y++)for(let x=X-R;x<=X+R;x++)if(inside(x,y)&&Math.hypot(x-X,y-Y)<=r)goal[at(x,y)]=1};
  for(let i=0;i<N;i++){if(REACH[G.o[i]])spread(i,REACH[G.o[i]]);if(G.fl[i])spread(i,REACH.F)}
  for(const f of folk)spread(f.base,3.3);
  // Only the building land counts. The raw materials past the bridge stay wild.
  let land=0,lit=0;for(let i=0;i<N;i++)if(G.g[i]&&i%W<ZONE){land++;lit+=goal[i]}
- const was=G.pct;G.pct=Math.floor(lit/land*100);
- if(!guest()&&G.pct>=100&&was<100&&!G.won){tune([523,659,784]);talk('The island','Every corner has its colour back. Out in the water, something big noticed. It comes tonight.')}
+ // How far the town has come: homes with someone living in them, and colour. The boss comes when both are there.
+ colourPct=Math.floor(lit/land*100);homes=folk.filter(f=>f.base%W<ZONE).length;
+ const was=G.pct;G.pct=Math.floor(100*Math.min(1,homes/HOMES_NEED[LV],colourPct/COLOUR_NEED));
+ if(!guest()&&G.pct>=100&&was<100&&!G.won){tune([523,659,784]);talk('The island','The town is thriving. Out in the water, something big noticed. It comes tonight.')}
  if(G.won)goal.fill(1);
+}
+
+// ---------- townsfolk ----------
+// As the town grows, people come to live in it and walk its streets by day: one for each home, and one more for every
+// five lamps, up to ten. They come out of the doors in the morning and go back in at dusk. Hit next to one to talk.
+const TOWNSFOLK=[
+ {name:'Mabel',hair:'#c9562b',shirt:'#ef5d78',lines:['I would bake bread if anyone grew wheat. Crops will do.','Every new house makes the air smell a little sweeter.','My grandmother said this island used to be every colour at once.','Build me a room with a lamp and I will bake you something. One day.']},
+ {name:'Otto',hair:'#fbf6ea',shirt:'#6db1f5',lines:['I tried fishing off the pier. The fish are still grey. They will come round.','Take the boat slow near the rocks. Or fast. It is your boat.','The far island has the best trees. Bring me back a stick.','I have been counting the boats. There is one.']},
+ {name:'Ivy',hair:'#3b3456',shirt:'#62c462',lines:['Water the crops before noon, my mum always said.','Flowers by a door make a house a home.','Lamps are my favourite. They make the night feel smaller.','Seeds come from the trees across the water. Chop one, plant one.']},
+ {name:'Rook',hair:'#7a4a2a',shirt:'#f2b84b',lines:['A wall four high can take a roof. I checked.','Leave a gap for the door. Everyone forgets the door.','Stone walls are sturdier. Wood walls are cosier. You choose.','When this town is done I am building a tower. A small tower.']},
+ {name:'Pip',hair:'#e07a30',shirt:'#f6a5c0',lines:['Are you the ones bringing the colour back? Can you do my shoes?','I saw a moth as big as a dog last night!','Race you to the pier! ...You won.','When I grow up I want a boat. Or a house. Or a boat house.']},
+ {name:'Wren',hair:'#9a8fb8',shirt:'#8a63d2',lines:['Long ago the Eraser took the colour, one island at a time.','Every guardian wants something different. Listen, sing or tell a joke.','Saying the same thing twice never works. Not on guardians, not on me.','Stories are like lamps. You keep them lit by sharing them.']},
+ {name:'Hugo',hair:'#1a1628',shirt:'#3b5ba5',lines:['I watch the shore at night. Mostly with my eyes shut.','Lamps keep the night creatures off the crops.','If something big comes out of the sea, do not fight it. Calm it.','Coffee. That is the secret of the night watch. We have no coffee.']},
+ {name:'Juno',hair:'#ef5d78',shirt:'#fbf6ea',lines:['Have you two shared a bed yet? I hear the nights go faster.','Holding hands on the pier at sunset. That is all I ask.','Love is like a garden. Water it every day.','Some nights I hear two people whispering till they fall asleep. Sweet.']},
+ {name:'Bram',hair:'#6b6b6b',shirt:'#7a4a2a',lines:['Too many houses. Not enough quiet.','Fine. The lamps are nice. Do not tell anyone I said so.','I liked it grey. ...No I did not.','Mind my flowers.']},
+ {name:'Sol',hair:'#f7c948',shirt:'#2aa198',lines:['I came over on the last boat. Nice place you are building.','Every island I have been to has its own sky.','The plane on the west side? I am scared of flying.','When this island is done, take me with you.']}];
+const LEVEL_SAY=['Spring here smells of cut grass.','Watch the tide at midday. It covers the sand.','Even at noon it is dim under these trees.','Water the crops twice. The sun drinks it.','Hold on to your hat when the wind picks up.','Stay by a lamp. The cold is no joke.'];
+function townLine(f){
+ const P=TOWNSFOLK[f.k],ctx=[LEVEL_SAY[LV]];
+ if(G.wx.k=='rain'||G.wx.k=='storm')ctx.push('This rain is good for the crops. Not for my hair.');
+ if(G.wx.k=='snow')ctx.push('Snow! Even the lamps look cold.');
+ if(G.t>=DUSK-25&&G.t<DUSK)ctx.push('It will be dark soon. I am heading home.');
+ if(G.won)ctx.push('The sea is blue again. I sleep so well now.');
+ else if(homes<HOMES_NEED[LV])ctx.push('They say once there are '+HOMES_NEED[LV]+' homes with someone in them, something comes from the sea. We have '+homes+'.');
+ else if(colourPct<COLOUR_NEED)ctx.push('Enough homes now. The town is still a bit grey, though. More lamps, more floors.');
+ else ctx.push('The town is ready. Something is coming tonight. Have some crops with you.');
+ if(hands.length)ctx.push('Look at you two, holding hands. Lovely.');
+ const k=f.n++,line=k%2?ctx[(k>>1)%ctx.length]:P.lines[(k>>1)%P.lines.length];return line;
+}
+function townTalk(f,who){
+ const p=G.p[who],dx=p.x-f.x,dy=p.y-f.y;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
+ f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=Math.max(f.wait,4);talk(TOWNSFOLK[f.k].name,townLine(f),who);
+}
+const townWant=()=>G.t>=DUSK||isNight()?0:Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5));
+// A free spot just outside a door, not inside the room.
+function outside(d){const X=d%W,Y=d/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||blocked(x,y))continue;const j=at(x,y);if(!enclosure(j)&&free(cx8(j),cy8(j)))return[cx8(j),cy8(j)]}return null}
+// Somewhere to stroll to: a few tiles off, on the coloured part of town if there is any close by.
+function stroll(f){const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T);let any=null;
+ for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||blocked(x,y))continue;const i=at(x,y);if(!free(cx8(i),cy8(i)))continue;
+  if(goal[i])return[cx8(i),cy8(i)];any??=[cx8(i),cy8(i)]}return any}
+function townTick(dt){
+ if((townT-=dt)<=0){townT=2;const want=townWant(),here=town.filter(f=>!f.out);
+  const doors=[];for(let i=0;i<N;i++)if(G.o[i]=='d'&&i%W<ZONE)doors.push(i);
+  if(here.length<want&&doors.length){const used=new Set(town.map(f=>f.k)),k=[...TOWNSFOLK.keys()].find(k=>!used.has(k)),d=doors[rnd(doors.length)],at_=outside(d);
+   if(k!=null&&at_){townId=townId%250+1;town.push({id:townId,k,x:at_[0],y:at_[1],tx:at_[0],ty:at_[1],wait:1+Math.random()*2,n:rnd(4)*2,dir:0,walk:false})}}
+  if(here.length>want){const f=here[0];f.out=true;f.leave=12;const d=doors.sort((a,b)=>Math.hypot(cx8(a)-f.x,cy8(a)-f.y)-Math.hypot(cx8(b)-f.x,cy8(b)-f.y))[0];
+   if(d!=null){const o=outside(d)||[cx8(d),cy8(d)];f.tx=o[0];f.ty=o[1]}else f.leave=0}}
+ for(const f of town){
+  if(f.out&&((f.leave-=dt)<0||Math.hypot(f.tx-f.x,f.ty-f.y)<2)){f.gone=true;continue}
+  const dx=f.tx-f.x,dy=f.ty-f.y,m=Math.hypot(dx,dy);
+  if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
+   if(free(nx,ny)){f.x=nx;f.y=ny}else if(free(nx,f.y))f.x=nx;else if(free(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}}
+  else{f.walk=false;if((f.wait-=dt)<0){f.wait=2+Math.random()*5;const t=stroll(f);if(t){f.tx=t[0];f.ty=t[1]}}}
+ }
+ if(town.some(f=>f.gone))town=town.filter(f=>!f.gone);
+}
+// Drawn with a few rectangles, not from the sprite sheet, so ten of them cost no memory at all.
+function drawNpc(f){
+ const P=TOWNSFOLK[f.k],moving=f.walk||(guest()&&Math.hypot((f.tx??f.x)-f.x,(f.ty??f.y)-f.y)>.4),step=moving&&!calm?(now*7|0)&1:0;
+ if(guest()&&moving){const dx=(f.tx??f.x)-f.x,dy=(f.ty??f.y)-f.y;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1)}
+ const x=Math.round(f.x-5),y=Math.round(f.y)-(moving&&!calm?step:0),d=f.dir|0;
+ cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(x+1,Math.round(f.y)-1,8,2);
+ cx.fillStyle='#1a1628';cx.fillRect(x+2,y-18,6,9);cx.fillRect(x+1,y-10,8,7);cx.fillRect(x+2,y-4,6,4);
+ cx.fillStyle='#3b3456';cx.fillRect(x+3,y-4,2,step?3:4);cx.fillRect(x+5,y-4,2,step?4:3);
+ cx.fillStyle=P.shirt;cx.fillRect(x+2,y-9,6,5);
+ cx.fillStyle='#f2c79b';cx.fillRect(x+3,y-16,4,6);
+ cx.fillStyle=P.hair;cx.fillRect(x+2,y-17,6,2);if(d==1)cx.fillRect(x+3,y-15,4,4);else{cx.fillRect(x+2,y-15,1,3);cx.fillRect(x+7,y-15,1,3)}
+ if(d!=1){cx.fillStyle='#1a1628';const e=d==2?-1:d==3?1:0;if(d!=3)cx.fillRect(x+4+e,y-13,1,1);if(d!=2)cx.fillRect(x+6+e,y-13,1,1)}
 }
 
 // ---------- villagers ----------
@@ -413,12 +530,15 @@ const FOLK={
  snail:{name:'Snail',gift:['seed',4],hi:'A snail moved in. It likes lamps and flowers.',say:['I already own a house. This one is for guests.','I set off this morning. I hope to reach the door by spring.','The flowers are delicious. I mean beautiful.']}};
 function rooms(quiet){
  const seen=new Uint8Array(N),found=[];
- for(let s=0;s<N;s++){
+ // A room can only be inside the box around all the walls and doors, so only that part is searched.
+ let bx0=W,bx1=-1,by0=H,by1=-1;for(let i=0;i<N;i++){const o=G.o[i];if(o=='w'||o=='s'||o=='d'){const x=i%W,y=i/W|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}}
+ const inBox=(x,y)=>x>=bx0&&x<=bx1&&y>=by0&&y<=by1;
+ for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++){const s=at(x,y);
   if(seen[s]||'wsd'.includes(G.o[s]||'-'))continue;
   const q=[s],cells=[];seen[s]=1;let ok=true,door=false,lamp=false,flower=false;
   while(q.length){const i=q.pop();cells.push(i);const X=i%W,Y=i/W|0;
    if(!G.g[i]&&!G.fl[i])ok=false;if(G.o[i]=='l')lamp=true;if(G.o[i]=='f')flower=true;
-   for(const[dx,dy]of DIR){if(!inside(X+dx,Y+dy)){ok=false;continue}const j=at(X+dx,Y+dy),o=G.o[j];
+   for(const[dx,dy]of DIR){if(!inBox(X+dx,Y+dy)){ok=false;continue}const j=at(X+dx,Y+dy),o=G.o[j];
     if(o=='d')door=true;else if(o!='w'&&o!='s'&&!seen[j]){seen[j]=1;q.push(j)}}}
   const open=cells.filter(i=>!solidObj(G.o[i]));
   if(ok&&door&&open.length>=2&&cells.length<=30)found.push({cells,open,kind:lamp?(flower?'snail':'frog'):'ghost'});
@@ -511,6 +631,8 @@ function hit(p,who){
  if(v){const L=FOLK[v.kind];
   if(G.inv.food>=2&&G.fed[v.kind]!=G.day){G.fed[v.kind]=G.day;G.inv.food-=2;pop(at(Math.floor(v.x/T),Math.floor((v.y-3)/T)),...L.gift);talk(L.name,'Two crops, for me? Take '+L.gift[1]+' '+L.gift[0]+'. We are even until tomorrow.',who);hud();save()}
   else talk(L.name,L.say[v.n++%L.say.length]+(G.fed[v.kind]!=G.day&&v.n%3==0?' Bring me two crops and I will trade.':''),who);return}
+ const tf=near(town,p,14);
+ if(tf){townTalk(tf,who);return}
  const pal=near(G.pals,p);
  if(pal){const K=FOES[pal.kind];talk(K.name,K.pal[rnd(K.pal.length)],who);return}
  p.swing=.18;
@@ -519,7 +641,7 @@ function hit(p,who){
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
  if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
- if(!o){if(G.fl[i]&&!anyoneOn(i)){G.fl[i]=0;pop(i,'wood',1);beep(180,.08);changed()}return}
+ if(!o){if(G.fl[i]&&!anyoneOn(i)){const k=G.fl[i];G.fl[i]=0;pop(i,k==2?'seed':'wood',1);beep(180,.08);changed()}return}
  if(o=='e'&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
  const h=hp[i]??={n:{T:3,R:4,B:12}[o]||1,by:-1,t:-9};
  const team=o=='B'&&h.by>=0&&h.by!=who&&now-h.t<.9;
@@ -540,14 +662,16 @@ function hit(p,who){
 function canPlace(p,it){
  const i=facing(p);if(i<0)return false;
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
+ if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
  if(it.id=='r')return !!roofSpot(i);
  if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
  if(G.o[i]&&G.o[i]!='S')return false;
  if(solidObj(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
  if(it.id=='e')return !G.o[i]&&!!enclosure(i)&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i);
- if(it.id=='F')return !G.fl[i];
- if(it.id=='0')return G.g[i]==2&&!G.fl[i];
+ if(it.id=='F')return G.fl[i]!=1&&!solidObj(G.o[i]);
+ if(it.id=='L')return G.fl[i]!=2&&G.g[i]>0&&!solidObj(G.o[i]);
+ if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1;
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
 }
 function place(p){
@@ -556,7 +680,8 @@ function place(p){
  if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells)G.rf[c]=r.h;tune([392,523,659]);
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p))}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
- else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
+ else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
+ else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
  delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);changed();
 }
 // What a key press does: act here, or ask the host to.
@@ -582,7 +707,10 @@ function usePlace(p){
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
   const i=facing(p);
   if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
+  else if(it.id=='L')hint('Grass goes on bare ground or over a floor.');
   else if(it.id=='e')hint('A bed goes inside a closed room: walls all the way round, and a door.');
+  else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
+  else if(boatOn(facing(p)))hint('The boat is in the way.');
   else if(it.id=='r'){const r=roofTrouble(i);
    hint(!r?'A roof goes on a closed room: walls all the way round, no gaps, and at most 40 tiles inside. Face the room, or stand inside it.'
     :r.roofed?'This room already has a roof.'
@@ -627,11 +755,20 @@ function openPlane(k,w){
  opts.push({lv:-1,label:'Stay'});
  pick={k,w,plane:1,opts,sel:Math.min(G.top,G.lvl+1)};beep(560,.03);drawPick();
 }
+// Pillow talk: the questions on offer, or the answers to the one just asked. Up and down choose; hit or the love key says it.
+function openPillow(k,w){
+ const z=sleepOf(w);if(!z||talked(z)||turnOf(z)!=w)return;const other=z[0]==w?z[1]:z[0],ask=!(z[3]&1),e=z[3]>>1,seed=(z[2]+G.day*5)%PILLOW.length;
+ const opts=ask?[0,1,2].map(j=>{const i=(seed+e*3+j)%PILLOW.length;return{i,label:PILLOW[i][0]}}):PILLOW[z[4]]?.[1].map((t,i)=>({i,label:t}));if(!opts)return;
+ opts.push({act:6,label:'Get up'});
+ pick={k,w,to:other,pillow:1,step:z[3],title:ask?'Ask player '+(other+1)+' something ('+(Math.floor(e/2)+1)+' of '+PILLOW_EACH+')':'Player '+(other+1)+': "'+PILLOW[z[4]][0]+'"',opts,sel:0};
+ pillowSeen=z[2]+':'+z[3];beep(560,.03);drawPick();
+}
+let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
- const row=document.createElement('div');row.className='acts';
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
  box.replaceChildren(b,row);box.hidden=false;
@@ -640,6 +777,7 @@ function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
+ if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
  if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
  closePick();if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
@@ -647,6 +785,12 @@ function choosePick(){
 }
 // These run on the device that owns the island.
 function loveAct(from,act,to){
+ if(act==7){const z=sleepOf(from);if(!z||talked(z)||turnOf(z)!=from||!Number.isInteger(to))return;
+  const ask=!(z[3]&1);if(ask?!(to>=0&&to<PILLOW.length):!(to>=0&&to<3&&PILLOW[z[4]]))return;
+  const line=ask?PILLOW[to][0]:PILLOW[z[4]][1][to];if(ask)z[4]=to;else G.love[pairKey(z[0],z[1])]=loveOf(z[0],z[1])+1;
+  z[3]++;if(talked(z))tune([392,330,262,196]);
+  for(const w of new Set([z[0],z[1]]))talk('Player '+(from+1),talked(z)?line+' (You drift off to sleep.)':line,w);
+  hud();return}
  // Getting up: both of you do.
  if(act==6){const z=G.sleep.find(z=>z[0]==from||z[1]==from);if(!z)return;G.sleep=G.sleep.filter(q=>q!=z);showLove(z[0],z[1],6,0);tell('love',z[0],z[1],6,0);hud();return}
  const a=G.p[from],b=G.p[to];if(from==to||!a?.on||!b?.on)return;
@@ -666,7 +810,7 @@ function loveAct(from,act,to){
 function doLove(a,b,kind){
  const key=pairKey(a,b);
  if(kind==5){if(!canSleep(a,b))return;const bed=bedNear(a)>=0?bedNear(a):bedNear(b);hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));
-  G.sleep.push([a,b,bed]);sleepT=0;showLove(a,b,5,0);tell('love',a,b,5,0);hud();return}
+  G.sleep.push([a,b,bed,0,-1]);sleepT=0;showLove(a,b,5,0);tell('love',a,b,5,0);hud();return}
  if(kind==0&&!holding(a,b)){hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));hands.push([a,b]);cool['h'+key]=now}
  const counts=kind==0||now-(cool[kind+key]??-99)>20;if(kind)cool[kind+key]=now;
  const n=counts?LOVE_PTS[kind]:0;if(n)G.love[key]=loveOf(a,b)+n;
@@ -676,7 +820,7 @@ function doLove(a,b,kind){
 function showLove(a,b,kind,n){
  const A=G.p[a],Bp=G.p[b];if(!A||!Bp)return;
  if(kind==4){if(mine.includes(a)||mine.includes(b))hint('You let go.');return}
- if(kind==5){tune([392,330,262]);if(mine.includes(a)||mine.includes(b))hint('You both lie down. When everyone here is asleep, the night goes by. Any key gets you up.');return}
+ if(kind==5){tune([392,330,262]);if(mine.includes(a)||mine.includes(b))hint('You both lie down. Talk a while: each of you asks three questions and answers three. When everyone has, the night goes by.');return}
  if(kind==6){if(mine.includes(a)||mine.includes(b))hint('You got up.');return}
  if(kind==1||kind==2)fx.push({a,b,kind,t:kind==1?1.4:1.6});
  const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,many=kind==2?6:kind==1?4:kind==3?1:2;
@@ -688,6 +832,9 @@ function showLove(a,b,kind,n){
 // Two players share a bed. Once everybody on the island is asleep, the rest of the day and the night go by,
 // and they wake up in the morning with a little more love. Not on a night the boss is due: nobody sleeps through that.
 const asleep=w=>G.sleep.some(z=>z[0]==w||z[1]==w);
+const sleepOf=w=>G.sleep.find(z=>z[0]==w||z[1]==w);
+const turnOf=z=>{const asker=(z[3]>>1)%2?z[1]:z[0];return z[3]&1?(asker==z[0]?z[1]:z[0]):asker};
+const talked=z=>z[3]>=PILLOW_STEPS;
 const bedOf=w=>{const z=G.sleep.find(z=>z[0]==w||z[1]==w);return z?z[2]:-1};
 function bedNear(w){const p=G.p[w];if(!p?.on)return -1;let best=-1,d=30;
  for(let i=0;i<N;i++)if(G.o[i]=='e'&&!G.sleep.some(z=>z[2]==i)){const k=Math.hypot(cx8(i)-p.x,cy8(i)-4-p.y);if(k<d){d=k;best=i}}return best}
@@ -706,16 +853,18 @@ function sleepTick(dt){
   else if(p.zz){const b=G.p[w].zzAt,spot=b!=null?freeNear(cx8(b),cy8(b)+16):null;if(spot){p.x=p.tx=spot[0];p.y=p.ty=spot[1]}else home(p)}
   if(z)p.zzAt=bedOf(w);p.zz=z}
  for(let w=0;w<4;w++)if(!mine.includes(w))G.p[w].zz=asleep(w);
+ if(pick?.pillow){const z=sleepOf(pick.w);if(!z||z[3]!=pick.step||turnOf(z)!=pick.w)closePick()}
+ if(!pick&&!B)for(const w of mine){const z=sleepOf(w);if(z&&!talked(z)&&turnOf(z)==w&&pillowSeen!=z[2]+':'+z[3]){openPillow(mine.indexOf(w),w);break}}
  if(guest())return;
  // A bed that is gone wakes whoever was in it.
  if(G.sleep.some(z=>G.o[z[2]]!='e'||!G.p[z[0]].on||!G.p[z[1]].on))G.sleep=G.sleep.filter(z=>G.o[z[2]]=='e'&&G.p[z[0]].on&&G.p[z[1]].on);
  const on=G.p.map((p,i)=>i).filter(i=>G.p[i].on);
- if(!G.sleep.length||B||!on.every(asleep)){sleepT=0;return}
+ if(!G.sleep.length||B||!on.every(asleep)||!G.sleep.every(talked)){sleepT=0;return}
  if((sleepT+=dt)<2.5)return;
  // Everyone is asleep: morning comes.
  for(const[a,b]of G.sleep)G.love[pairKey(a,b)]=loveOf(a,b)+5;
- G.sleep=[];sleepT=0;G.t=DAY-.01;net.clock=0;
- talk('Morning','Everyone slept through the night. +5 love for each pair who shared a bed.');hud();save();
+ G.sleep=[];sleepT=0;G.t=DAY-.01;
+ talk('Morning','Everyone talked until they fell asleep, and the night went by. +5 love for each pair who shared a bed.');hud();save();
 }
 // Holding hands: a point every 8 seconds, until somebody walks off.
 function handsTick(){
@@ -766,13 +915,15 @@ const FOES={
 };
 // The boss of the level you are on.
 Object.defineProperty(FOES,'boss',{get:()=>({need:5,pal:[''],...BOSSES[LV]})});
-const lampNear=(x,y,r)=>{for(let i=0;i<N;i++)if(G.o[i]=='l'&&Math.hypot(cx8(i)-x,cy8(i)-y)<r)return i;return -1};
+const lampNear=(x,y,r)=>{for(const i of lamps)if(G.o[i]=='l'&&Math.hypot(cx8(i)-x,cy8(i)-y)<r)return i;return -1};
 function nightfall(){
  const kinds=['smudge','moth','scribble'],n=Math.min(3,1+(G.day>>1))+(LV==2?1:0),shore=[],build=[];
- for(let i=0;i<N;i++)if(G.g[i]==1&&lampNear(cx8(i),cy8(i),52)<0)shore.push(i);
+ const close=i=>G.p.some(p=>p.on&&Math.abs(cx8(i)-p.x)<420&&Math.abs(cy8(i)-p.y)<300);
+ for(let i=0;i<N;i++)if(G.g[i]==1&&close(i)&&lampNear(cx8(i),cy8(i),52)<0)shore.push(i);
+ if(!shore.length)for(let i=0;i<N;i++)if(G.g[i]==1&&close(i))shore.push(i);
  if(!shore.length)for(let i=0;i<N;i++)if(G.g[i]==1)shore.push(i);
  for(const i of shore)if(i%W<ZONE)build.push(i);
- const add=(k,from)=>{const i=from[rnd(from.length)]??at(12,7);foes.push({id:foeId=foeId%250+1,kind:k,x:cx8(i),y:cy8(i),tx:cx8(i),ty:cy8(i),by:-1,wait:1})};
+ const add=(k,from)=>{const i=from[rnd(from.length)]??at(TOWN_X,MID);foes.push({id:foeId=foeId%250+1,kind:k,x:cx8(i),y:cy8(i),tx:cx8(i),ty:cy8(i),by:-1,wait:1})};
  G.tired=[];
  // The boss comes to the building land, the night after it is all coloured in, and every night after until it is calm.
  if(G.pct>=100&&!G.won){add('boss',build.length?build:shore);const K=FOES.boss,left=stillToFace();
@@ -794,6 +945,7 @@ function foeAI(dt){
    else{pick=[...Array(N).keys()].filter(i=>G.o[i]=='3'&&lampNear(cx8(i),cy8(i),52)<0);
     if(!pick.length)pick=[...Array(N).keys()].filter(i=>G.g[i]&&goal[i]&&lampNear(cx8(i),cy8(i),52)<0)}
    if(!pick.length)pick=[...Array(N).keys()].filter(i=>G.g[i]);
+   const by=pick.filter(i=>Math.abs(cx8(i)-f.x)<220&&Math.abs(cy8(i)-f.y)<160);if(by.length)pick=by;
    const j=pick[rnd(pick.length)];f.tx=cx8(j);f.ty=cy8(j)+(f.kind=='moth'?8:0)}
   if(f.kind!='moth'&&!boss){const L=lampNear(f.x,f.y,46);if(L>=0){const a=f.x-cx8(L),b=f.y-cy8(L),d=Math.hypot(a,b)||1;f.x+=a/d*30*dt;f.y+=b/d*30*dt;f.wait=Math.min(f.wait,.3);f.tx=f.x;f.ty=f.y}}
   f.x=Math.max(8,Math.min(W*T-8,f.x));f.y=Math.max(16,Math.min(H*T-4,f.y));
@@ -804,6 +956,7 @@ function palAI(dt){for(const f of G.pals){f.tx??=f.x;f.ty??=f.y;f.wait??=1;const
  if(m>2){f.x+=dx/m*14*dt;f.y+=dy/m*14*dt}
  else if((f.wait-=dt)<0){f.wait=2+Math.random()*4;const i=at(Math.floor(f.x/T),Math.floor((f.y-3)/T));if(WET[G.o[i]]){G.o[i]=WET[G.o[i]];chips(i,'b')}
   let pick=[...Array(N).keys()].filter(i=>WET[G.o[i]]);if(!pick.length||Math.random()<.4)pick=[...Array(N).keys()].filter(i=>G.g[i]&&!solidObj(G.o[i]));
+  const by=pick.filter(i=>Math.abs(cx8(i)-f.x)<160&&Math.abs(cy8(i)-f.y)<120);if(by.length)pick=by;
   const j=pick[rnd(pick.length)];if(j!=null){f.tx=cx8(j);f.ty=cy8(j)}}}}
 function resolve(id,w,out){
  const k=foes.findIndex(f=>f.id==id&&f.by==w);if(k<0)return;const f=foes[k],K=FOES[f.kind],boss=f.kind=='boss';
@@ -829,7 +982,7 @@ function levelDone(){
 }
 function ending(){
  tune([523,659,784,1047,784,1047]);
- if(!calm)for(let n=0;n<90;n++)bits.push({x:Math.round(camX)+rnd(VW),y:-rnd(160),vy:30+rnd(40),t:7,c:'pygbw'[rnd(5)]});
+ if(!calm)for(let n=0;n<90;n++)bits.push({x:Math.round(camX)+rnd(VW),y:Math.round(camY)-rnd(160),vy:30+rnd(40),t:7,c:'pygbw'[rnd(5)]});
  $('endtext').textContent='It took '+G.day+(G.day==1?' day':' days')+' to bring the colour back to all six islands. '+G.pals.length+(G.pals.length==1?' creature':' creatures')+' of the night decided to stay on this one.';
  $('end').hidden=false;$('keep').focus();
 }
@@ -925,7 +1078,7 @@ function music(dt){if((beat-=dt)>0)return;const k=B?'foe':isNight()?'night':'day
 function icon(c,name){const x=c.getContext('2d'),s=S[name];s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
- b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='0'?'3':it.id)})});
+ b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
 const HINTS=['Wood grows on the island to the east. Face the boat at the east shore and hit to get in, then steer across. Hit a tree three times for wood.','You have wood. Pick an item and place it to wake up the ground.','Add a door, then close the walls around it to make a room.','Close the walls into a room with at least two empty tiles inside.'];
 function advice(){
  if(B)return B.phase=='dodge'?(B.kind=='boss'?'Your turn alone. ':'')+'Move your spark and do not get hit.':'Left and right to choose, hit to confirm. Fill the green bar to calm it.'+(B.kind=='boss'?' Saying the same thing twice does nothing.':'');
@@ -935,15 +1088,15 @@ function advice(){
  if(G.won)return G.lvl<LAST||G.top>0?'This island is done. The plane on the west side flies you to the other islands.':'The island is awake. Keep building as long as you like.';
  if(G.step<4)return HINTS[G.step];
  if(!G.harvest)return G.o.some(o=>'0123xyz'.includes(o||'-'))?'Hit a crop to water it. It needs water three times before it is ripe.':'Plant a crop on grass. Villagers trade for them, and creatures love them.';
- if(G.pct>=100)return 'All the colour is back. Tonight '+FOES.boss.name+' comes. Get some crops ready.';
- return 'Bring colour to every last tile of the building land. '+G.pct+'% done.';
+ if(G.pct>=100)return 'The town is big enough. Tonight '+FOES.boss.name+' comes. Get some crops ready.';
+ return 'Grow the town: '+HOMES_NEED[LV]+' homes with someone living in them, and the land '+COLOUR_NEED+'% coloured. Then the boss comes.';
 }
 let hintT=0,phase='';
 function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
 function hud(){
  for(const k of RES)setText('n'+k,G.inv[k]);
- setText('pct',G.pct+'% colour');setText('clock',SEASONS[season()]+', day '+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
+ setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',SEASONS[season()]+', day '+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
  setText('wx',WX[G.wx.k]);setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
  mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
@@ -960,7 +1113,7 @@ function fillSay(who,text){const b=document.createElement('b');b.textContent=who
 function closeSay(){lastSay=null;$('say').hidden=true}
 // Shows a line here, and passes it on. With `to`, only that player sees it.
 function talk(who,text,to=-1){tell('say',who,text,to);if(to<0||mine.includes(to))showTalk(who,text)}
-function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',G.p[mine[0]].y>130)}
+function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',G.p[mine[0]].y-camY>130)}
 function start(){if(started)return;started=true;$('intro').hidden=true;try{ac=new AudioContext();ac.resume()}catch{}hud()}
 $('go').onclick=start;$('keep').onclick=()=>{$('end').hidden=true};
 $('snd').onclick=e=>{loud=!loud;e.target.textContent=loud?'Sound on':'Sound off';e.target.blur()};
@@ -983,13 +1136,16 @@ function press(code){
   if(!p.on){p.on=true;home(p);hud();tune([330,494])}
   // A boss is faced alone: while one player is in the fight, the other player on this keyboard waits.
   if(B?.kind=='boss'&&w!=B.w)return;
-  // In bed: any of your keys gets you up.
-  if(asleep(w)&&!B){guest()?send('a',p,6,0):loveAct(w,6,0);return}
+  // In bed, with no menu open: on your turn any key opens it again; otherwise the love key gets you up.
+  if(asleep(w)&&!B&&!(pick&&pick.w==w)){const z=sleepOf(w);
+   if(z&&!talked(z)&&turnOf(z)==w){openPillow(k,w);return}
+   if(code==LOVE_KEY[k]){guest()?send('a',p,6,0):loveAct(w,6,0);return}
+   hint(z&&!talked(z)?'Player '+(turnOf(z)+1)+' is thinking what to say. '+(k?'L':'E')+' gets you up.':'Fast asleep. '+(k?'L':'E')+' gets you up.');return}
   // The love menu takes this player's keys while it is open: left and right choose, love key picks, hit cancels.
   // The plane menu is the other way round: hit flies, the love key closes it. Up and down choose too.
   if(pick&&pick.w==w){
-   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
-   else if(pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else closePick();
+   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
+   else if(pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
    return}
   if(code==LOVE_KEY[k]){if(!B)useLove(p,w,k);return}
   if(code in MOVE[k]){const d=MOVE[k][code];if(!down[k].includes(d))down[k].unshift(d);
@@ -1013,7 +1169,7 @@ $('view').addEventListener('pointerdown',e=>{
  e.preventDefault();
  const p=G.p[mine[0]];
  if(started&&p.on&&!B&&!pick&&$('end').hidden){
-  const r=view.getBoundingClientRect(),mx=(e.clientX-r.left)*VW/r.width+Math.round(camX),my=(e.clientY-r.top)*VH/r.height;
+  const r=view.getBoundingClientRect(),mx=(e.clientX-r.left)*VW/r.width+Math.round(camX),my=(e.clientY-r.top)*VH/r.height+Math.round(camY);
   const dx=mx-p.x,dy=my-(p.y-6);
   if(Math.abs(dx)>4||Math.abs(dy)>4)p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
  }
@@ -1024,18 +1180,21 @@ document.querySelectorAll('#pad button').forEach(b=>{b.onpointerdown=e=>{e.preve
 
 // ---------- update ----------
 // The view follows the players here: one player, or the middle of two.
+const camTarget=ps=>[Math.max(0,Math.min(W*T-VW,ps.reduce((a,p)=>a+p.x,0)/ps.length-VW/2)),Math.max(0,Math.min(H*T-VH,ps.reduce((a,p)=>a+p.y,0)/ps.length-8-VH/2))];
 function camera(dt){
  const ps=mine.map(w=>G.p[w]).filter(p=>p?.on);if(!ps.length)return;
- const t=Math.max(0,Math.min(W*T-VW,ps.reduce((a,p)=>a+p.x,0)/ps.length-VW/2));
- if(camSnap){camX=t;camSnap=false;return}
- camX+=(t-camX)*Math.min(1,dt*6);if(Math.abs(t-camX)<.3)camX=t;
+ const[tx,ty]=camTarget(ps);
+ if(camSnap){camX=tx;camY=ty;camSnap=false;return}
+ const k=Math.min(1,dt*6);camX+=(tx-camX)*k;camY+=(ty-camY)*k;if(Math.abs(tx-camX)<.3)camX=tx;if(Math.abs(ty-camY)<.3)camY=ty;
 }
-const camMoving=()=>{const ps=mine.map(w=>G.p[w]).filter(p=>p?.on);if(!ps.length)return false;const t=Math.max(0,Math.min(W*T-VW,ps.reduce((a,p)=>a+p.x,0)/ps.length-VW/2));return Math.abs(t-camX)>.3};
-function leash(w,x){const o=mine.find(m=>m!=w&&G.p[m]?.on);if(o==null)return true;const ox=G.p[o].x;return Math.abs(x-ox)<VW-40||Math.abs(x-ox)<Math.abs(G.p[w].x-ox)}
+const camMoving=()=>{const ps=mine.map(w=>G.p[w]).filter(p=>p?.on);if(!ps.length)return false;const[tx,ty]=camTarget(ps);return Math.abs(tx-camX)>.3||Math.abs(ty-camY)>.3};
+// Two players on one keyboard share one view, so neither can get further than a screen from the other, either way.
+function leash(w,x,y=G.p[w].y){const o=mine.find(m=>m!=w&&G.p[m]?.on);if(o==null)return true;const ox=G.p[o].x,oy=G.p[o].y,p=G.p[w];
+ return(Math.abs(x-ox)<VW-40||Math.abs(x-ox)<Math.abs(p.x-ox))&&(Math.abs(y-oy)<VH-48||Math.abs(y-oy)<Math.abs(p.y-oy))}
 // Each level's twist, for the players on this device.
 function hazards(dt){
- const tu=tideUp();if(tu!=tideWas){tideWas=tu;repaintAll();if(started)hint(tu?'The tide is in. The sand is under water until it goes out.':'The tide has gone out.')}
- if(LV==1&&started&&G.t>=TIDE_IN-8&&G.t<TIDE_IN-8+dt*1.5)hint('The tide is coming in. Get off the sand!');
+ const tu=tideUp();if(tu!=tideWas){tideWas=tu;repaintAll();if(started)hint(tu?'The tide is in. You can wade through it, slowly.':'The tide has gone out.')}
+ if(LV==1&&started&&G.t>=TIDE_IN-8&&G.t<TIDE_IN-8+dt*1.5)hint('The tide is coming in. Wading through it is slow going.');
  if(B)return;
  for(const w of mine){const p=G.p[w];if(!p?.on||p.inB||p.zz)continue;
   // Mountains: when it is windy, gusts push you sideways.
@@ -1056,13 +1215,14 @@ function update(dt){
   const d=B||asleep(w)?[]:heldBy(w);
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
   if(inBoat(w)){p.walk=false;if(G.boat.by[0]!=w||!d.length)return;p.dir=d[0];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
-   const s=84*dt/(vx&&vy?1.414:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
+   const s=84*dt/(vx&&vy?1.414:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&leash(w,p.x,p.y+vy*s)&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
   p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
   if(!free(p.x,p.y)){home(p);if(tideUp())hint('The tide washed you back to the middle.');return} // someone built on this spot, or the sea came in
   let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
-  const s=72*dt/(vx&&vy?1.414:1);
+  const s=72*dt/(vx&&vy?1.414:1)*(wading(p)?.5:1);
   // Two players on one keyboard share one view, so neither can walk further than a screen from the other.
   if(vx&&!leash(w,p.x+vx*s))vx=0;
+  if(vy&&!leash(w,p.x,p.y+vy*s))vy=0;
   if(vx){if(free(p.x+vx*s,p.y))p.x+=vx*s;else if(!vy)slide(p,'y',s,vx)}
   if(vy){if(free(p.x,p.y+vy*s))p.y+=vy*s;else if(!vx)slide(p,'x',s,vy)}});
  if(settling||foes.length||hadFoes){settling=false;hadFoes=foes.length>0;
@@ -1071,16 +1231,16 @@ function update(dt){
  for(const k in hp)if(hp[k].shake>0)hp[k].shake-=dt;
  for(const b of bits){b.t-=dt;b.x+=(b.vx||0)*dt;b.vy+=(b.g||0)*dt;b.y+=b.vy*dt}
  if(bits.length)bits=bits.filter(b=>b.t>0);
- if(guest())for(const f of[...folk,...foes,...G.pals])glideTo(f,dt);
+ if(guest())for(const f of[...folk,...foes,...G.pals,...town])glideTo(f,dt);
  else{
   for(const f of folk){const tx=cx8(f.home),ty=cy8(f.home),dx=tx-f.x,dy=ty-f.y,m=Math.hypot(dx,dy);
    if(m>1){f.x+=dx/m*14*dt;f.y+=dy/m*14*dt}else if((f.wait-=dt)<0){f.wait=1.5+Math.random()*3;
     const o=f.open.filter(i=>Math.abs(i%W-f.home%W)+Math.abs((i/W|0)-(f.home/W|0))==1);if(o.length)f.home=o[rnd(o.length)]}}
-  foeAI(dt);palAI(dt);
+  foeAI(dt);palAI(dt);townTick(dt);
   const was=G.t;G.t+=dt;
   if(was<NIGHT&&G.t>=NIGHT)nightfall();
   if(G.t>=DAWN&&foes.some(f=>f.by<0)){if(foes.some(f=>f.kind=='boss'&&f.by<0))talk(FOES.boss.name,'It slips back into the water before sunrise. It will be back tomorrow night.');foes=foes.filter(f=>f.by>=0);hud()}
-  if(G.t>=DAY){G.t=0;G.day++;const newSeason=(G.day-1)%SEASON_DAYS==0;
+  if(G.t>=DAY){G.t=0;G.day++;net.clock=0;const newSeason=(G.day-1)%SEASON_DAYS==0;
    talk(newSeason?SEASONS[season()]:'Day '+G.day,newSeason?SEASONSAY[season()]:G.won?'The sea is blue all the way out.':G.pct>=100?FOES.boss.name+' is out there somewhere. It will come again tonight.':'Morning. The colour is still here.');
    if(newSeason||(!LV&&G.wx.k=='snow'&&season()!=3))newWeather();save()}
   if((G.wx.t-=dt)<=0)newWeather();
@@ -1120,8 +1280,15 @@ function put(c,s,x,y,t){
  c.drawImage(sheet,s.gx,s.gy,s.w,s.h,x,y,s.w,s.h);if(t<=0)return;
  const h=s.h/4;for(let k=0;k<16;k++)if(ORDER[k]<t*16){const a=k%4*4,b=(k>>2)*h;c.drawImage(sheet,s.x+a,s.y+b,4,h,x+a,y+b,4,h)}
 }
-// The ground is painted once and kept. Only tiles that change are painted again.
-const ground=document.createElement('canvas');ground.width=W*T;ground.height=H*T;const gx=ground.getContext('2d',{alpha:false});
+// The ground is painted once and kept, but only the part around the view: a canvas one tile bigger than the screen
+// each way, used as a ring. Tile (x,y) always goes in the same place in it, so when the view moves, only the tiles
+// coming into sight are painted; the rest stay where they are. The map can be any size for the same memory.
+const GW_=VW/T+2,GH_=VH/T+2,ground=document.createElement('canvas');ground.width=GW_*T;ground.height=GH_*T;const gx=ground.getContext('2d',{alpha:false});
+const held=new Int32Array(GW_*GH_).fill(-1);let gwx=0,gwy=0,vis=[0,0,0,0];
+function ring(cam,camy){const RW=GW_*T,RH=GH_*T,sx=cam%RW,sy=camy%RH,w1=Math.min(VW,RW-sx),h1=Math.min(VH,RH-sy);
+ cx.drawImage(ground,sx,sy,w1,h1,0,0,w1,h1);
+ if(w1<VW)cx.drawImage(ground,0,sy,VW-w1,h1,w1,0,VW-w1,h1);
+ if(h1<VH){cx.drawImage(ground,sx,0,w1,VH-h1,0,h1,w1,VH-h1);if(w1<VW)cx.drawImage(ground,0,0,VW-w1,VH-h1,w1,h1,VW-w1,VH-h1)}}
 const dirty=new Uint8Array(N).fill(1),was=new Uint8Array(N),ripple=new Uint8Array(N);let hadFoes=false,rippleT=0;
 const repaintAll=()=>{dirty.fill(1);settling=true};
 const GR=[S.grass,S.grass,S.grass2,S.grass,S.grass3,S.grass,S.grass4,S.grass2];
@@ -1129,8 +1296,9 @@ const mix=(x,y)=>(x*73^y*151^x*y*31)&7;
 const gAt=(x,y)=>inside(x,y)?ground_(at(x,y)):0;
 const tall=(x,y)=>{if(!inside(x,y))return false;const o=G.o[at(x,y)];return o=='w'||o=='s'||o=='d'};
 function paint(i){
- const x=i%W,y=i/W|0,X=x*T,Y=y*T,g=ground_(i),t=tint[i],o=G.o[i];
- if(G.fl[i])put(gx,S.floor,X,Y,t);
+ const x=i%W,y=i/W|0;if(x<gwx||x>=gwx+GW_||y<gwy||y>=gwy+GH_)return;
+ const X=x%GW_*T,Y=y%GH_*T,g=ground_(i),t=tint[i],o=G.o[i];held[x%GW_+y%GH_*GW_]=i;
+ if(G.fl[i]==1)put(gx,S.floor,X,Y,t);
  else{
   put(gx,g==0?(ripple[i]?S.water2:S.water):g==1?S.sand:GR[mix(x,y)],X,Y,t);
   if(g<2){const k=g?'g':'f',on=v=>g?v==2:v>0;
@@ -1144,35 +1312,37 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 const CODES='.TRBSwsdlf0123xyze';
-const code=i=>(G.g[i]+(G.fl[i]?3:0))*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
+const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
  for(let i=0;i<N;i++){const c=code(i);if(c!=was[i]){was[i]=c;const x=i%W,y=i/W|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(inside(x+a,y+b))dirty[at(x+a,y+b)]=1}}
- if(!calm&&now-rippleT>.25){rippleT=now;for(let k=0;k<9;k++){const i=rnd(N);if(!G.g[i]&&!G.fl[i]){ripple[i]^=1;dirty[i]=1}}}
+ if(!calm&&now-rippleT>.25){rippleT=now;for(let k=0;k<4;k++){const x=gwx+rnd(GW_),y=gwy+rnd(GH_);if(!inside(x,y))continue;const i=at(x,y);if(!G.g[i]&&!G.fl[i]){ripple[i]^=1;dirty[i]=1}}}
  for(let i=0;i<N;i++)if(dirty[i]){dirty[i]=0;paint(i)}
+ // Tiles just come into view.
+ for(let y=gwy;y<gwy+GH_&&y<H;y++)for(let x=gwx;x<gwx+GW_&&x<W;x++){const i=at(x,y);if(held[x%GW_+y%GH_*GW_]!=i)paint(i)}
 }
 // Night is drawn at a quarter of the size and stretched, since it is made of 4-pixel blocks anyway.
-const shade=document.createElement('canvas');shade.width=W*T/4;shade.height=H*T/4;const sx=shade.getContext('2d');let shadeKey='';
+const shade=document.createElement('canvas');shade.width=VW/4+2;shade.height=VH/4+2;const sx=shade.getContext('2d');let shadeKey='';
 function disc(x,y,r){for(let d=-Math.ceil(r);d<r;d++){const w=Math.round(Math.sqrt(Math.max(0,r*r-(d+.5)**2)));if(w)sx.fillRect(Math.round(x)-w,Math.round(y)+d,w*2,1)}}
 function darkness(){
  // In the jungle the trees keep it dim even by day.
  const t=G.t,a=Math.max(LV==2?.3:0,t<DUSK?0:t<NIGHT?(t-DUSK)/(NIGHT-DUSK):t<DAWN?1:1-(t-DAWN)/(DAY-DAWN));if(a<=0){shadeKey='';return 0}
- const SW=shade.width,SH=shade.height;
- let key=(a*30|0)+'.'+worldNo;for(const p of G.p)if(p.on)key+='.'+(p.x>>2)+','+(p.y>>2);
+ const SW=shade.width,SH=shade.height,ox=Math.floor(camX/4),oy=Math.floor(camY/4),seen=(x,y)=>x>-20&&y>-20&&x<SW+20&&y<SH+20;
+ let key=(a*30|0)+'.'+worldNo+'.'+ox+','+oy;for(const p of G.p)if(p.on)key+='.'+(p.x>>2)+','+(p.y>>2);
  if(key!=shadeKey){shadeKey=key;
   sx.globalCompositeOperation='source-over';sx.clearRect(0,0,SW,SH);sx.fillStyle='rgba(20,16,58,'+(.64*a).toFixed(2)+')';sx.fillRect(0,0,SW,SH);
   sx.globalCompositeOperation='destination-out';
   const glow=(x,y,r)=>{sx.fillStyle='rgba(0,0,0,.35)';disc(x,y,r);sx.fillStyle='rgba(0,0,0,.45)';disc(x,y,r*.75);sx.fillStyle='rgba(0,0,0,.7)';disc(x,y,r*.5)};
-  for(let i=0;i<N;i++)if(G.o[i]=='l')glow(cx8(i)/4,cy8(i)/4-2,12);
-  for(const p of G.p)if(p.on)glow(p.x/4,p.y/4-2,5.5);
+  for(const i of lamps)if(G.o[i]=='l'&&seen(cx8(i)/4-ox,cy8(i)/4-oy))glow(cx8(i)/4-ox,cy8(i)/4-2-oy,12);
+  for(const p of G.p)if(p.on)glow(p.x/4-ox,p.y/4-2-oy,5.5);
   sx.globalCompositeOperation='source-over';sx.fillStyle='rgba(247,190,72,'+(.13*a).toFixed(3)+')';
-  for(let i=0;i<N;i++)if(G.o[i]=='l'){disc(cx8(i)/4,cy8(i)/4-2,9);disc(cx8(i)/4,cy8(i)/4-2,5)}
+  for(const i of lamps)if(G.o[i]=='l'&&seen(cx8(i)/4-ox,cy8(i)/4-oy)){disc(cx8(i)/4-ox,cy8(i)/4-2-oy,9);disc(cx8(i)/4-ox,cy8(i)/4-2-oy,5)}
  }
  // Only the part in view, stretched to the screen.
- cx.drawImage(shade,camX/4,0,VW/4,VH/4,0,0,VW,VH);return a;
+ cx.drawImage(shade,camX/4-ox,camY/4-oy,VW/4,VH/4,0,0,VW,VH);return a;
 }
 const TREES=[S.T,S.T2,S.T3,S.T];
-const actors=[];for(let i=0;i<40;i++)actors.push({y:0,s:null,x:0,top:0,sh:false,fn:null});
+const actors=[];for(let i=0;i<64;i++)actors.push({y:0,s:null,x:0,top:0,sh:false,fn:null});
 const byY=(a,b)=>a.y-b.y;let cast=[];
 function actor(n,s,x,top,y,sh,fn=null){const a=actors[n];a.s=s;a.x=x;a.top=top;a.y=y;a.sh=sh;a.fn=fn;cast.push(a)}
 function object(i,x,y){
@@ -1194,6 +1364,7 @@ function bed(i,X,Y){
  put(cx,S.e,X,Y,tint[i]);const z=G.sleep.find(z=>z[2]==i);if(!z)return;
  for(const[k,w]of[[0,z[0]],[1,z[1]]]){const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,12,X-4+k*8,Y+2,16,12)}
  const s=S.e,c=tint[i]>=.5;cx.drawImage(sheet,c?s.x:s.gx,(c?s.y:s.gy)+12,16,12,X,Y+12,16,12);
+ if(!talked(z)){const hy=Math.round(Y-4+Math.sin(now*3)*1.5);cx.fillStyle='#ff6b9a';cx.fillRect(X+6,hy,2,2);cx.fillRect(X+9,hy,2,2);cx.fillRect(X+6,hy+1,5,2);cx.fillRect(X+7,hy+3,3,1);cx.fillRect(X+8,hy+4,1,1);return}
  if(!calm){cx.fillStyle='#fbf6ea';for(let k=0;k<2;k++){const t=(now*.7+k*.5)%1,zx=X+12+k*3+Math.round(Math.sin(t*6)*1.5),zy=Math.round(Y-2-t*12);cx.fillRect(zx,zy,3,1);cx.fillRect(zx+1,zy+1,1,1);cx.fillRect(zx,zy+2,3,1)}}
 }
 // A tall wall is drawn once into its own small canvas and kept, so it costs one draw a frame however tall.
@@ -1222,13 +1393,13 @@ function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,
 // A roof over every roofed tile, at the height of its walls, except over the house someone here is in.
 function roofs(){
  const no=j=>!G.rf[j]||revealed.has(j);
- for(let i=0;i<N;i++){const e=G.rf[i];if(!e||revealed.has(i))continue;const x=i%W,y=i/W|0,X=x*T,Y=y*T-8*e+4;
+ for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y),e=G.rf[i];if(!e||revealed.has(i))continue;const X=x*T,Y=y*T-8*e+4;
   put(cx,S.r,X,Y,tint[i]);cx.fillStyle='#1a1628';
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
  // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
- for(let i=0;i<N;i++)if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
-  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}
+ for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
+  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}}
 }
 // Season colour over everything, then the weather. Inside a house there is no rain.
 function weatherFx(){
@@ -1265,21 +1436,24 @@ function draw(){
  if(B){drawBattle();return}
  cx.imageSmoothingEnabled=false;
  // Only the columns in view are drawn.
- const cam=Math.round(camX),x0=Math.max(0,(cam>>4)-1),x1=Math.min(W,x0+VW/T+3);
- refresh();cx.drawImage(ground,cam,0,VW,VH,0,0,VW,VH);findRevealed();
- cx.save();cx.translate(-cam,0);
+ const cam=Math.round(camX),camy=Math.round(camY),x0=Math.max(0,(cam>>4)-1),x1=Math.min(W,(cam>>4)+VW/T+2),y0=Math.max(0,(camy>>4)-1),y1=Math.min(H,(camy>>4)+VH/T+2+MAXH);
+ const seen=(x,y)=>x>cam-40&&x<cam+VW+40&&y>camy-30&&y<camy+VH+MAXH*8+40;
+ gwx=cam>>4;gwy=camy>>4;vis=[x0,x1,y0,y1];
+ refresh();ring(cam,camy);findRevealed();
+ cx.save();cx.translate(-cam,-camy);
  // Piers, sticking out from the land into the water, where the boat waits.
  for(const d of docks)if(d>=0){const X=d%W*T,Y=(d/W|0)*T,west=G.g[d-1]>0,px=west?X-2:X+6;
   cx.fillStyle='#1a1628';cx.fillRect(px,Y+4,12,7);cx.fillStyle=P.n[0];cx.fillRect(px,Y+5,12,4);cx.fillStyle=P.N[0];cx.fillRect(px,Y+7,12,1);cx.fillRect(west?X+7:X+7,Y+9,2,5)}
  cast.length=0;let n=0;
- for(const list of[folk,G.pals])for(const f of list)if(n<34&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
+ for(const list of[folk,G.pals])for(const f of list)if(n<44&&seen(f.x,f.y)&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p))continue;const h=heroAt(w);actor(n++,h[0],h[1],h[2],p.y,true)}
+ for(const f of town)if(n<56&&seen(f.x,f.y)&&!underRoof(f))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  if(planeHere()){const[px,py]=planeXY();actor(n++,S.plane,px-16,py-14,py,true)}
  cast.sort(byY);
  // Walk down the rows, slotting people in between the things they stand behind and in front of.
  let c=0;const until=y=>{while(c<cast.length&&cast[c].y<y){const a=cast[c++];if(a.fn){a.fn();continue}cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(a.x+3,Math.round(a.y)-1,a.s.w-6,2);blit(cx,a.s,a.x,a.top)}};
- for(let y=0,i=0;y<H;y++){
+ for(let y=y0,i=y0*W;y<y1;y++){
   until(y*T+4);for(let x=x0;x<x1;x++){const o=G.o[i+x];if(o&&flat(o))object(i+x,x,y)}
   until(y*T+12);for(let x=x0;x<x1;x++){const o=G.o[i+x];if(o&&!flat(o))object(i+x,x,y)}
   i+=W}
@@ -1291,16 +1465,16 @@ function draw(){
  for(const f of fx)if(f.kind==2&&!underRoof(G.p[f.a])){const A=G.p[f.a],Bq=G.p[f.b];heart(Math.round((A.x+Bq.x)/2)-3,Math.round(Math.min(A.y,Bq.y)-25-(1.6-f.t)*4),'#ef5d78')}
  roofs();
  // Inside a house, everything outside it goes dim.
- if(indoors()){cx.fillStyle='rgba(15,12,26,.5)';for(let y=0;y<H;y++)for(let x=x0;x<x1;x++)if(!revealed.has(at(x,y)))cx.fillRect(x*T,y*T,T,T)}
+ if(indoors()){cx.fillStyle='rgba(15,12,26,.5)';for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!revealed.has(at(x,y)))cx.fillRect(x*T,y*T,T,T)}
  cx.restore();
  const dark=darkness();
  weatherFx();
  if(dark>.5&&!calm){ // fireflies, and stars on the water
-  for(let k=0;k<14;k++){const x=(k*67+Math.sin(now*.5+k)*18+VW)%VW|0,y=(k*41+Math.cos(now*.4+k*2)*14+VH)%VH|0,i=at((x+cam)>>4,y>>4);
+  for(let k=0;k<14;k++){const x=(k*67+Math.sin(now*.5+k)*18+VW)%VW|0,y=(k*41+Math.cos(now*.4+k*2)*14+VH)%VH|0,i=at((x+cam)>>4,(y+camy)>>4);
    if(tint[i]>.9&&G.g[i]==2&&Math.sin(now*2+k*1.7)>0){cx.fillStyle='#f7e08a';cx.fillRect(x,y,2,2)}}
-  cx.fillStyle='#fbf6ea';for(let k=0;k<26;k++){const x=k*97%VW,y=k*53%VH,i=at((x+cam)>>4,y>>4);if(!G.g[i]&&!G.fl[i]&&Math.sin(now+k*2)>-.4)cx.fillRect(x,y,1,1)}
+  cx.fillStyle='#fbf6ea';for(let k=0;k<26;k++){const x=k*97%VW,y=k*53%VH,i=at((x+cam)>>4,(y+camy)>>4);if(!G.g[i]&&!G.fl[i]&&Math.sin(now+k*2)>-.4)cx.fillRect(x,y,1,1)}
  }
- cx.save();cx.translate(-cam,0);
+ cx.save();cx.translate(-cam,-camy);
  for(const f of foes){if(underRoof(f))continue;const s=S[f.kind],k=f.kind=='boss'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
   if(f.by>=0){cx.fillStyle=PC[f.by]||'#fff';cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-10),3,5);cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-4),3,2)}}
  // A see-through preview of the item each player here is about to place
@@ -1308,7 +1482,7 @@ function draw(){
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
-   else id=='F'?blit(cx,S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
+   else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofSpot(i)?null:roofTrouble(i);if(r)for(const c of r.short){const x=c%W*T,y=(c/W|0)*T-8*ht(c)+4;
    cx.fillStyle='#ef5d78';cx.fillRect(x,y,4,1);cx.fillRect(x,y,1,4);cx.fillRect(x+12,y,4,1);cx.fillRect(x+15,y,1,4);cx.fillRect(x,y+15,4,1);cx.fillRect(x,y+12,1,4);cx.fillRect(x+12,y+15,4,1);cx.fillRect(x+15,y+12,1,4)}}
@@ -1335,7 +1509,7 @@ fit.observe($('stage'));
 let last=0,shownAt=0;
 function idle(){
  if(B||settling||bits.length||foes.length||!started)return !started;
- if(G.sleep.length||camMoving()||(G.boat&&Math.hypot(G.boat.dx-boatAt()[0],G.boat.dy-boatAt()[1])>.5)||fx.length||hands.length||flash>0||(typeof voiceBusy=='function'&&voiceBusy()))return false;
+ if(G.sleep.length||camMoving()||town.some(f=>f.walk||Math.abs((f.tx??f.x)-f.x)+Math.abs((f.ty??f.y)-f.y)>.3)||(G.boat&&Math.hypot(G.boat.dx-boatAt()[0],G.boat.dy-boatAt()[1])>.5)||fx.length||hands.length||flash>0||(typeof voiceBusy=='function'&&voiceBusy()))return false;
  for(const p of G.p)if(p.on&&(p.walk||p.swing>0||p.no>0))return false;
  return true}
 function frame(t){requestAnimationFrame(frame);

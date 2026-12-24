@@ -13,7 +13,7 @@ button:hover{border-color:var(--soft)}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 16px;position:relative}
 @media(max-width:600px){#now{position:absolute;top:8px;right:16px}}
 h1{font-size:26px;line-height:1.05;font-weight:600;margin:0}
-.res{display:flex;gap:14px;margin-right:auto;font-size:18px}
+.res{display:flex;flex-wrap:wrap;gap:4px 14px;margin-right:auto;font-size:18px;flex:1;min-width:0}
 .res span{display:flex;align-items:center;gap:5px}
 canvas{image-rendering:pixelated;display:block}
 .res canvas{width:24px;height:24px}
@@ -24,7 +24,7 @@ canvas{image-rendering:pixelated;display:block}
 #say b{color:var(--gold);font-weight:600}
 #say.top{bottom:auto;top:4%}
 #love{position:absolute;left:50%;top:4%;transform:translateX(-50%);background:#0f0c1a;border:4px solid var(--pink);padding:8px 12px;font-size:17px;max-width:92%;z-index:1}
-#love .acts{margin-top:6px}#love button[aria-disabled=true]{opacity:.55}
+#love .acts{margin-top:6px}#love .acts.lines{flex-direction:column;align-items:stretch}#love .lines button{text-align:left;min-height:34px}#love button[aria-disabled=true]{opacity:.55}
 #now{font-size:20px;font-weight:600;padding:0 2px 0 6px;font-variant-numeric:tabular-nums}
 #wx{color:var(--soft)}#lvl{color:var(--gold);font-weight:600}
 #mic[aria-pressed=true]{background:var(--pink);color:#1a1628;border-color:var(--pink)}
@@ -53,7 +53,7 @@ section{background:var(--panel);padding:8px 10px}
 section h2{margin:0 0 6px;font-size:17px;line-height:1.2;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between}
 #h1{color:var(--pink)}#h2{color:var(--gold)}
 h2 i{font-style:normal;font-weight:400;color:var(--text)}
-.bar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .bar button{padding:2px;border-color:transparent;background:#7c739c;display:grid;justify-items:center}
 .bar button[aria-pressed=true]{border-color:currentColor;background:#d8d0ea}
 .bar canvas{width:32px;height:32px}
@@ -68,7 +68,7 @@ kbd{font:inherit;color:var(--text);border:1px solid var(--soft);padding:0 5px}
  .p2,.keys{display:none}footer{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){footer{gap:8px}.bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:560px) and (pointer:coarse){.bar{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media (max-width:560px) and (pointer:coarse){.bar{grid-template-columns:repeat(10,minmax(0,1fr))}}
 /* Wide screens: the player panels sit in the empty space either side, so the island gets the full height. */
 @media (min-width:900px) and (min-aspect-ratio:8/5) and (pointer:fine){
  body{display:grid;grid-template:"head head head" auto "p1 stage p2" minmax(0,1fr) "hint hint hint" auto "chat chat chat" auto/minmax(190px,230px) minmax(0,1fr) minmax(190px,230px)}
