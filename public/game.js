@@ -182,10 +182,26 @@ const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprit
 const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
  {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
- {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'}];
-const COST=Object.fromEntries(ITEMS.map(i=>[i.id,i.cost]));
+ {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
+ {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter or TV. Place it to choose which'}];
+// The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
+const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
+ {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}}];
+const piece=p=>FURN[p.fu]||FURN[0],itemOf=p=>ITEMS[p.it]?.id=='u'?piece(p):ITEMS[p.it];
+const COST=Object.fromEntries([...ITEMS,...FURN].map(i=>[i.id,i.cost]));
+// The furniture, drawn as a few rectangles in the island's colours (colour, or grey where the colour has not come back),
+// so the pieces take no room on the sprite sheet. Each fits the 16 x 24 box a thing stands in: the tile, and 8 pixels above it.
+// [colour, x, y, width, height]
+const FURN_ART={
+ c:[['k',0,9,16,12],['B',1,10,14,5],['b',1,10,14,1],['B',1,13,3,7],['B',12,13,3,7],['b',1,13,3,1],['b',12,13,3,1],['b',4,15,8,4],['B',8,15,1,4],['k',1,21,2,2],['k',13,21,2,2]],
+ t:[['k',0,12,16,6],['n',1,13,14,4],['a',1,13,14,1],['N',1,16,14,1],['k',1,18,3,5],['k',12,18,3,5],['N',2,18,1,4],['N',13,18,1,4],['k',9,9,4,4],['w',10,10,2,2],['p',4,11,3,2]],
+ b:[['k',1,1,14,22],['N',2,2,12,20],['n',2,8,12,1],['n',2,14,12,1],['n',2,20,12,2],
+  ['p',3,3,2,5],['b',5,4,2,4],['y',7,3,1,5],['g',9,4,2,4],['w',11,3,2,5],['g',3,9,2,5],['p',5,10,1,4],['b',7,9,2,5],['a',10,11,3,3],['b',3,16,3,4],['y',7,15,2,5],['p',10,16,2,4],['g',12,15,1,5]],
+ k:[['k',10,4,5,6],['s',11,5,3,4],['w',11,5,3,1],['k',0,8,16,15],['s',1,9,14,3],['w',1,9,14,1],['o',3,10,5,1],['n',1,12,14,9],['N',7,13,1,8],['y',5,16,1,2],['y',9,16,1,2],['N',1,21,14,1]],
+ v:[['k',5,1,1,3],['k',10,1,1,3],['k',1,4,14,11],['o',2,5,12,9],['q',3,6,4,2],['q',3,8,1,1],['k',7,15,2,2],['k',1,17,14,6],['n',2,18,12,4],['N',7,18,1,4],['y',4,20,1,1],['y',11,20,1,1]]};
+function drawFurn(c,o,X,Y,m){for(const[k,x,y,w,h]of FURN_ART[o]){c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)}}
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={w:1.5,s:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={w:1.5,s:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food'];
 const costText=i=>Object.entries(i.cost).map(([k,v])=>v+' '+k).join(', ');
@@ -287,7 +303,7 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).join(''),won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind)});
+const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind)});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
@@ -439,7 +455,7 @@ function spawnAt(){let best=at(TOWN_X,MID),d=1e9;for(let i=0;i<N;i++){const X=i%
 const home=p=>{const i=spawnAt();p.x=cx8(i);p.y=cy8(i)};
 
 function recolour(){
- worldNo++;settling=true;findDocks();
+ worldNo++;encVer++;settling=true;findDocks();
  lamps=[];for(let i=0;i<N;i++)if(G.o[i]=='l')lamps.push(i);
  goal.fill(0);
  const spread=(i,r)=>{const X=i%W,Y=i/W|0,R=Math.ceil(r);for(let y=Y-R;y<=Y+R;y++)for(let x=X-R;x<=X+R;x++)if(inside(x,y)&&Math.hypot(x-X,y-Y)<=r)goal[at(x,y)]=1};
@@ -529,6 +545,7 @@ const FOLK={
  frog:{name:'Frog',gift:['stone',5],hi:'A frog moved in. It likes the lamp.',say:['Warm light, four walls. I have achieved house.','I counted the floorboards. There are some.','If you build a bridge, I will stand on it. That is a promise.']},
  snail:{name:'Snail',gift:['seed',4],hi:'A snail moved in. It likes lamps and flowers.',say:['I already own a house. This one is for guests.','I set off this morning. I hope to reach the door by spring.','The flowers are delicious. I mean beautiful.']}};
 function rooms(quiet){
+ encVer++;
  const seen=new Uint8Array(N),found=[];
  // A room can only be inside the box around all the walls and doors, so only that part is searched.
  let bx0=W,bx1=-1,by0=H,by1=-1;for(let i=0;i<N;i++){const o=G.o[i];if(o=='w'||o=='s'||o=='d'){const x=i%W,y=i/W|0;if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}}
@@ -541,7 +558,7 @@ function rooms(quiet){
    for(const[dx,dy]of DIR){if(!inBox(X+dx,Y+dy)){ok=false;continue}const j=at(X+dx,Y+dy),o=G.o[j];
     if(o=='d')door=true;else if(o!='w'&&o!='s'&&!seen[j]){seen[j]=1;q.push(j)}}}
   const open=cells.filter(i=>!solidObj(G.o[i]));
-  if(ok&&door&&open.length>=2&&cells.length<=30)found.push({cells,open,kind:lamp?(flower?'snail':'frog'):'ghost'});
+  if(ok&&door&&open.length>=2&&cells.length<=ROOF_MAX)found.push({cells,open,kind:lamp?(flower?'snail':'frog'):'ghost'});
  }
  const next=[];
  for(const r of found){
@@ -557,13 +574,22 @@ function rooms(quiet){
 }
 
 // ---------- roofs ----------
+// The most tiles a roof can cover, and so the biggest a room can be. Big enough for a great hall.
+const ROOF_MAX=1000;
 // The open tiles closed in around tile s, and the walls and doors around them. Null if it is not closed.
+// The answer is kept until the island changes (encVer), since the preview asks for it every frame.
+const encSeen=new Uint32Array(N),encMemo=new Map();let encGen=0,encVer=0,encAt=-1;
 function enclosure(s){
  if(s<0||edgeOf(G.o[s]))return null;
- const seen=new Set([s]),q=[s],cells=[],edge=new Set();
- while(q.length){const i=q.pop();cells.push(i);if(cells.length>40||(!G.g[i]&&!G.fl[i]))return null;const X=i%W,Y=i/W|0;
+ if(encAt!=encVer){encMemo.clear();encAt=encVer}
+ if(encMemo.has(s))return encMemo.get(s);
+ const r=enclosure_(s);if(encMemo.size>256)encMemo.clear();encMemo.set(s,r);return r;
+}
+function enclosure_(s){
+ const g=++encGen,q=[s],cells=[],edge=new Set();encSeen[s]=g;
+ while(q.length){const i=q.pop();cells.push(i);if(cells.length>ROOF_MAX||(!G.g[i]&&!G.fl[i]))return null;const X=i%W,Y=i/W|0;
   for(const[dx,dy]of DIR){if(!inside(X+dx,Y+dy))return null;const j=at(X+dx,Y+dy);
-   if(edgeOf(G.o[j]))edge.add(j);else if(!seen.has(j)){seen.add(j);q.push(j)}}}
+   if(edgeOf(G.o[j]))edge.add(j);else if(encSeen[j]!=g){encSeen[j]=g;q.push(j)}}}
  // The corners belong to the house too.
  for(const i of cells)for(const dx of[-1,1])for(const dy of[-1,1]){const X=i%W+dx,Y=(i/W|0)+dy;if(inside(X,Y)&&edgeOf(G.o[at(X,Y)]))edge.add(at(X,Y))}
  return{cells,edge:[...edge]};
@@ -590,7 +616,7 @@ function roofTrouble(i){
 // What stands between the room in front of the player and a roof, in plain words, and which tiles to mark in red.
 // It looks much further than a roof can reach, so it can tell a room that is too big from one with a gap in its walls.
 // Worked out again only when the player faces another tile or something on the island changes.
-const ROOF_MAX=40;let roofMemo={key:'',res:null};
+let roofMemo={key:'',res:null};
 function roofWhy(i){
  const key=i+':'+worldNo;if(roofMemo.key==key)return roofMemo.res;
  const res=roofWhy_(i);roofMemo={key,res};return res;
@@ -603,12 +629,12 @@ function roofWhy_(i){
  if(t){if(t.roofed)return{text:'This room has a roof. Place the roof here again to change its style, for free.',marks:[]};
   if(t.short.length)return{text:t.short.length+(t.short.length>1?' walls around this room are':' wall around this room is')+' lower than '+ROOF_AT+', marked in red. Place a wall on a wall to make it taller.',marks:t.short,tall:1};
   return{text:'This room cannot take a roof.',marks:[]}}
- // Not a closed room of up to 40 tiles. Flood out from the tile, or from beside the wall faced, to see what it is.
+ // Not a closed room of up to ROOF_MAX tiles. Flood out from the tile, or from beside the wall faced, to see what it is.
  const starts=edgeOf(G.o[i])?DIR.map(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return inside(x,y)&&!edgeOf(G.o[at(x,y)])?at(x,y):-1}).filter(j=>j>=0):[i];
  let firstEdge=edgeOf(G.o[i])?i:-1;
  for(const st of starts){
   const seen=new Uint8Array(N),q=[st];seen[st]=1;let head=0,open=false;
-  while(head<q.length){const c=q[head++];if(q.length>600||(!G.g[c]&&!G.fl[c])){open=true;break}const X=c%W,Y=c/W|0;
+  while(head<q.length){const c=q[head++];if(q.length>ROOF_MAX*3||(!G.g[c]&&!G.fl[c])){open=true;break}const X=c%W,Y=c/W|0;
    for(const[dx,dy]of DIR){if(!inside(X+dx,Y+dy)){open=true;break}const j=at(X+dx,Y+dy);
     if(edgeOf(G.o[j])){if(firstEdge<0)firstEdge=j}else if(!seen[j]){seen[j]=1;q.push(j)}}
    if(open)break}
@@ -647,6 +673,7 @@ function doorWay(j){
 const blocksDoor=i=>{const X=i%W,Y=i/W|0;return DIR.some(([dx,dy])=>{const x=X+dx,y=Y+dy;return inside(x,y)&&G.o[at(x,y)]=='d'&&doorWay(at(x,y)).includes(i)})};
 // After any change, a roof stays only while its room is still closed and its walls still tall enough.
 function checkRoofs(){
+ encVer++;
  const keep=new Array(N).fill(0),done=new Uint8Array(N);let fell=-1;
  for(let s=0;s<N;s++){if(!G.rf[s]||done[s]||edgeOf(G.o[s]))continue;
   const e=enclosure(s),r=roofable(e);
@@ -707,6 +734,7 @@ function hit(p,who){
  changed();
 }
 function canPlace(p,it){
+ if(it.id=='u')it=piece(p);
  const i=facing(p);if(i<0)return false;
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
  if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
@@ -722,7 +750,9 @@ function canPlace(p,it){
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
 }
 function place(p,style){
- const it=ITEMS[p.it],i=facing(p);
+ let it=ITEMS[p.it];const i=facing(p);
+ // Furniture: the piece chosen in the menu, or the last one if none was given.
+ if(it.id=='u'){if(Number.isInteger(style))p.fu=style%FURN.length;it=piece(p)}
  // The roof again, on a house that has one: a new style, for free.
  if(it.id=='r'&&style!=null&&!roofSpot(i)){const t=roofTrouble(i);if(t?.roofed){for(const c of[...t.e.cells,...t.e.edge])if(G.rf[c])G.rs[c]=style&3;tune([523,659]);changed();return}}
  if(!canPlace(p,it))return;
@@ -752,11 +782,13 @@ function useHit(p,w,k){
  if(guest()){p.swing=.18;beep(240,.03);send('h',p)}else hit(p,w);
 }
 function usePlace(p,w,k){
+ // Furniture: first choose which piece, if there is room for one here.
+ if(k!=null&&ITEMS[p.it]?.id=='u'&&!B&&!inBoat(w)&&canPlace(p,{id:piece(p).id,cost:{}})){openFurn(k,w);return}
  // A roof: first choose its style. On a house that already has a roof, the same menu changes the style.
  if(k!=null&&ITEMS[p.it]?.id=='r'&&!B&&!inBoat(w)){const i=facing(p),ready=canPlace(p,ITEMS[p.it]),t=!ready&&roofTrouble(i);
   if(ready||t?.roofed){openRoof(k,w,!ready,t?.roofed?G.rs[t.e.cells.find(c=>G.rf[c])]|0:-1);return}}
  if(inBoat(G.p.indexOf(p))){beep(90,.1);hint('Get off the boat first: hit next to land.');return}
- const it=ITEMS[p.it];
+ const it=itemOf(p);
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
   const i=facing(p);
   if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
@@ -766,8 +798,9 @@ function usePlace(p,w,k){
   else if(boatOn(facing(p)))hint('The boat is in the way.');
   else if(it.id=='r'){roofShown=roofWhy(i).text;hint(roofShown)}
   else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
-  else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');return}
- beep(520,.06);guest()?send('p',p,p.it):place(p);
+  else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');
+  else if(FURN.includes(it))hint(it.name+' needs an empty spot of ground or floor, with nobody standing on it.');return}
+ beep(520,.06);guest()?send('p',p,p.it,ITEMS[p.it].id=='u'?FURN.indexOf(it):0):place(p);
 }
 const useNext=(p,n)=>{p.it=(typeof n=='number'?n:p.it+1)%ITEMS.length;beep(700,.03);hud();save()};
 
@@ -800,6 +833,10 @@ function openPick(k,w,to){
 }
 // Roof styles: shingles, flat, a cone (four sloping sides up to a point) and a dome on a flat base.
 const ROOF_STYLES=['Shingles','Flat','Cone','Dome'];
+function openFurn(k,w){
+ const opts=FURN.map((f,st)=>({st,label:f.name+' ('+costText(f)+')'}));opts.push({st:-1,label:'Cancel'});
+ pick={k,w,roof:1,furn:1,opts,sel:FURN.indexOf(piece(G.p[w])),title:'Which piece?'};beep(560,.03);drawPick();
+}
 function openRoof(k,w,restyle,now){
  const opts=ROOF_STYLES.map((label,st)=>({st,label:label+(st==now?' (now)':'')}));opts.push({st:-1,label:'Cancel'});
  pick={k,w,roof:1,restyle,opts,sel:now>=0?now:0,title:restyle?'Change the roof (free)':'Which roof? ('+costText(ITEMS.find(t=>t.id=='r'))+')'};beep(560,.03);drawPick();
@@ -833,6 +870,7 @@ function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
+  if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
  closePick();if(o.act<0)return;
@@ -1131,7 +1169,7 @@ let beat=0,beatN=0;
 function music(dt){if((beat-=dt)>0)return;const k=B?'foe':isNight()?'night':'day';beat=B?.17:.3;const f=LOOPS[k][beatN++%16];if(f)beep(f,B?.12:.24,0,.012);if(beatN%8==1)beep(LOOPS[k][0]/2,.4,0,.014)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(name=='u'){drawFurn(x,'c',0,-7,0);return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -1157,7 +1195,7 @@ function hud(){
  mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
  mine.forEach((w,k)=>{const p=G.p[w],it=ITEMS[p.it];setText('l'+(k+1),net.role?'You are player '+(w+1):'Player '+(w+1));$('h'+(k+1)).style.color=PC[w];$('b'+k).style.color=PC[w];
-  setText('t'+(k+1),!p.on?'Press an arrow key to join':it.name+', '+costText(it));
+  setText('t'+(k+1),!p.on?'Press an arrow key to join':it.id=='u'?'Furniture: '+piece(p).name+', '+costText(piece(p)):it.name+', '+costText(it));
   [...$('b'+k).children].forEach((b,n)=>b.ariaPressed=n==p.it)});
  setText('online',net.role?'Code '+net.code+', '+G.p.filter(p=>p.on).length+' here':'Play online');
  if(hintT<=0)setText('hint',advice());
@@ -1326,7 +1364,7 @@ function update(dt){
  if(G.wx.k=='storm'&&!calm&&Math.random()<dt/9){flash=1;beep(48,.7,.25,.05)}
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
- if(pick&&(pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
+ if(pick&&(pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
  music(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
@@ -1376,7 +1414,7 @@ function paint(i){
  if(!tall(x,y)){if(tall(x-1,y))gx.fillRect(X,Y+(tall(x-1,y-1)?0:4),4,tall(x-1,y-1)?16:12);if(tall(x,y-1)&&!tall(x-1,y))gx.fillRect(X,Y,16,3)}
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
-const CODES='.TRBSwsdlf0123xyze';
+const CODES='.TRBSwsdlf0123xyzectbkv';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -1421,6 +1459,7 @@ function object(i,x,y){
  else if(o=='T')s=TREES[mix(y,x)&3];
  else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
+ else if(FURN_ART[o]){drawFurn(cx,o,X,y*T-8,tint[i]>=.5?0:1);return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
 }
@@ -1472,36 +1511,48 @@ function groupsOfRoofs(){
 const RC=Object.fromEntries(Object.entries({slab:'#b9b1a4',rim:'#ebe4d6',vent:'#6f6860',c1:'#e8735c',c2:'#c9553f',c3:'#a03f2f',c4:'#7c2f24',ridge:'#5a1f18',
  dome:'#4f9bd6',domeHi:'#a6d8f5',domeLo:'#326fae',gold:'#f7c948',ink:'#1a1628'}).map(([k,v])=>[k,[v,greyOf(v,false)]]));
 function drawRoof(g){
- const shown=g.cells.filter(c=>!revealed.has(c));if(!shown.length)return;
- const lift=8*g.e-4,X0=g.x0*T,Y0=g.y0*T-lift,Wp=(g.x1-g.x0+1)*T,Hp=(g.y1-g.y0+1)*T,c=tint[g.cells[0]]>=.5?0:1,C=k=>RC[k][c];
+ const lift=8*g.e-4,vx=Math.round(camX),vy=Math.round(camY);
+ const shown=g.cells.filter(c=>{const x=c%W*T,y=(c/W|0)*T-lift;return x>vx-T&&x<vx+VW&&y>vy-T-2&&y<vy+VH&&!revealed.has(c)});if(!shown.length)return;
+ const X0=g.x0*T,Y0=g.y0*T-lift,Wp=(g.x1-g.x0+1)*T,Hp=(g.y1-g.y0+1)*T,c=tint[g.cells[0]]>=.5?0:1,C=k=>RC[k][c];
  cx.fillStyle='rgba(26,22,40,.4)';for(const i of shown)if(!g.set.has(i+W)||revealed.has(i+W))cx.fillRect(i%W*T,(i/W|0)*T-lift+16,16,2);
  cx.save();cx.beginPath();for(const i of shown)cx.rect(i%W*T,(i/W|0)*T-lift,T,T);cx.clip();
- const run=(y,a,b,col)=>{a=Math.max(0,Math.round(a));b=Math.min(Wp,Math.round(b));if(b>a){cx.fillStyle=col;cx.fillRect(X0+a,Y0+y,b-a,1)}};
+ const ya=Math.max(0,vy-Y0-1),yb=Math.min(Hp,vy+VH-Y0+1),run=(y,a,b,col)=>{a=Math.max(0,Math.round(a));b=Math.min(Wp,Math.round(b));if(b>a){cx.fillStyle=col;cx.fillRect(X0+a,Y0+y,b-a,1)}};
  if(g.st==1||g.st==3){ // a flat slab with a light rim
   cx.fillStyle=C('ink');cx.fillRect(X0,Y0,Wp,Hp);cx.fillStyle=C('slab');cx.fillRect(X0+1,Y0+1,Wp-2,Hp-2);
   cx.fillStyle=C('rim');cx.fillRect(X0+1,Y0+1,Wp-2,2);cx.fillRect(X0+1,Y0+1,2,Hp-2);
   cx.fillStyle='rgba(26,22,40,.16)';cx.fillRect(X0+4,Y0+4,Wp-8,Hp-8);
-  if(g.st==1){cx.fillStyle=C('vent');for(let y=12;y<Hp-8;y+=28)for(let x=12;x<Wp-8;x+=32){cx.fillRect(X0+x,Y0+y,4,3)}}}
+  if(g.st==1){cx.fillStyle=C('vent');for(let y=12+Math.max(0,Math.floor((ya-12)/28))*28;y<Math.min(Hp-8,yb);y+=28)for(let x=12;x<Wp-8;x+=32){cx.fillRect(X0+x,Y0+y,4,3)}}}
  if(g.st==2){ // a cone: four sides sloping up to a point, lit from the top left
-  for(let y=0;y<Hp;y++){const dv=Math.min(y,Hp-1-y),L=Math.min(dv,Wp/2);
+  for(let y=ya;y<yb;y++){const dv=Math.min(y,Hp-1-y),L=Math.min(dv,Wp/2);
    run(y,0,L,C('c2'));run(y,Wp-L,Wp,C('c3'));run(y,L,Wp-L,y<Hp/2?C('c1'):C('c4'));
    if(L<Wp/2){run(y,L-1,L,C('ridge'));run(y,Wp-L,Wp-L+1,C('ridge'))}}
   cx.fillStyle=C('ink');cx.fillRect(X0,Y0,Wp,1);cx.fillRect(X0,Y0,1,Hp);cx.fillRect(X0+Wp-1,Y0,1,Hp);cx.fillRect(X0,Y0+Hp-1,Wp,1);
   const px=X0+Math.round(Wp/2),py=Y0+Math.round(Hp/2);cx.fillStyle=C('ink');cx.fillRect(px-2,py-6,4,7);cx.fillStyle=C('gold');cx.fillRect(px-1,py-5,2,2)}
  if(g.st==3){ // a dome on the slab
   const a=Math.max(4,Wp/2-4),b=Math.max(4,Hp/2-4),mx=Wp/2,my=Hp/2;
-  for(let y=0;y<Hp;y++){const dy=(y+.5-my)/b;if(Math.abs(dy)>=1)continue;const h=a*Math.sqrt(1-dy*dy);
+  for(let y=ya;y<yb;y++){const dy=(y+.5-my)/b;if(Math.abs(dy)>=1)continue;const h=a*Math.sqrt(1-dy*dy);
    run(y,mx-h-1,mx+h+1,C('ink'));run(y,mx-h,mx+h,dy>.35?C('domeLo'):C('dome'));
    const ey=(y+.5-(my-b*.32))/(b*.45);if(Math.abs(ey)<1){const eh=a*.45*Math.sqrt(1-ey*ey),ex=mx-a*.28;run(y,ex-eh,ex+eh,C('domeHi'))}}
   cx.fillStyle=C('ink');cx.fillRect(X0+Math.round(mx)-1,Y0+Math.round(my-b)-4,3,5);cx.fillStyle=C('gold');cx.fillRect(X0+Math.round(mx),Y0+Math.round(my-b)-3,1,2)}
  cx.restore();
 }
+// Shingles, coloured and grey, as patterns: a run of roof tiles along a row is one fill, not one picture per tile.
+// Two 16 x 16 tiles, made the first time a roof is drawn.
+let roofPat=null;
+const roofPattern=grey=>(roofPat??=[0,1].map(m=>{const c=document.createElement('canvas');c.width=c.height=16;
+ c.getContext('2d').drawImage(sheet,m?S.r.gx:S.r.x,m?S.r.gy:S.r.y,16,16,0,0,16,16);return cx.createPattern(c,'repeat')}))[grey];
 function roofs(){
- const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j];
- for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y),e=G.rf[i];if(!e||revealed.has(i)||G.rs[i])continue;const X=x*T,Y=y*T-8*e+4;
-  put(cx,S.r,X,Y,tint[i]);cx.fillStyle='#1a1628';
+ const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j],bare=j=>{const e=G.rf[j];return e&&!revealed.has(j)&&!G.rs[j]};
+ for(let y=vis[2];y<vis[3];y++){
+  // the shingles: a fading tile on its own, the rest in runs of the same height and colour
+  for(let x=vis[0];x<vis[1];){const i=at(x,y);if(!bare(i)){x++;continue}const e=G.rf[i],t=tint[i],Y=y*T-8*e+4;
+   if(t>0&&t<1){put(cx,S.r,x*T,Y,t);x++;continue}
+   let x2=x+1;while(x2<vis[1]){const j=at(x2,y);if(!bare(j)||G.rf[j]!=e||tint[j]!=t)break;x2++}
+   const p=roofPattern(t<1?1:0);p.setTransform(new DOMMatrix([1,0,0,1,0,Y]));cx.fillStyle=p;cx.fillRect(x*T,Y,(x2-x)*T,16);x=x2}
+  // their dark edges
+  for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(!bare(i))continue;const X=x*T,Y=y*T-8*G.rf[i]+4;cx.fillStyle='#1a1628';
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
-  if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
+  if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}}
  for(const g of groupsOfRoofs())if(g.x1>=vis[0]&&g.x0<vis[1]&&g.y1>=vis[2]&&g.y0<vis[3])drawRoof(g);
  // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
  for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
@@ -1588,6 +1639,7 @@ function draw(){
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
+   else if(id=='u')drawFurn(cx,piece(p).id,X,Y-8,0);
    else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);

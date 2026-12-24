@@ -181,7 +181,7 @@ function fromGuest(v){
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
   p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);
-  if(kind=='p'&&ITEMS[a]){p.it=a;place(p,ITEMS[a].id=='r'?b&3:undefined)}
+  if(kind=='p'&&ITEMS[a]){p.it=a;place(p,ITEMS[a].id=='r'?b&3:ITEMS[a].id=='u'?b%FURN.length:undefined)}
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
