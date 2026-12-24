@@ -184,10 +184,11 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
- {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter or TV. Place it to choose which'}];
+ {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair or wardrobe. Place it to choose which'}];
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
 const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
- {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}}];
+ {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}},
+ {id:'p',name:'Plant',cost:{seed:1,stone:1}},{id:'g',name:'Rug',cost:{seed:2}},{id:'h',name:'Chair',cost:{wood:1}},{id:'o',name:'Wardrobe',cost:{wood:4}}];
 const piece=p=>FURN[p.fu]||FURN[0],itemOf=p=>ITEMS[p.it]?.id=='u'?piece(p):ITEMS[p.it];
 const COST=Object.fromEntries([...ITEMS,...FURN].map(i=>[i.id,i.cost]));
 // The furniture, drawn as a few rectangles in the island's colours (colour, or grey where the colour has not come back),
@@ -199,15 +200,31 @@ const FURN_ART={
  b:[['k',1,1,14,22],['N',2,2,12,20],['n',2,8,12,1],['n',2,14,12,1],['n',2,20,12,2],
   ['p',3,3,2,5],['b',5,4,2,4],['y',7,3,1,5],['g',9,4,2,4],['w',11,3,2,5],['g',3,9,2,5],['p',5,10,1,4],['b',7,9,2,5],['a',10,11,3,3],['b',3,16,3,4],['y',7,15,2,5],['p',10,16,2,4],['g',12,15,1,5]],
  k:[['k',10,4,5,6],['s',11,5,3,4],['w',11,5,3,1],['k',0,8,16,15],['s',1,9,14,3],['w',1,9,14,1],['o',3,10,5,1],['n',1,12,14,9],['N',7,13,1,8],['y',5,16,1,2],['y',9,16,1,2],['N',1,21,14,1]],
+ // a potted plant
+ p:[['G',4,4,8,11],['G',2,7,12,7],['g',5,5,5,8],['g',3,8,4,4],['g',10,7,3,5],['G',7,2,2,3],['g',8,3,1,2],['G',6,9,1,3],['G',9,6,1,3],
+  ['k',4,15,8,8],['n',5,16,6,6],['N',5,16,6,1],['a',6,18,1,3]],
+ // a wooden chair, from the front
+ h:[['k',3,4,10,9],['n',4,5,8,7],['N',4,8,8,1],['N',4,10,8,1],['k',2,13,12,4],['n',3,14,10,2],['a',3,14,10,1],['k',3,17,2,6],['k',11,17,2,6],['N',3,17,1,5],['N',11,17,1,5]],
+ // a tall wardrobe, two doors
+ o:[['k',1,0,14,23],['n',2,1,12,21],['a',2,1,12,1],['N',7,2,1,18],['N',3,3,3,7],['N',9,3,3,7],['N',3,12,3,7],['N',9,12,3,7],['y',5,10,1,2],['y',9,10,1,2],['N',2,20,12,2]],
  v:[['k',5,1,1,3],['k',10,1,1,3],['k',1,4,14,11],['o',2,5,12,9],['q',3,6,4,2],['q',3,8,1,1],['k',7,15,2,2],['k',1,17,14,6],['n',2,18,12,4],['N',7,18,1,4],['y',4,20,1,1],['y',11,20,1,1]]};
 // An inner wall: the same shape as the other walls (bits: 1 left, 2 right, 4 above, 8 below joined), a plaster top and face.
 function drawInner(c,X,Y,b,m){const L=b&1?0:1,R=b&2?16:15,D=b&8,U=b&4,r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)};
  r('k',0,U?5:4,16,20);r('a',L,5,R-L,D?19:6);if(!U)r('w',L,5,R-L,1);if(L)r('w',L,5,1,D?19:6);
  if(!D){r('w',L,11,R-L,12);r('k',L,11,R-L,1);r('a',L,16,R-L,1);r('n',L,20,R-L,3);r('N',L,20,R-L,1)}}
 const innerBits=i=>{const x=i%W,y=i/W|0,j=k=>G.o[k]=='i'||isWall(G.o[k]);return(x&&j(i-1)?1:0)|(x<W-1&&j(i+1)?2:0)|(y&&j(i-W)?4:0)|(y<H-1&&j(i+W)?8:0)};
-function drawFurn(c,o,X,Y,m){for(const[k,x,y,w,h]of FURN_ART[o]){c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)}}
+function drawFurn(c,o,X,Y,m,b=0){if(o=='g'){drawRug(c,X,Y,b,m);return}for(const[k,x,y,w,h]of FURN_ART[o]){c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)}}
+// A rug lies flat on its tile and joins the rugs beside it (bits: 1 left, 2 right, 4 above, 8 below) into one carpet:
+// a gold border and white fringe only on its outer edges.
+function drawRug(c,X,Y,b,m){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)};
+ const L=b&1?0:1,R=b&2?16:15,U=b&4?8:9,D=b&8?24:23;
+ r('p',L,U,R-L,D-U);
+ if(!(b&4))r('y',L,U+2,R-L,1);if(!(b&8))r('y',L,D-3,R-L,1);if(!(b&1))r('y',L+2,U,1,D-U);if(!(b&2))r('y',R-3,U,1,D-U);
+ r('a',7,15,2,2);r('y',6,16,1,1);r('y',9,15,1,1);
+ if(!(b&1))for(let y=U+1;y<D-1;y+=2)r('w',0,y,1,1);if(!(b&2))for(let y=U+1;y<D-1;y+=2)r('w',15,y,1,1)}
+const rugBits=i=>{const x=i%W,y=i/W|0,g=j=>G.o[j]=='g';return(x&&g(i-1)?1:0)|(x<W-1&&g(i+1)?2:0)|(y&&g(i-W)?4:0)|(y<H-1&&g(i+W)?8:0)};
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={w:1.5,s:1.5,i:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food'];
 const costText=i=>Object.entries(i.cost).map(([k,v])=>v+' '+k).join(', ');
@@ -442,7 +459,7 @@ function newWeather(){
  G.wx={k,t:60+Math.random()*90};
 }
 const wet=()=>G.wx.k=='rain'||G.wx.k=='storm';
-const solidObj=q=>q&&!'fdS0123xyz'.includes(q);
+const solidObj=q=>q&&!'fdS0123xyzg'.includes(q);
 // On the beach, the tide covers the sand at midday. Floors stay dry.
 const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
@@ -1476,7 +1493,8 @@ function paint(i){
  if(!tall(x,y)){if(tall(x-1,y))gx.fillRect(X,Y+(tall(x-1,y-1)?0:4),4,tall(x-1,y-1)?16:12);if(tall(x,y-1)&&!tall(x-1,y))gx.fillRect(X,Y,16,3)}
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
-const CODES='.TRBSwsdlf0123xyzectbkvi';
+// Each tile goes online as one byte, (ground + floor*3) * CODES.length + thing, so CODES can hold 28 at most.
+const CODES='.TRBSwsdlf0123xyzectbkvipgho';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -1522,7 +1540,7 @@ function object(i,x,y){
  else if(o=='T')s=TREES[mix(y,x)&3];
  else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
- else if(FURN_ART[o]){drawFurn(cx,o,X,y*T-8,tint[i]>=.5?0:1);return}
+ else if(FURN_ART[o]||o=='g'){drawFurn(cx,o,X,y*T-8,tint[i]>=.5?0:1,o=='g'?rugBits(i):0);return}
  else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
@@ -1650,7 +1668,7 @@ function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)
   cx.fillStyle=P.y[c];cx.fillRect(X+6,Y+14,4,4);cx.fillStyle=P.k[c];cx.fillRect(X+7,Y+15,2,2)}}
 // While two players hug or kiss, they lean in and face each other.
 function leanOf(w){const f=fx.find(f=>f.a==w||f.b==w);if(!f)return null;const o=f.a==w?f.b:f.a,d=Math.sign(G.p[o].x-G.p[w].x)||1;return{d,dir:d>0?3:2,f}}
-const flat=o=>o=='f'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
+const flat=o=>o=='f'||o=='g'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
 // The boat, with whoever is in it: riders at the back, the one steering in front.
 function drawBoat(){
  const b=G.boat,x=Math.round(b.dx),y=Math.round(b.dy),bob=calm?0:Math.round(Math.sin(now*2.5)),crew=b.by.filter(w=>G.p[w].on);
