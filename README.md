@@ -45,7 +45,8 @@ Good places to start changing things in `game.js`:
 - `DAY`, `DUSK`, `NIGHT`, `DAWN`: length of the day in seconds
 - `battle()`: the dodge patterns
 - `SEASONS`, `SEASON_DAYS`, `WXODDS`: seasons, how long they last, and how likely each weather is in each
-- `MAXH`, `ROOF_AT`: how tall walls can go, and how tall they must be before a room can take a roof
+- `MAXH`, `ROOF_AT`, `ROOF_MAX`: how tall walls can go, how tall they must be before a room can take a roof, and how many tiles a roof can cover
+- `ROOF_STYLES`, `RC`, `drawRoof()`: the roof styles (shingles, flat, cone, dome), their colours, and how each is drawn
 - `PILLOW`, `PILLOW_EACH`: the bedtime questions and answers, and how many each player answers before the night goes by
 - `KISS_AT`, `SLEEP_AT`, `LOVE_PTS`: love points needed before kissing and before sharing a bed, and how many points each action gives
 - `NEAR`, `FAR` in `voice.js`: how far voices carry, in pixels
@@ -55,6 +56,7 @@ Good places to start changing things in `game.js`:
 - Each level has a big building land, three screens by three, and the view follows you whichever way you walk. Every tile of it can be walked on: it is grey until you bring the colour back. Trees, rocks and boulders grow only on the raw materials island, across a wide strip of sea. Nothing can be built on water, so the boat is the only way across, and nothing can be built where the boat is.
 - The boat waits at a pier. Hit it to get in: the first one in steers, anyone else rides along. Hit next to land to get off; when the one steering gets off, everyone does. If the boat is on the other side, hit the water at an empty pier to call it back.
 - Floors and grass both bring colour back. Grass costs a seed, and sown over a floor it turns it back into grass.
+- A roof goes on a closed room of up to 40 tiles whose walls are at least 4 high. While you hold the roof, the line under the island says what the room in front of you still needs: gaps in its walls (marked in red), walls that are too low (marked in red), or too many tiles inside, and how many. Placing it opens a menu of styles: shingles, flat, cone or dome. Placing it again on a roofed house changes the style for free. The styles are drawn in code, not from the sprite sheet, so they cost no image memory.
 - As the town grows, townsfolk come out of the doors by day: one for each home, and one more for every five lamps, up to ten. They walk about and go back in at dusk. Hit next to one to talk: they each have their own things to say, and they talk about the weather, the island and how the town is doing.
 - A bed goes inside a closed room. Two players with over 100 love can ask to sleep in it together (from the love menu, next to the bed). In bed you talk: one picks a question from three, the other picks one of three answers, and you swap. Each answer is +1 love. Once each of you has answered three, you fall asleep, and once everyone on the island is asleep the night goes by, with +5 love for each pair. "Get up" in the menu, or the love key while it is not your turn, gets you up. Nobody can sleep through the night a boss is due.
 - Two players on one keyboard share one view, so they cannot walk more than a screen apart.
@@ -72,6 +74,7 @@ The server never runs the game. The host's browser owns the island; guests move 
 
 - Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change; a guest joining gets the whole map as one short base64 message, a byte a tile.
 - If the host leaves, the next player takes over and the island carries on. Nobody's own saved island is overwritten.
+- The Leave game button at the top saves and goes back to the start screen. Online, it asks first, then takes you back to your own island.
 - A dropped player reconnects to the same place.
 - Wall heights and roofs go out as bytes too, one per tile, and only when they change.
 - The level, the boss turns and the boat (where it is and who is in it) go with the rest of the island's state. The one steering sends their own position, and the boat goes where they are.

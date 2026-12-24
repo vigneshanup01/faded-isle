@@ -246,7 +246,7 @@ function fresh(lv=0){
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
-  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[]};
+  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0)};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
 const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
@@ -259,7 +259,7 @@ function regrid(s,lv){
  const f=fresh(lv),old=(k,i)=>s[k]?.[i];
  for(let y=0;y<15;y++)for(let x=0;x<24;x++){const i=y*ow+x,j=at(x+OX,y+OY),o=old('o',i)||'';
   f.o[j]=o&&!'TRBS'.includes(o)?o:'';f.fl[j]=old('fl',i)|0;f.h[j]=old('h',i)|0;f.rf[j]=old('rf',i)|0;f.g[j]=old('g',i)==1&&!f.fl[j]?1:2}
- for(const k of['g','o','fl','h','rf'])s[k]=f[k];
+ for(const k of['g','o','fl','h','rf','rs'])s[k]=f[k];
  for(const p of s.p||[])if(typeof p?.x=='number'&&typeof p?.y=='number'){p.x+=OX*T;p.y+=OY*T}
  for(const q of s.pals||[])if(typeof q?.x=='number'&&typeof q?.y=='number'){q.x+=OX*T;q.y+=OY*T}
  s.boat=null;return s;
@@ -272,7 +272,7 @@ function upgrade(s){
  tidy(s);
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;s.inv.food??=0;
- s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);
+ s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);s.rs=list(s.rs,v=>v>=0&&v<=3);
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
@@ -287,12 +287,12 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind)});
+const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).join(''),won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind)});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
  if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),won:!!m.won,beat:slots(m.beat),
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
@@ -301,9 +301,9 @@ function load(s){
  hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();camSnap=true;hud();
 }
-const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
+const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,rs:m.rs,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
 // A save with its map as strings gets its arrays back.
-function grids(s){if(typeof s?.g!='string')return s;const u=unpack(s,s.lvl|0);if(!u)return null;for(const k of['g','o','fl','h','rf'])s[k]=u[k];return s}
+function grids(s){if(typeof s?.g!='string')return s;const u=unpack(s,s.lvl|0);if(!u)return null;for(const k of['g','o','fl','h','rf','rs'])s[k]=u[k];return s}
 // Paint this level's colours, trees and boss into the sprite sheet.
 function setLevel(lv){
  if(lv==LV&&setLevel.done)return;setLevel.done=1;LV=lv;setPalette(lv);for(const s of byLevel)paintSprite(s);tallWalls.clear();repaintAll();
@@ -394,7 +394,7 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','won','beat','pals','boat'])G[k]=m[k];
+ for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat'])G[k]=m[k];
  G.lvl=lv;G.tired=[];G.sleep=[];setLevel(lv);
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
@@ -587,6 +587,53 @@ function roofTrouble(i){
  for(const j of roomTries(i)){const e=enclosure(j);if(e)return{e,short:e.edge.filter(c=>isWall(G.o[c])&&ht(c)<ROOF_AT),roofed:e.cells.some(c=>G.rf[c])}}
  return null;
 }
+// What stands between the room in front of the player and a roof, in plain words, and which tiles to mark in red.
+// It looks much further than a roof can reach, so it can tell a room that is too big from one with a gap in its walls.
+// Worked out again only when the player faces another tile or something on the island changes.
+const ROOF_MAX=40;let roofMemo={key:'',res:null};
+function roofWhy(i){
+ const key=i+':'+worldNo;if(roofMemo.key==key)return roofMemo.res;
+ const res=roofWhy_(i);roofMemo={key,res};return res;
+}
+function roofWhy_(i){
+ const none={text:'No room here. Face a wall or the door of a room, or stand inside it.',marks:[]};
+ if(i<0)return none;
+ if(roofSpot(i))return{text:'This room is ready for a roof. Place it, then pick a style: shingles, flat, cone or dome.',marks:[],ready:true};
+ const t=roofTrouble(i);
+ if(t){if(t.roofed)return{text:'This room has a roof. Place the roof here again to change its style, for free.',marks:[]};
+  if(t.short.length)return{text:t.short.length+(t.short.length>1?' walls around this room are':' wall around this room is')+' lower than '+ROOF_AT+', marked in red. Place a wall on a wall to make it taller.',marks:t.short,tall:1};
+  return{text:'This room cannot take a roof.',marks:[]}}
+ // Not a closed room of up to 40 tiles. Flood out from the tile, or from beside the wall faced, to see what it is.
+ const starts=edgeOf(G.o[i])?DIR.map(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return inside(x,y)&&!edgeOf(G.o[at(x,y)])?at(x,y):-1}).filter(j=>j>=0):[i];
+ let firstEdge=edgeOf(G.o[i])?i:-1;
+ for(const st of starts){
+  const seen=new Uint8Array(N),q=[st];seen[st]=1;let head=0,open=false;
+  while(head<q.length){const c=q[head++];if(q.length>600||(!G.g[c]&&!G.fl[c])){open=true;break}const X=c%W,Y=c/W|0;
+   for(const[dx,dy]of DIR){if(!inside(X+dx,Y+dy)){open=true;break}const j=at(X+dx,Y+dy);
+    if(edgeOf(G.o[j])){if(firstEdge<0)firstEdge=j}else if(!seen[j]){seen[j]=1;q.push(j)}}
+   if(open)break}
+  if(!open)return{text:'This room has '+q.length+' tiles inside. A roof covers at most '+ROOF_MAX+', so it is '+(q.length-ROOF_MAX)+' too many. Split it with a wall across the middle, or make it smaller.',marks:[]};
+ }
+ // Open: the walls of this room do not meet all the way round. Its outline is the box around the walls joined to it;
+ // any tile on that outline that is not a wall or a door is a gap.
+ if(firstEdge<0)return none;
+ const comp=new Uint8Array(N),cq=[firstEdge];comp[firstEdge]=1;let x0=W,x1=-1,y0=H,y1=-1;
+ for(let h=0;h<cq.length&&cq.length<3000;h++){const c=cq[h],X=c%W,Y=c/W|0;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=X+dx,y=Y+dy;if(!inside(x,y))continue;const j=at(x,y);if(!comp[j]&&edgeOf(G.o[j])){comp[j]=1;cq.push(j)}}}
+ const inBox=j=>{const x=j%W,y=j/W|0;return x>x0&&x<x1&&y>y0&&y<y1};
+ if(!edgeOf(G.o[i])&&!inBox(i))return none;
+ const gaps=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if((y==y0||y==y1||x==x0||x==x1)&&!edgeOf(G.o[at(x,y)]))gaps.push(at(x,y));
+ if(!gaps.length||x1-x0<2||y1-y0<2)return{text:'The walls of this room do not close all the way round. Follow them and look for a gap.',marks:[]};
+ const what=gaps.some(j=>G.o[j]&&!edgeOf(G.o[j]))?' Something is standing in the way in one of them: take it away first.':'';
+ return{text:'This room is not closed: '+gaps.length+(gaps.length>1?' gaps':' gap')+' in the walls, marked in red. Fill '+(gaps.length>1?'each':'it')+' with a wall or a door.'+what,marks:gaps.slice(0,60)};
+}
+let roofShown='';
+// While a player here holds the roof, the hint line says what the room in front of them still needs.
+function roofLive(){
+ const w=mine.find(w=>G.p[w]?.on&&ITEMS[G.p[w].it]?.id=='r'&&!G.p[w].inB&&!G.p[w].zz);
+ if(w==null||B||!started){roofShown='';return}
+ const r=roofWhy(facing(G.p[w]));if(r.text!=roofShown||hintT<.4){roofShown=r.text;hint(r.text)}
+}
 // A door joins two sides. In a wall running left to right you walk through it up and down, and the other way round.
 // These are the two tiles a door opens onto, which must stay free.
 function doorWay(j){
@@ -674,10 +721,13 @@ function canPlace(p,it){
  if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1;
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
 }
-function place(p){
- const it=ITEMS[p.it],i=facing(p);if(!canPlace(p,it))return;
+function place(p,style){
+ const it=ITEMS[p.it],i=facing(p);
+ // The roof again, on a house that has one: a new style, for free.
+ if(it.id=='r'&&style!=null&&!roofSpot(i)){const t=roofTrouble(i);if(t?.roofed){for(const c of[...t.e.cells,...t.e.edge])if(G.rf[c])G.rs[c]=style&3;tune([523,659]);changed();return}}
+ if(!canPlace(p,it))return;
  for(const[k,v]of Object.entries(it.cost))G.inv[k]-=v;
- if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells)G.rf[c]=r.h;tune([392,523,659]);
+ if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells){G.rf[c]=r.h;G.rs[c]=style&3}tune([392,523,659]);
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p))}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
@@ -701,7 +751,10 @@ function useHit(p,w,k){
  if(planeHere()){const[px,py]=planeXY();if(Math.hypot(fx_-px,fy_-(py-6))<20){openPlane(k??0,w);return}}
  if(guest()){p.swing=.18;beep(240,.03);send('h',p)}else hit(p,w);
 }
-function usePlace(p){
+function usePlace(p,w,k){
+ // A roof: first choose its style. On a house that already has a roof, the same menu changes the style.
+ if(k!=null&&ITEMS[p.it]?.id=='r'&&!B&&!inBoat(w)){const i=facing(p),ready=canPlace(p,ITEMS[p.it]),t=!ready&&roofTrouble(i);
+  if(ready||t?.roofed){openRoof(k,w,!ready,t?.roofed?G.rs[t.e.cells.find(c=>G.rf[c])]|0:-1);return}}
  if(inBoat(G.p.indexOf(p))){beep(90,.1);hint('Get off the boat first: hit next to land.');return}
  const it=ITEMS[p.it];
  if(!canPlace(p,it)){beep(90,.1);p.no=.3;const poor=Object.entries(it.cost).find(([k,v])=>G.inv[k]<v);
@@ -711,11 +764,7 @@ function usePlace(p){
   else if(it.id=='e')hint('A bed goes inside a closed room: walls all the way round, and a door.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
-  else if(it.id=='r'){const r=roofTrouble(i);
-   hint(!r?'A roof goes on a closed room: walls all the way round, no gaps, and at most 40 tiles inside. Face the room, or stand inside it.'
-    :r.roofed?'This room already has a roof.'
-    :r.short.length?r.short.length+(r.short.length>1?' walls around this room are':' wall around this room is')+' lower than '+ROOF_AT+', marked in red. Place a wall on a wall to make it taller.'
-    :'This room cannot take a roof.')}
+  else if(it.id=='r'){roofShown=roofWhy(i).text;hint(roofShown)}
   else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');return}
  beep(520,.06);guest()?send('p',p,p.it):place(p);
@@ -749,6 +798,12 @@ function openPick(k,w,to){
  opts.push({act:-1,label:'Cancel'});
  pick={k,w,to,opts,sel:0};beep(560,.03);drawPick();
 }
+// Roof styles: shingles, flat, a cone (four sloping sides up to a point) and a dome on a flat base.
+const ROOF_STYLES=['Shingles','Flat','Cone','Dome'];
+function openRoof(k,w,restyle,now){
+ const opts=ROOF_STYLES.map((label,st)=>({st,label:label+(st==now?' (now)':'')}));opts.push({st:-1,label:'Cancel'});
+ pick={k,w,roof:1,restyle,opts,sel:now>=0?now:0,title:restyle?'Change the roof (free)':'Which roof? ('+costText(ITEMS.find(t=>t.id=='r'))+')'};beep(560,.03);drawPick();
+}
 // The plane: a list of the islands opened so far. Left and right choose, hit flies, the love key or walking away closes it.
 function openPlane(k,w){
  const opts=[];for(let lv=0;lv<=G.top;lv++)opts.push({lv,label:(lv+1)+'. '+LEVELS[lv].name+(lv==G.lvl?' (here)':'')});
@@ -767,7 +822,7 @@ let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
  const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
@@ -778,6 +833,7 @@ function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
+ if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
  closePick();if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
@@ -1153,8 +1209,8 @@ function press(code){
   // The love menu takes this player's keys while it is open: left and right choose, love key picks, hit cancels.
   // The plane menu is the other way round: hit flies, the love key closes it. Up and down choose too.
   if(pick&&pick.w==w){
-   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
-   else if(pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
+   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
+   else if(pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
    return}
   if(code==LOVE_KEY[k]){if(!B)useLove(p,w,k);return}
   if(code in MOVE[k]){const d=MOVE[k][code];if(!down[k].includes(d))down[k].unshift(d);
@@ -1257,7 +1313,7 @@ function update(dt){
   if((tick+=dt)>1){tick=0;crops()}
   if((grow+=dt)>5){grow=0;regrow()}
  }
- boatTick(dt);sleepTick(dt);hazards(dt);camera(dt);
+ boatTick(dt);sleepTick(dt);hazards(dt);camera(dt);roofLive();
  const ph=G.day+(isNight()?'n':G.t>=DUSK&&G.t<NIGHT?'d':'')+foes.length;if(ph!=phase){phase=ph;hud()}
  if(hintT>0&&(hintT-=dt)<=0)hud();
  if(B)battle(dt);
@@ -1400,12 +1456,53 @@ function lintel(i,x,y,X){
 }
 function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,1);cx.fillRect(x,y+1,7,2);cx.fillRect(x+1,y+3,5,1);cx.fillRect(x+2,y+4,3,1);cx.fillRect(x+3,y+5,1,1)}
 // A roof over every roofed tile, at the height of its walls, except over the house someone here is in.
+// Each roof that is not shingles is drawn as one shape over the whole house: the tiles roofed in the same style that
+// touch make one roof. Worked out again only when something changes.
+let roofVer=0,roofKey='',roofGroups=[];
+function groupsOfRoofs(){
+ const key=worldNo+':'+roofVer;if(key==roofKey)return roofGroups;roofKey=key;
+ const seen=new Uint8Array(N),out=[];
+ for(let s=0;s<N;s++){if(!G.rf[s]||!G.rs[s]||seen[s])continue;const st=G.rs[s],q=[s];seen[s]=1;let x0=W,x1=-1,y0=H,y1=-1,e=0;
+  for(let h=0;h<q.length;h++){const c=q[h],X=c%W,Y=c/W|0;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);e=Math.max(e,G.rf[c]);
+   for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y))continue;const j=at(x,y);if(!seen[j]&&G.rf[j]&&G.rs[j]==st){seen[j]=1;q.push(j)}}}
+  out.push({st,cells:q,set:new Set(q),x0,x1,y0,y1,e})}
+ return roofGroups=out;
+}
+// Colours for the styles, with their grey copies for a house the colour has not reached yet.
+const RC=Object.fromEntries(Object.entries({slab:'#b9b1a4',rim:'#ebe4d6',vent:'#6f6860',c1:'#e8735c',c2:'#c9553f',c3:'#a03f2f',c4:'#7c2f24',ridge:'#5a1f18',
+ dome:'#4f9bd6',domeHi:'#a6d8f5',domeLo:'#326fae',gold:'#f7c948',ink:'#1a1628'}).map(([k,v])=>[k,[v,greyOf(v,false)]]));
+function drawRoof(g){
+ const shown=g.cells.filter(c=>!revealed.has(c));if(!shown.length)return;
+ const lift=8*g.e-4,X0=g.x0*T,Y0=g.y0*T-lift,Wp=(g.x1-g.x0+1)*T,Hp=(g.y1-g.y0+1)*T,c=tint[g.cells[0]]>=.5?0:1,C=k=>RC[k][c];
+ cx.fillStyle='rgba(26,22,40,.4)';for(const i of shown)if(!g.set.has(i+W)||revealed.has(i+W))cx.fillRect(i%W*T,(i/W|0)*T-lift+16,16,2);
+ cx.save();cx.beginPath();for(const i of shown)cx.rect(i%W*T,(i/W|0)*T-lift,T,T);cx.clip();
+ const run=(y,a,b,col)=>{a=Math.max(0,Math.round(a));b=Math.min(Wp,Math.round(b));if(b>a){cx.fillStyle=col;cx.fillRect(X0+a,Y0+y,b-a,1)}};
+ if(g.st==1||g.st==3){ // a flat slab with a light rim
+  cx.fillStyle=C('ink');cx.fillRect(X0,Y0,Wp,Hp);cx.fillStyle=C('slab');cx.fillRect(X0+1,Y0+1,Wp-2,Hp-2);
+  cx.fillStyle=C('rim');cx.fillRect(X0+1,Y0+1,Wp-2,2);cx.fillRect(X0+1,Y0+1,2,Hp-2);
+  cx.fillStyle='rgba(26,22,40,.16)';cx.fillRect(X0+4,Y0+4,Wp-8,Hp-8);
+  if(g.st==1){cx.fillStyle=C('vent');for(let y=12;y<Hp-8;y+=28)for(let x=12;x<Wp-8;x+=32){cx.fillRect(X0+x,Y0+y,4,3)}}}
+ if(g.st==2){ // a cone: four sides sloping up to a point, lit from the top left
+  for(let y=0;y<Hp;y++){const dv=Math.min(y,Hp-1-y),L=Math.min(dv,Wp/2);
+   run(y,0,L,C('c2'));run(y,Wp-L,Wp,C('c3'));run(y,L,Wp-L,y<Hp/2?C('c1'):C('c4'));
+   if(L<Wp/2){run(y,L-1,L,C('ridge'));run(y,Wp-L,Wp-L+1,C('ridge'))}}
+  cx.fillStyle=C('ink');cx.fillRect(X0,Y0,Wp,1);cx.fillRect(X0,Y0,1,Hp);cx.fillRect(X0+Wp-1,Y0,1,Hp);cx.fillRect(X0,Y0+Hp-1,Wp,1);
+  const px=X0+Math.round(Wp/2),py=Y0+Math.round(Hp/2);cx.fillStyle=C('ink');cx.fillRect(px-2,py-6,4,7);cx.fillStyle=C('gold');cx.fillRect(px-1,py-5,2,2)}
+ if(g.st==3){ // a dome on the slab
+  const a=Math.max(4,Wp/2-4),b=Math.max(4,Hp/2-4),mx=Wp/2,my=Hp/2;
+  for(let y=0;y<Hp;y++){const dy=(y+.5-my)/b;if(Math.abs(dy)>=1)continue;const h=a*Math.sqrt(1-dy*dy);
+   run(y,mx-h-1,mx+h+1,C('ink'));run(y,mx-h,mx+h,dy>.35?C('domeLo'):C('dome'));
+   const ey=(y+.5-(my-b*.32))/(b*.45);if(Math.abs(ey)<1){const eh=a*.45*Math.sqrt(1-ey*ey),ex=mx-a*.28;run(y,ex-eh,ex+eh,C('domeHi'))}}
+  cx.fillStyle=C('ink');cx.fillRect(X0+Math.round(mx)-1,Y0+Math.round(my-b)-4,3,5);cx.fillStyle=C('gold');cx.fillRect(X0+Math.round(mx),Y0+Math.round(my-b)-3,1,2)}
+ cx.restore();
+}
 function roofs(){
- const no=j=>!G.rf[j]||revealed.has(j);
- for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y),e=G.rf[i];if(!e||revealed.has(i))continue;const X=x*T,Y=y*T-8*e+4;
+ const no=j=>!G.rf[j]||revealed.has(j)||G.rs[j];
+ for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y),e=G.rf[i];if(!e||revealed.has(i)||G.rs[i])continue;const X=x*T,Y=y*T-8*e+4;
   put(cx,S.r,X,Y,tint[i]);cx.fillStyle='#1a1628';
   if(!y||no(i-W))cx.fillRect(X,Y,16,1);if(!x||no(i-1))cx.fillRect(X,Y,1,16);if(x==W-1||no(i+1))cx.fillRect(X+15,Y,1,16);
   if(y==H-1||no(i+W)){cx.fillRect(X,Y+15,16,1);cx.fillStyle='rgba(26,22,40,.4)';cx.fillRect(X,Y+16,16,2)}}
+ for(const g of groupsOfRoofs())if(g.x1>=vis[0]&&g.x0<vis[1]&&g.y1>=vis[2]&&g.y0<vis[3])drawRoof(g);
  // Doors stay in sight on top of the roof, so the way in can always be found, whichever wall it is in.
  for(let y=vis[2];y<vis[3];y++)for(let x=vis[0];x<vis[1];x++){const i=at(x,y);if(G.rf[i]&&G.o[i]=='d'&&!revealed.has(i)){doorOf(i,i%W*T,(i/W|0)*T-8);
   for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&covers(p,i)&&at(Math.floor(p.x/T),Math.floor((p.y-3)/T))==i){const h=heroAt(w);blit(cx,h[0],h[1],h[2])}}}}
@@ -1493,7 +1590,9 @@ function draw(){
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
    else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
-  if(id=='r'){const r=roofSpot(i)?null:roofTrouble(i);if(r)for(const c of r.short){const x=c%W*T,y=(c/W|0)*T-8*ht(c)+4;
+  if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);
+    cx.fillStyle='#ef5d78';cx.fillRect(x,y,5,2);cx.fillRect(x,y,2,5);cx.fillRect(x+11,y,5,2);cx.fillRect(x+14,y,2,5);cx.fillRect(x,y+14,5,2);cx.fillRect(x,y+11,2,5);cx.fillRect(x+11,y+14,5,2);cx.fillRect(x+14,y+11,2,5)}
+   if(r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T-8*ht(c)+4;
    cx.fillStyle='#ef5d78';cx.fillRect(x,y,4,1);cx.fillRect(x,y,1,4);cx.fillRect(x+12,y,4,1);cx.fillRect(x+15,y,1,4);cx.fillRect(x,y+15,4,1);cx.fillRect(x,y+12,1,4);cx.fillRect(x+12,y+15,4,1);cx.fillRect(x+15,y+12,1,4)}}
   cx.fillStyle=p.no>0?'#1a1628':PC[w];
   cx.fillRect(X,Y,5,1);cx.fillRect(X,Y,1,5);cx.fillRect(X+11,Y,5,1);cx.fillRect(X+15,Y,1,5);cx.fillRect(X,Y+15,5,1);cx.fillRect(X,Y+11,1,5);cx.fillRect(X+11,Y+15,5,1);cx.fillRect(X+15,Y+11,1,5)}

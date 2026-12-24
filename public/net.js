@@ -101,8 +101,8 @@ const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null});
 // A wall's height and the roof over a tile, in one byte.
-const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3;
-function setHeight(i,v){if(!num(v,0,63)||!Number.isInteger(v))return;const h=v&7,r=v>>3;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r}}
+const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3|(G.rf[i]?G.rs[i]|0:0)<<6;
+function setHeight(i,v){if(!num(v,0,255)||!Number.isInteger(v))return;const h=v&7,r=v>>3&7;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r;G.rs[i]=v>>6;roofVer++}}
 // The whole map goes out as base64 text: a byte a tile, so a big island still fits in one message.
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=4096)s+=String.fromCharCode(...a.subarray(i,i+4096));return btoa(s)};
 const unb64=v=>{if(typeof v!='string')return null;try{const t=atob(v);return Uint8Array.from(t,c=>c.charCodeAt(0))}catch{return null}};
@@ -181,7 +181,7 @@ function fromGuest(v){
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
   p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);
-  if(kind=='p'&&ITEMS[a]){p.it=a;place(p)}
+  if(kind=='p'&&ITEMS[a]){p.it=a;place(p,ITEMS[a].id=='r'?b&3:undefined)}
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
