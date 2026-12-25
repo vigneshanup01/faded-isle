@@ -945,7 +945,7 @@ let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
  const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
@@ -954,6 +954,7 @@ function drawPick(){
 function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
+ if(pick.palI!=null){const j=pick.palI;closePick();if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
@@ -1092,9 +1093,12 @@ function useThing(p,w,k){
  if(o=='v'){hint('Sit on a couch or a chair close to the TV, and it comes on.');return true}
  if(o=='m'){hint('A warm fire. Two of you close to it grow fond of each other. It keeps off the cold and the night creatures.');return true}
  const tf=near(town,p,14);if(tf&&G.meal>0){doCozy(p,w,3,tf.id);return true}
- const pal=near(G.pals,p);if(pal){doCozy(p,w,5,G.pals.indexOf(pal));return true}
+ const pal=near(G.pals,p);if(pal){if(pal.own==w)openPal(k,w,pal);else doCozy(p,w,5,G.pals.indexOf(pal));return true}
  if(fishable(i)&&!tf){startFish(p,w);return true}
  return false}
+// Your own pet: pet it, or let it go back to wandering the island.
+function openPal(k,w,f){const n=FOES[f.kind].name;
+ pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
 function sitDown(p,w,i){
  if(sitterAt(i)){beep(90,.1);hint('Someone is sitting there.');return}
  p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=1;p.dir=0;p.walk=false;beep(392,.05);
@@ -1127,9 +1131,10 @@ function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;const i=facing(p);
  if(a==4){const with_=[];for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==2&&gap(w,o)<=24){with_.push(o);const key=pairKey(w,o);G.love[key]=loveOf(w,o)+3;showLove(w,o,10,3);tell('love',w,o,10,3)}
   moment(null,'Player '+(w+1)+(with_.length?' and player '+(with_[0]+1):'')+' made a wish on a shooting star.');hud();save();return}
  if(a==5){const f=G.pals[b];if(!f||Math.hypot(f.x-p.x,f.y-p.y)>44)return;const K=FOES[f.kind];
-  if(!(f.own>=0)){for(const q of G.pals)if(q.own==w)q.own=-1;f.own=w;talk(K.name,K.name+' wants to come with you, and follows you around now. Press '+loveKeyFor(w)+' next to it to pet it.',w);moment('pet'+w+f.kind,'Player '+(w+1)+' adopted '+K.name+'.');save()}
+  if(!(f.own>=0)){for(const q of G.pals)if(q.own==w)q.own=-1;f.own=w;talk(K.name,K.name+' wants to come with you, and follows you around now. Press '+loveKeyFor(w)+' next to it to pet it, or to let it go.',w);moment('pet'+w+f.kind,'Player '+(w+1)+' adopted '+K.name+'.');save()}
   else talk(K.name,PETTED[rnd(PETTED.length)].replace('#',K.name),w);
-  petHearts(f.x,f.y);tell('pet',Math.round(f.x),Math.round(f.y))}}
+  petHearts(f.x,f.y);tell('pet',Math.round(f.x),Math.round(f.y))}
+ if(a==6){const f=G.pals[b];if(!f||f.own!=w)return;f.own=-1;f.wait=1;talk(FOES[f.kind].name,FOES[f.kind].name+' gives you one last look, then wanders off to explore the island. It is still your friend.',w);save()}}
 function steam(i){beep(440,.05);if(!calm)for(let k=0;k<4;k++)bits.push({x:i%W*T+4+k*3,y:(i/W|0)*T-4,vy:-10-k*3,t:.9+k*.15,c:'w'})}
 function petHearts(x,y){tune([659,784]);for(let k=0;k<3;k++)bits.push({icon:'heart',x:x-4+(k-1)*6,y:y-24-(k%2)*3,vy:-14,t:1+k*.1})}
 // Love grows slowly while two of you sit side by side, or stay close together by a fire: a point every 10 or 12 seconds.
@@ -1464,8 +1469,15 @@ function drawBattle(){
 function spark(x,y,c){cx.fillStyle=c;cx.fillRect(x-1,y-4,2,8);cx.fillRect(x-4,y-1,8,2);cx.fillRect(x-2,y-2,4,4)}
 
 // ---------- sound ----------
-let ac,loud=true;
-function beep(f,d,when=0,vol=.04,type='square'){if(!loud||!ac||ac.state!='running')return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;
+let ac,loud=true,quiet=false;
+// Only one tab plays sound: a tab you are not looking at stays silent (a host tab keeps the game running in the
+// background), and when two windows of the game are open, the one you used last plays and the others go quiet.
+const soundBc=typeof BroadcastChannel=='function'?new BroadcastChannel('faded-isle-sound'):null;
+if(soundBc)soundBc.onmessage=()=>{quiet=true;hush()};
+function claimSound(){quiet=false;soundBc?.postMessage(1)}
+addEventListener('focus',claimSound);addEventListener('pointerdown',claimSound);
+const mute=()=>!loud||!ac||ac.state!='running'||document.hidden||quiet;
+function beep(f,d,when=0,vol=.04,type='square'){if(mute())return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;
  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 const tune=a=>a.forEach((f,k)=>beep(f,.12,k*.1));
 // Short loops: day, night, creature, and a soft lullaby for nights indoors. 0 is a rest.
@@ -1484,7 +1496,7 @@ function ambience(dt){
   const layer=(f,q)=>{const fl=ac.createBiquadFilter(),g=ac.createGain();fl.type='lowpass';fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;src.connect(fl).connect(g).connect(ac.destination);return{fl,g}};
   amb={n,rain:layer(1500,.5),sea:layer(420,.7)};src.start()}
  if((ambT-=dt)>0)return;ambT=.25;
- const on=loud&&started&&!B&&!document.hidden,inn=indoors(),t=ac.currentTime,p=G.p[mine[0]];
+ const on=!mute()&&started&&!B,inn=indoors(),t=ac.currentTime,p=G.p[mine[0]];
  amb.rain.fl.frequency.setTargetAtTime(inn?420:1500,t,.3);
  amb.rain.g.gain.setTargetAtTime(on&&wet()?(G.wx.k=='storm'?1.6:1)*(inn?.06:.035):0,t,.5);
  amb.sea.g.gain.setTargetAtTime(on?seaNear()*(inn?.25:1)*(.028+.022*Math.sin(now*.8)):0,t,.4);
@@ -1545,7 +1557,7 @@ function closeSay(){lastSay=null;$('say').hidden=true}
 // Shows a line here, and passes it on. With `to`, only that player sees it.
 function talk(who,text,to=-1){tell('say',who,text,to);if(to<0||mine.includes(to))showTalk(who,text)}
 function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',G.p[mine[0]].y-camY>130)}
-function start(){if(started)return;started=true;$('intro').hidden=true;$('quit').hidden=false;try{ac=new AudioContext();ac.resume()}catch{}hud()}
+function start(){if(started)return;started=true;$('intro').hidden=true;$('quit').hidden=false;try{ac??=new AudioContext();ac.resume()}catch{}claimSound();hud()}
 // Leave game: online, you leave the island you are on and go back to your own; either way the island is saved and
 // you are back at the start screen. "Play here" carries on where you left off.
 function quit(){
@@ -1705,7 +1717,7 @@ function update(dt){
  if(G.wx.k=='storm'&&!calm&&Math.random()<dt/9){flash=1;beep(48,.7,.25,.05)}
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
- if(pick&&(pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
+ if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
  music(dt);ambience(dt);starTick(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
@@ -2051,7 +2063,7 @@ function frame(t){requestAnimationFrame(frame);
 function boot(d){let s=d?.G;if(!valid(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch{}load(s);if(d?.started)start();if(typeof d?.typed=='string')$('code').value=d.typed;
  requestAnimationFrame(frame);if(d?.net?.role&&/^[A-Z]{4}$/.test(d.net.code))online(d.net.role,d.net.code);
  const m=/^#([a-z]{4})$/i.exec(location.hash);if(m&&!d?.net?.role){$('code').value=m[1].toUpperCase();$('online').click()}}
-addEventListener('visibilitychange',()=>{if(document.hidden&&G){save();hush()}});
+addEventListener('visibilitychange',()=>{if(document.hidden&&G){save();hush()}else if(!document.hidden&&document.hasFocus())claimSound()});
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({G:net.home?JSON.parse(net.home):G,started,typed:$('code').value,net:{role:net.role,code:net.code}}));
 // The network script loads after this one.
