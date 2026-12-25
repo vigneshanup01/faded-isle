@@ -20,7 +20,7 @@
   <span title="Meals, cooked at a kitchen counter"><canvas id="imeal" width="16" height="16"></canvas><b id="nmeal">0</b></span>
   <span id="lvl">1. Meadow</span><span id="clock">Spring, day 1</span><span id="wx" title="Weather">Clear</span><span id="pct" title="Homes with someone living in them, and how much of the building land has its colour back. The boss comes when both are reached.">0/4 homes · 0/25%</span>
  </div>
- <button id="online">Play online</button><button id="mic" aria-pressed="false" title="Voice: people close by hear you when their mic is on too" hidden>Mic off</button><button id="snd">Sound on</button><button id="peace" aria-pressed="false" title="No creatures come ashore at night">Peaceful off</button><button id="bookbtn">Memories</button><button id="reset">New island</button><button id="quit" hidden>Leave game</button>
+ <button id="online">Play online</button><button id="mic" aria-pressed="false" title="Voice: people close by hear you when their mic is on too" hidden>Mic off</button><button id="snd">Sound on</button><button id="peace" aria-pressed="false" title="No creatures come ashore at night">Peaceful off</button><button id="bookbtn">Memories</button><button id="photo" title="Save a picture of the island">Photo</button><button id="reset">New island</button><button id="quit" hidden>Leave game</button>
  <time id="now" aria-label="Time on this computer"></time>
 </header>
 <div id="stage"><div id="wrap">
@@ -37,7 +37,7 @@
 </section>
 <footer>
  <section class="p1"><h2 id="h1"><span id="l1">Player 1</span> <b class="lv" id="v1"></b> <i id="t1"></i></h2><div class="bar" id="b0"></div>
-  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face (sit, cook, fish, pet, notes), or love: hold hands, hug, kiss</span></p></section>
+  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face (sit, cook, fish, pet, notes, piano, bath, hammock, gifts and more), or love: hold hands, hug, kiss</span></p></section>
  <section class="p2" id="sec2"><h2 id="h2"><span id="l2">Player 2</span> <b class="lv" id="v2"></b> <i id="t2"></i></h2><div class="bar" id="b1"></div>
   <p class="keys"><span><kbd>Arrows</kbd> move</span> <span><kbd>,</kbd> hit, water, talk</span> <span><kbd>.</kbd> place</span> <span><kbd>/</kbd> next item</span> <span><kbd>L</kbd> use, or love</span></p></section>
 </footer>
@@ -61,6 +61,14 @@
  <p id="bookempty">Nothing yet. Firsts and special nights on the island are written down here.</p>
  <ol id="booklist"></ol>
  <div class="row"><button id="bookclose">Close</button></div>
+</dialog>
+<dialog id="name" aria-labelledby="namet"><h2 id="namet">Name this house</h2>
+ <p id="nameabout"></p>
+ <form id="nameform"><label for="namein">Name</label><input id="namein" maxlength="24" autocomplete="off"><div class="row"><button>Save</button><button type="button" id="nameclear">Remove the name</button><button type="button" id="nameclose">Close</button></div></form>
+</dialog>
+<dialog id="tune" aria-labelledby="tunet"><h2 id="tunet">The music box</h2>
+ <p>Write a tune of 16 notes. Click a step to change its note, or shift-click to go back one. A dash is a rest. Anyone close by hears it.</p>
+ <form id="tuneform"><div id="tunesteps"></div><div class="row"><button type="button" id="tuneplay">Play</button><button>Save</button><button type="button" id="tuneclear">Clear</button><button type="button" id="tuneclose">Close</button></div></form>
 </dialog>
 <script src="game.js" defer></script>
 <script src="net.js" defer></script>

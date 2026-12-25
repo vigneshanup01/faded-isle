@@ -184,12 +184,15 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
- {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe or fireplace. Place it to choose which'}];
+ {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign or gift box. Place it to choose which'}];
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
 const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
  {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}},
  {id:'p',name:'Plant',cost:{seed:1,stone:1}},{id:'g',name:'Rug',cost:{seed:2}},{id:'h',name:'Chair',cost:{wood:1}},{id:'o',name:'Wardrobe',cost:{wood:4}},
- {id:'m',name:'Fireplace',cost:{stone:4,wood:1}}];
+ {id:'m',name:'Fireplace',cost:{stone:4,wood:1}},
+ {id:'n',name:'Piano',cost:{wood:4,stone:1}},{id:'j',name:'Music box',cost:{wood:1,stone:1}},{id:'a',name:'Clock',cost:{wood:2,stone:1}},
+ {id:'q',name:'Mailbox',cost:{wood:2}},{id:'A',name:'Bathtub',cost:{stone:3}},{id:'H',name:'Hammock',cost:{wood:2,seed:1}},
+ {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}}];
 const piece=p=>FURN[p.fu]||FURN[0],itemOf=p=>ITEMS[p.it]?.id=='u'?piece(p):ITEMS[p.it];
 const COST=Object.fromEntries([...ITEMS,...FURN].map(i=>[i.id,i.cost]));
 // The furniture, drawn as a few rectangles in the island's colours (colour, or grey where the colour has not come back),
@@ -210,7 +213,25 @@ const FURN_ART={
  o:[['k',1,0,14,23],['n',2,1,12,21],['a',2,1,12,1],['N',7,2,1,18],['N',3,3,3,7],['N',9,3,3,7],['N',3,12,3,7],['N',9,12,3,7],['y',5,10,1,2],['y',9,10,1,2],['N',2,20,12,2]],
  // a stone fireplace with a wooden mantel; the fire in it is drawn live, by flames()
  m:[['k',0,1,16,22],['s',1,2,14,20],['w',1,2,14,1],['n',0,7,16,2],['N',0,9,16,1],['k',3,11,10,11],['w',2,14,1,1],['w',13,17,1,1],['w',4,4,2,1],['w',10,5,2,1],['a',3,22,10,1],['n',4,19,8,2],['N',5,20,6,1]],
- v:[['k',5,1,1,3],['k',10,1,1,3],['k',1,4,14,11],['o',2,5,12,9],['q',3,6,4,2],['q',3,8,1,1],['k',7,15,2,2],['k',1,17,14,6],['n',2,18,12,4],['N',7,18,1,4],['y',4,20,1,1],['y',11,20,1,1]]};
+ v:[['k',5,1,1,3],['k',10,1,1,3],['k',1,4,14,11],['o',2,5,12,9],['q',3,6,4,2],['q',3,8,1,1],['k',7,15,2,2],['k',1,17,14,6],['n',2,18,12,4],['N',7,18,1,4],['y',4,20,1,1],['y',11,20,1,1]],
+ // an upright piano: sheet music on the stand, black and white keys
+ n:[['k',1,4,14,17],['N',2,5,12,15],['n',2,5,12,2],['w',6,8,4,3],['a',7,9,2,1],['k',1,12,14,1],['w',2,13,12,3],['k',3,13,1,2],['k',5,13,1,2],['k',8,13,1,2],['k',10,13,1,2],['k',12,13,1,2],['k',1,16,14,1],['n',3,17,10,3],['k',2,20,2,3],['k',12,20,2,3]],
+ // a music box on a little stand, its lid open
+ j:[['k',3,3,10,6],['N',4,4,8,4],['p',5,5,6,2],['k',2,8,12,7],['n',3,9,10,5],['a',3,9,10,1],['y',7,11,2,2],['N',3,13,10,1],['k',4,15,8,2],['n',5,15,6,1],['k',5,17,2,6],['k',9,17,2,6],['N',5,17,1,5],['N',9,17,1,5]],
+ // a tall clock; its hands and pendulum move, drawn by clockFace()
+ a:[['k',3,0,10,23],['n',4,1,8,21],['N',4,1,8,1],['k',4,2,8,8],['w',5,3,6,6],['k',4,11,8,1],['N',5,12,6,8],['N',4,21,8,1]],
+ // a mailbox on a post; its flag is up while a letter waits, drawn by mailFlag()
+ q:[['k',2,4,12,9],['b',3,5,10,7],['B',3,10,10,2],['a',3,5,10,1],['k',5,8,6,1],['k',6,13,4,10],['n',7,13,2,9],['N',7,13,2,1],['k',4,22,8,1]],
+ // a bathtub on little gold feet
+ A:[['s',12,7,2,5],['k',11,7,4,1],['k',0,11,16,10],['w',1,12,14,7],['a',1,17,14,2],['s',1,12,14,1],['b',2,13,12,2],['k',1,21,2,2],['k',13,21,2,2],['y',1,21,1,1],['y',14,21,1,1]],
+ // a striped hammock between two posts
+ H:[['k',0,6,2,17],['k',14,6,2,17],['N',0,6,1,16],['N',14,6,1,16],['a',2,9,1,4],['a',13,9,1,4],['k',2,12,12,5],['p',2,13,12,2],['p',3,15,10,1],['w',2,13,12,1],['y',4,14,1,2],['y',8,14,1,2],['y',11,14,1,2]],
+ // wind chimes hanging from a post; the tubes swing, drawn by chimeTubes()
+ C:[['k',1,2,3,21],['n',2,3,1,19],['k',1,2,15,3],['n',2,3,13,1],['k',0,21,5,2]],
+ // a wooden sign on a post
+ N:[['k',7,12,2,11],['n',7,12,1,10],['k',1,4,14,9],['n',2,5,12,7],['a',2,5,12,1],['N',3,7,10,1],['N',3,9,8,1]],
+ // a gift box with a ribbon and a bow
+ G:[['k',2,11,12,12],['p',3,12,10,10],['k',1,8,14,4],['p',2,9,12,2],['a',2,9,12,1],['y',7,9,2,13],['y',3,15,10,2],['k',4,4,8,5],['y',5,5,2,3],['y',9,5,2,3],['N',7,6,2,2]]};
 // An inner wall: the same shape as the other walls (bits: 1 left, 2 right, 4 above, 8 below joined), a plaster top and face.
 function drawInner(c,X,Y,b,m){const L=b&1?0:1,R=b&2?16:15,D=b&8,U=b&4,r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)};
  r('k',0,U?5:4,16,20);r('a',L,5,R-L,D?19:6);if(!U)r('w',L,5,R-L,1);if(L)r('w',L,5,1,D?19:6);
@@ -227,7 +248,7 @@ function drawRug(c,X,Y,b,m){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect
  if(!(b&1))for(let y=U+1;y<D-1;y+=2)r('w',0,y,1,1);if(!(b&2))for(let y=U+1;y<D-1;y+=2)r('w',15,y,1,1)}
 const rugBits=i=>{const x=i%W,y=i/W|0,g=j=>G.o[j]=='g';return(x&&g(i-1)?1:0)|(x<W-1&&g(i+1)?2:0)|(y&&g(i-W)?4:0)|(y<H-1&&g(i+W)?8:0)};
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food'];
 const costText=i=>Object.entries(i.cost).map(([k,v])=>v+' '+k).join(', ');
@@ -288,7 +309,7 @@ function fresh(lv=0){
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
-  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{}};
+  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
 const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
@@ -318,9 +339,9 @@ function upgrade(s){
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  // The cosy things: meals cooked, peaceful nights, notes on tables, the memory book, and who owns which pet.
- s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);
+ s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);
  if(!s.seen||typeof s.seen!='object'||Array.isArray(s.seen))s.seen={};
- if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals)q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;
+ if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals){q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;q.nm=typeof q.nm=='string'?clean(q.nm,PET_NAME):''}
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
  // An island won before there were levels counts as the first level done.
  s.top=Number.isInteger(s.top)&&s.top>=0&&s.top<=LAST?s.top:s.won?1:0;
@@ -333,18 +354,18 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{}});
+const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{}});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
  if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
 function load(s){
  s=grids(s);G=upgrade(valid(s)?s:fresh());town=[];setLevel(G.lvl);hp={};bits=[];folk=[];foes=[];B=null;closeSay();
- hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;fishing={};star=null;peaceUI();
+ hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;fishing={};star=null;steps=[];rainbowAt=-99;signShown=-1;peaceUI();
  rooms(true);recolour();if(boatStuck())resetBoat();for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();camSnap=true;hud();
 }
 const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,rs:m.rs,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
@@ -440,8 +461,8 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes'])G[k]=m[k]||(k=='notes'?{}:m[k]);
- G.lvl=lv;G.tired=[];G.sleep=[];setLevel(lv);
+ for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things'])G[k]=m[k]||(k=='notes'||k=='things'?{}:m[k]);
+ G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
  // Everyone steps out next to the plane.
@@ -535,7 +556,7 @@ function townLine(f){
 }
 function townTalk(f,who){
  const p=G.p[who],dx=p.x-f.x,dy=p.y-f.y;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
- f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=Math.max(f.wait,4);talk(TOWNSFOLK[f.k].name,townLine(f),who);
+ f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=Math.max(f.wait,4);const r=reqOpen(),ask=r&&r.k==f.k&&(f.asked=!f.asked);talk(TOWNSFOLK[f.k].name,ask?askLine(r,who):townLine(f),who);
 }
 const townWant=()=>(G.t>=DUSK||isNight())&&!(festDay()&&G.t<NIGHT+40)?0:Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5));
 // A free spot just outside a door, not inside the room.
@@ -806,7 +827,7 @@ function hit(p,who){
  if(o=='T'){G.o[i]=i%W>=MZ?'S':'';pop(i,'wood',3);pop(i,'seed',1);G.step=Math.max(G.step,1);beep(130,.15)}
  else if(o=='R'){G.o[i]='';pop(i,'stone',3)}
  else if(o=='B'){G.o[i]='';pop(i,'stone',8)}
- else{G.o[i]='';G.h[i]=0;for(const[k,v]of Object.entries(COST[o]))pop(i,k,v)}
+ else{G.o[i]='';G.h[i]=0;delete G.things[i];delete G.notes[i];for(const[k,v]of Object.entries(COST[o]))pop(i,k,v)}
  changed();
 }
 function canPlace(p,it){
@@ -843,7 +864,9 @@ function place(p,style){
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
  else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
- delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');changed();
+ delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');
+ if(it.id=='G'){const w=G.p.indexOf(p);if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w];talk('Gift','Wrapped and ready. Someone else can open it: they face it and press the love key.',w)}
+ changed();
 }
 // What a key press does: act here, or ask the host to.
 function useHit(p,w,k){
@@ -912,8 +935,9 @@ function openPick(k,w,to){
   {act:2,label:love>=KISS_AT?'Kiss':'Kiss ('+KISS_AT+' love)',locked:love<KISS_AT}];
  // Next to a free bed, the two of you can sleep, once you have more than SLEEP_AT love.
  if(bedNear(w)>=0||bedNear(to)>=0)opts.push({act:5,label:love>SLEEP_AT?'Sleep':'Sleep (over '+SLEEP_AT+' love)',locked:love<=SLEEP_AT,sleep:1});
- if(G.meal>0)opts.push({act:8,label:'Share a meal'});
- if(G.p[w].pose)opts.push({act:-3,label:'Get up'});else if(onRug(G.p[w]))opts.push({act:-2,label:'Lie down'});
+ if(G.meal>0)opts.push({act:8,label:picnic(w,to)?'Have a picnic':'Share a meal'});
+ if(G.p[w].pose!=4)opts.push({act:-4,label:'Dance'});
+ if(G.p[w].pose)opts.push({act:-3,label:G.p[w].pose==4?'Stop dancing':'Get up'});else if(onRug(G.p[w]))opts.push({act:-2,label:'Lie down'});
  opts.push({act:-1,label:'Cancel'});
  pick={k,w,to,opts,sel:0};beep(560,.03);drawPick();
 }
@@ -954,13 +978,13 @@ function drawPick(){
 function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
- if(pick.palI!=null){const j=pick.palI;closePick();if(o.act>=0)doCozy(p,w,o.act,j);return}
+ if(pick.palI!=null){const j=pick.palI;closePick();if(o.act==-5)openName(w,2,j);else if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
- closePick();if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
+ closePick();if(o.act==-4){startDance(p,w);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
  if(o.act<3||o.act==5||o.act==8)hint('You asked player '+(to+1)+'. Waiting for a yes...');
 }
@@ -992,8 +1016,8 @@ function loveAct(from,act,to){
 function doLove(a,b,kind){
  const key=pairKey(a,b);
  // A meal shared: it is eaten, and you both feel it.
- if(kind==8){if(!(G.meal>0))return;G.meal--;G.love[key]=loveOf(a,b)+4;showLove(a,b,9,4);tell('love',a,b,9,4);
-  moment('m'+key,'Player '+(a+1)+' and player '+(b+1)+' shared a meal.');hud();save();return}
+ if(kind==8){if(!(G.meal>0))return;G.meal--;const pic=picnic(a,b),n=pic?6:4,k=pic?13:9;G.love[key]=loveOf(a,b)+n;showLove(a,b,k,n);tell('love',a,b,k,n);
+  moment((pic?'pic':'m')+key,'Player '+(a+1)+' and player '+(b+1)+(pic?' had a picnic on a rug.':' shared a meal.'));hud();save();return}
  if(kind==5){if(!canSleep(a,b))return;const bed=bedNear(a)>=0?bedNear(a):bedNear(b);hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));
   G.sleep.push([a,b,bed,0,-1]);sleepT=0;moment('s'+key,'Player '+(a+1)+' and player '+(b+1)+' fell asleep side by side for the first time.');showLove(a,b,5,0);tell('love',a,b,5,0);hud();return}
  if(kind==0&&!holding(a,b)){hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));hands.push([a,b]);cool['h'+key]=now}
@@ -1009,10 +1033,10 @@ function showLove(a,b,kind,n){
  if(kind==5){tune([392,330,262]);if(mine.includes(a)||mine.includes(b))hint('You both lie down. Talk a while: each of you asks three questions and answers three. When everyone has, the night goes by.');return}
  if(kind==6){if(mine.includes(a)||mine.includes(b))hint('You got up.');return}
  if(kind==1||kind==2)fx.push({a,b,kind,t:kind==1?1.4:1.6});
- const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,tick=kind==3||kind==7||kind==8,many=kind==2?6:kind==1?4:tick?1:kind>=9?4:2;
+ const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,tick=kind==3||kind==7||kind==8||kind==12,many=kind==2?6:kind==1?4:tick?1:kind>=9?4:2;
  if(!calm||tick)for(let k=0;k<many;k++)bits.push({icon:'heart',x:x-4+(k-(many-1)/2)*7,y:y+(k%2)*3,vy:-14-(k%3)*3,t:1+k*.12});
- if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);else if(kind>=9)tune([523,659,784]);
- if(n&&(kind<3||kind>=7)&&(mine.includes(a)||mine.includes(b))){const o=mine.includes(a)?b:a;hint(['Holding hands','A hug','A kiss',,,,,'By the fire','Sitting together','A shared meal','A wish together','Under the lanterns'][kind]+' with player '+(o+1)+'. +'+n+' love.')}
+ if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);else if(kind>=9&&kind!=12)tune([523,659,784]);
+ if(n&&(kind<3||kind>=7)&&(mine.includes(a)||mine.includes(b))){const o=mine.includes(a)?b:a;hint(['Holding hands','A hug','A kiss',,,,,'By the fire','Sitting together','A shared meal','A wish together','Under the lanterns','Dancing together','A picnic','A gift'][kind]+' with player '+(o+1)+'. +'+n+' love.')}
 }
 // ---------- sleeping ----------
 // Two players share a bed. Once everybody on the island is asleep, the rest of the day and the night go by,
@@ -1063,7 +1087,7 @@ function handsTick(){
 // The love key (E or L) uses whatever you face first: sit on a couch or chair, cook at the kitchen counter, read or leave
 // a note on a table, fish in the water, adopt or pet a calmed creature, give a meal to a townsperson. Standing on a rug,
 // with nobody close by, you lie down. With nothing to use and someone next to you, it opens the love menu.
-const SEAT={c:1,h:1},MEAL_MAX=9,NOTE_MAX=80,NOTES_MAX=24,BOOK_MAX=60;
+const SEAT={c:1,h:1,A:1},MEAL_MAX=9,NOTE_MAX=80,NOTES_MAX=24,BOOK_MAX=60;
 const FESTS=['Blossom Fair','Lantern Night','Harvest Supper','Winter Lights'];
 const WISHES=['another night just like this one','a little house by the sea','the whole island in colour','that this never ends','warm socks, all winter','more shooting stars, just like that one','that everyone you love is happy'];
 const THANKS=['Still warm! You are too kind.','Oh, I have not had a proper meal in ages.','You cooked this? It smells like home.','For me? I will eat it on the pier.','Mm. Do not tell anyone, but this beats my cooking.'];
@@ -1092,19 +1116,28 @@ function useThing(p,w,k){
  if(o=='t'){openNote(w,i);return true}
  if(o=='v'){hint('Sit on a couch or a chair close to the TV, and it comes on.');return true}
  if(o=='m'){hint('A warm fire. Two of you close to it grow fond of each other. It keeps off the cold and the night creatures.');return true}
- const tf=near(town,p,14);if(tf&&G.meal>0){doCozy(p,w,3,tf.id);return true}
+ if(o=='n'){sitPiano(p,w,i);return true}
+ if(o=='j'){openTune(w,i);return true}
+ if(o=='a'){clockSay();return true}
+ if(o=='q'){doCozy(p,w,9);return true}
+ if(o=='H'){hammock(p,w,i);return true}
+ if(o=='C'){chime(1);hint('The chimes ring softly.');return true}
+ if(o=='N'){openName(w,1,i);return true}
+ if(o=='G'){doCozy(p,w,7);return true}
+ const tf=near(town,p,14),rq=reqOpen();if(tf&&rq&&rq.k==tf.k){doCozy(p,w,11,tf.id);return true}
+ if(tf&&G.meal>0){doCozy(p,w,3,tf.id);return true}
  const pal=near(G.pals,p);if(pal){if(pal.own==w)openPal(k,w,pal);else doCozy(p,w,5,G.pals.indexOf(pal));return true}
  if(fishable(i)&&!tf){startFish(p,w);return true}
  return false}
 // Your own pet: pet it, or let it go back to wandering the island.
-function openPal(k,w,f){const n=FOES[f.kind].name;
- pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
+function openPal(k,w,f){const n=petName(f);
+ pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:-5,label:'Name'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
 function sitDown(p,w,i){
  if(sitterAt(i)){beep(90,.1);hint('Someone is sitting there.');return}
  p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=1;p.dir=0;p.walk=false;beep(392,.05);
- hint('You sit down'+(tvNear(i)?', and the TV comes on':'')+'. Sit next to someone a while and love grows. Move to get up.')}
+ hint(G.o[i]=='A'?'A warm bath, with bubbles.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'. Sit next to someone a while and love grows. Move to get up.')}
 function standUp(p){
- if(p.pose==1){const s=p.sx!=null&&free(p.sx,p.sy)?[p.sx,p.sy]:freeNear(p.x,p.y+16);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}else home(p)}
+ if(p.pose==1||p.pose==2&&G.o[tileOf(p)]=='H'){const s=p.sx!=null&&free(p.sx,p.sy)?[p.sx,p.sy]:freeNear(p.x,p.y+16);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}else home(p)}
  if(p.pose==3)delete fishing[G.p.indexOf(p)];
  p.pose=0}
 function lieDown(p,w){const i=tileOf(p);if(G.o[i]!='g')return;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=2;p.walk=false;beep(330,.05);
@@ -1132,19 +1165,21 @@ function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;const i=facing(p);
   moment(null,'Player '+(w+1)+(with_.length?' and player '+(with_[0]+1):'')+' made a wish on a shooting star.');hud();save();return}
  if(a==5){const f=G.pals[b];if(!f||Math.hypot(f.x-p.x,f.y-p.y)>44)return;const K=FOES[f.kind];
   if(!(f.own>=0)){for(const q of G.pals)if(q.own==w)q.own=-1;f.own=w;talk(K.name,K.name+' wants to come with you, and follows you around now. Press '+loveKeyFor(w)+' next to it to pet it, or to let it go.',w);moment('pet'+w+f.kind,'Player '+(w+1)+' adopted '+K.name+'.');save()}
-  else talk(K.name,PETTED[rnd(PETTED.length)].replace('#',K.name),w);
+  else talk(petName(f),PETTED[rnd(PETTED.length)].replace('#',petName(f)),w);
   petHearts(f.x,f.y);tell('pet',Math.round(f.x),Math.round(f.y))}
- if(a==6){const f=G.pals[b];if(!f||f.own!=w)return;f.own=-1;f.wait=1;talk(FOES[f.kind].name,FOES[f.kind].name+' gives you one last look, then wanders off to explore the island. It is still your friend.',w);save()}}
+ if(a==6){const f=G.pals[b];if(!f||f.own!=w)return;f.own=-1;f.wait=1;talk(petName(f),petName(f)+' gives you one last look, then wanders off to explore the island. It is still your friend.',w);save()}
+ cozy2(w,a,b,p,i)}
 function steam(i){beep(440,.05);if(!calm)for(let k=0;k<4;k++)bits.push({x:i%W*T+4+k*3,y:(i/W|0)*T-4,vy:-10-k*3,t:.9+k*.15,c:'w'})}
 function petHearts(x,y){tune([659,784]);for(let k=0;k<3;k++)bits.push({icon:'heart',x:x-4+(k-1)*6,y:y-24-(k%2)*3,vy:-14,t:1+k*.1})}
 // Love grows slowly while two of you sit side by side, or stay close together by a fire: a point every 10 or 12 seconds.
 function cozyTick(dt){if((cozyT+=dt)<1)return;cozyT=0;
  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b],key='z'+pairKey(a,b);
-  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,fire=!sit&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
-  if(!sit&&!fire){cool[key]=0;continue}
-  if((cool[key]=(cool[key]||0)+1)<(sit?10:12))continue;cool[key]=0;
-  G.love[pairKey(a,b)]=loveOf(a,b)+1;showLove(a,b,sit?8:7,1);tell('love',a,b,sit?8:7,1);
-  moment((sit?'c':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(sit?' sat together a while.':' kept warm by the fire together.'));hud()}}
+  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,fire=!sit&&!dance&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
+  if(!sit&&!fire&&!dance){cool[key]=0;continue}
+  if((cool[key]=(cool[key]||0)+1)<(sit?10:dance?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:7;
+  G.love[pairKey(a,b)]=loveOf(a,b)+1;showLove(a,b,kind,1);tell('love',a,b,kind,1);
+  moment((sit?'c':dance?'d':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(sit?' sat together a while.':dance?' danced together.':' kept warm by the fire together.'));hud()}
+ reqTick()}
 // Lying on a rug under a clear night sky, now and then a star shoots across. Each player can wish on it once.
 const gazing=()=>mine.some(w=>{const p=G.p[w];return p?.on&&p.pose==2&&clearSky(p)});
 function starTick(dt){if(star&&(star.t-=dt)<=0)star=null;
@@ -1186,7 +1221,7 @@ function pathFind(s,goal){if(s<0)return null;const prev=new Int16Array(N).fill(-
  return null}
 const follow=(f,path)=>{f.path=path;const j=path.shift();if(j!=null){f.tx=cx8(j);f.ty=cy8(j)}};
 function visit(f){if(town.filter(q=>q.sit>=0||q.goSit>=0).length>=2)return false;
- const seats=[];for(let i=0;i<N;i++)if(SEAT[G.o[i]]&&i%W<ZONE&&!sitterAt(i)&&!town.some(q=>q.goSit==i)&&enclosure(i))seats.push(i);if(!seats.length)return false;
+ const seats=[];for(let i=0;i<N;i++)if(SEAT[G.o[i]]&&G.o[i]!='A'&&i%W<ZONE&&!sitterAt(i)&&!town.some(q=>q.goSit==i)&&enclosure(i))seats.push(i);if(!seats.length)return false;
  const seat=seats[rnd(seats.length)],X=seat%W,Y=seat/W|0,p=pathFind(tileOf(f),j=>Math.abs(j%W-X)+Math.abs((j/W|0)-Y)==1);
  if(!p)return false;f.goSit=seat;follow(f,p);return true}
 function npcSit(f){const i=f.goSit;f.goSit=-1;if(!SEAT[G.o[i]]||sitterAt(i))return;
@@ -1196,11 +1231,165 @@ function npcSit(f){const i=f.goSit;f.goSit=-1;if(!SEAT[G.o[i]]||sitterAt(i))retu
 function npcUp(f){const s=f.from&&free(f.from[0],f.from[1])?f.from:freeNear(f.x,f.y+16);f.sit=-1;f.from=null;if(s){f.x=f.tx=s[0];f.y=f.ty=s[1]}
  f.path=null;const p=pathFind(tileOf(f),j=>!edgeOf(G.o[j])&&!enclosure(j));if(p)follow(f,p)}
 
+// ---------- more cosy things ----------
+// Dancing, gifts, a piano, a music box, a clock, a mailbox, a bath, a hammock, wind chimes, house signs, pet names,
+// a rainbow after rain, footprints, constellations, townsfolk asking for things, and photos.
+// None of it needs a picture or a sound file: everything is drawn from rectangles and played on the beeper.
+const LIE={g:1,H:1},NAME_MAX=24,PET_NAME=16,THINGS_MAX=64;
+// The music box's notes: 0 is a rest. Written as one digit a step, 16 steps.
+const TUNE=[0,262,294,330,392,440,523,587],TUNE_ABC='-CDEGAcd';
+// Four chords in turn, two seconds each. The piano's four keys always play a note of the chord of the moment.
+const CHORDS=[[262,330,392,523],[220,262,330,440],[175,220,262,349],[196,247,294,392]];
+const GIFTS=['a pressed flower','a smooth piece of sea glass','a drawing of the two of you','a tiny carved boat','a jar of honey','a seashell that hums','a knitted scarf','a lucky acorn'];
+const LETTERS=['Thank you for the lamps. I walk home slower now, just to look at them.','I saw you two on the pier at sunset. Do not stop doing that.',
+ 'My tomatoes are finally red! Well, pink. Getting there.','The town feels like a town now. That is your doing.','If you ever need a cup of sugar, I have two.',
+ 'Last night I heard someone playing the piano. Was that you?','Pip says hello. Pip says it again. Pip will not stop.','Keep the kettle on. I might drop by.'];
+// What townsfolk ask for: [what, how many, what for].
+const WANTS=[['wood',4,'for my fence'],['stone',3,'for my garden path'],['seed',2,'for my window box'],['food',2,'my pantry is empty'],['meal',1,'I have not cooked all week']];
+const REQ_THANKS=['You remembered! Thank you.','Oh, wonderful. You are a star.','Just what I needed. Here, take this.','I owe you one. Two, even.'];
+// Shapes in the night sky, seen while stargazing: two a night. Points, then the lines between them.
+const CONSTS=[
+ {n:'Kite',p:[[0,12],[12,0],[24,12],[12,26],[15,38],[11,48]],l:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5]]},
+ {n:'Teapot',p:[[0,10],[22,10],[22,26],[0,26],[-8,4],[30,14],[30,22],[11,3]],l:[[0,1],[1,2],[2,3],[3,0],[0,4],[1,5],[5,6],[6,2],[7,0],[7,1]]},
+ {n:'Little Boat',p:[[0,20],[30,20],[24,28],[6,28],[15,20],[15,0],[26,16]],l:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,4]]},
+ {n:'Heron',p:[[0,0],[6,4],[8,14],[20,20],[32,16],[22,26],[22,40],[18,40]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[3,5],[5,6],[6,7]]},
+ {n:'Lantern',p:[[10,0],[10,6],[2,10],[18,10],[20,24],[0,24],[10,30]],l:[[0,1],[1,2],[1,3],[2,3],[2,5],[3,4],[5,6],[6,4]]},
+ {n:'Sleeping Cat',p:[[0,20],[6,8],[10,14],[14,8],[18,20],[40,24],[44,14],[36,30],[2,30]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[5,7],[7,8],[8,0]]}];
+const skyShapes=()=>[[CONSTS[G.day%6],40,34],[CONSTS[(G.day+3)%6],214,16]];
+let steps=[],rainbowAt=-99,signShown=-1,skyT=0,skySeen=new Set(),localT=0,tuneAt=-1,tuneBy=0,tuneDraft='',nameFor=null;
+const clean=(t,n)=>String(t).replace(/\s+/g,' ').trim().slice(0,n);
+// Text kept on a placed thing, by tile: a sign's house name [who, name], a music box's tune [who, digits], a gift [who].
+const okThings=v=>{const o={};if(v&&typeof v=='object'&&!Array.isArray(v))for(const k in v){const e=v[k];if(Object.keys(o).length>=THINGS_MAX)break;
+ if(/^\d+$/.test(k)&&+k<N&&Array.isArray(e)&&num_(e[0],0,3)&&(e[1]==null||typeof e[1]=='string'))o[k]=e[1]==null?[e[0]|0]:[e[0]|0,e[1].slice(0,NOTE_MAX)]}return o};
+const okReq=v=>v&&typeof v=='object'&&num_(v.day,1,1e7)&&num_(v.k,0,TOWNSFOLK.length-1)&&num_(v.w,0,WANTS.length-1)?{day:v.day|0,k:v.k|0,w:v.w|0,done:!!v.done}:null;
+const petName=f=>f.nm||FOES[f.kind].name;
+const reqOpen=()=>{const r=G.req;return r&&!r.done&&r.day==G.day?r:null};
+
+// Dancing: from the love menu. Two of you dancing close together grow fond of each other.
+function startDance(p,w){if(p.pose)standUp(p);p.pose=4;p.walk=false;beep(523,.05);beep(659,.05,.08);
+ hint('You dance! Dance next to someone who is dancing too, and love grows. Move to stop.')}
+// A picnic: a meal shared on a rug, out of doors, by day.
+const picnic=(a,b)=>[a,b].every(w=>{const p=G.p[w],i=tileOf(p);return G.o[i]=='g'&&!G.rf[i]})&&G.t<DUSK;
+
+// The piano: sit at it, and the four direction keys play.
+function sitPiano(p,w,i){for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==5&&facing(G.p[o])==i){beep(90,.1);hint('Someone is playing it.');return}
+ p.pose=5;p.walk=false;beep(392,.05);hint('Play with the direction keys: every key is a note that fits. Press '+loveKeyFor(w)+' to stop.')}
+function pianoKey(p,w,d){const n=((now/2|0)%4)*4+[0,2,1,3][d];pianoNote(w,n);doCozy(p,w,8,n)}
+function pianoNote(w,n){const p=G.p[w],me=G.p[mine[0]],f=CHORDS[n>>2]?.[n&3];if(!f||!p?.on||!me?.on||Math.hypot(p.x-me.x,p.y-me.y)>220)return;
+ beep(f,.5,0,.035,'triangle');beep(f*2,.2,0,.008,'sine');if(!calm&&!underRoof(p))bits.push({icon:'note',x:p.x-6+(n&3)*3,y:p.y-30,vy:-18,t:.8})}
+
+// The music box: write a tune of 16 notes. It plays, softly, to anyone close by.
+function openTune(w,i){tuneAt=i;tuneBy=w;const t=G.things[i]?.[1];tuneDraft=/^[0-7]{16}$/.test(t||'')?t:'0'.repeat(16);
+ $('tunesteps').replaceChildren(...[...tuneDraft].map((c,k)=>{const b=document.createElement('button');b.type='button';
+  b.onclick=e=>{const v=(+tuneDraft[k]+(e.shiftKey?7:1))%8;tuneDraft=tuneDraft.slice(0,k)+v+tuneDraft.slice(k+1);if(v)beep(TUNE[v],.3,0,.03,'triangle');stepUI(k)};return b}));
+ for(let k=0;k<16;k++)stepUI(k);down[0]=[];down[1]=[];beep(560,.03);$('tune').showModal();$('tunesteps').firstChild.focus()}
+function stepUI(k){const b=$('tunesteps').children[k],v=+tuneDraft[k];b.textContent=TUNE_ABC[v];b.style.setProperty('--h',v);b.ariaLabel='Step '+(k+1)+': '+(v?TUNE_ABC[v]:'rest')}
+$('tuneplay').onclick=()=>{[...tuneDraft].forEach((c,k)=>{if(+c)beep(TUNE[c],.28,k*.25,.03,'triangle')})};
+$('tuneclear').onclick=()=>{tuneDraft='0'.repeat(16);for(let k=0;k<16;k++)stepUI(k)};
+$('tuneform').onsubmit=e=>{e.preventDefault();sendText(3,tuneBy,tuneAt,tuneDraft);hint(/^0+$/.test(tuneDraft)?'The music box is quiet now.':'The music box plays your tune to anyone close by.');$('tune').close()};
+$('tuneclose').onclick=()=>$('tune').close();
+function boxNear(){const me=G.p[mine[0]];if(!me?.on)return -1;for(const k in G.things){const i=+k;if(G.o[i]=='j'&&G.things[k][1]&&Math.hypot(cx8(i)-me.x,cy8(i)-me.y)<72)return i}return -1}
+
+// A name for a house (on a sign) or for your pet. Anyone walking past a sign sees the name.
+function openName(w,kind,i){const sign=kind==1,cur=(sign?G.things[i]?.[1]:G.pals[i]?.nm)||'';if(!sign&&!G.pals[i])return;nameFor={w,kind,i};
+ $('namet').textContent=sign?'Name this house':'Name your pet';
+ $('nameabout').textContent=sign?(cur?'This house is called "'+cur+'". Anyone walking past sees its name.':'Give this house a name. Anyone walking past sees it.'):'What is your '+FOES[G.pals[i].kind].name.toLowerCase()+' called?';
+ const box=$('namein');box.maxLength=sign?NAME_MAX:PET_NAME;box.value=cur;$('nameclear').hidden=!cur;down[0]=[];down[1]=[];beep(560,.03);$('name').showModal();box.focus()}
+$('nameform').onsubmit=e=>{e.preventDefault();const f=nameFor,t=clean($('namein').value,f?.kind==1?NAME_MAX:PET_NAME);
+ if(t&&f){sendText(f.kind,f.w,f.i,t);hint(f.kind==1?'The sign says "'+t+'" now.':'Your pet is called '+t+' now.')}$('name').close()};
+$('nameclear').onclick=()=>{const f=nameFor;if(f)sendText(f.kind,f.w,f.i,'');$('name').close()};
+$('nameclose').onclick=()=>$('name').close();
+// Text from a player: 0 a note, 1 a sign's name, 2 a pet's name, 3 a tune. Guests send it through the Room, which
+// stamps who wrote it; the device that owns the island keeps it.
+function sendText(f,w,i,t){if(guest()){if(net.ws?.readyState==1)say({k:'note',i,t,f})}else gotText(f,w,i,t)}
+function gotText(f,w,i,t){
+ if(f==0){writeNote(w,i,t);return}
+ if(f==2){const q=G.pals[i];if(!q||q.own!=w)return;q.nm=clean(t,PET_NAME);save();return}
+ if(G.o[i]!=(f==1?'N':'j'))return;
+ t=f==1?clean(t,NAME_MAX):String(t);if(f==3&&!/^[0-7]{16}$/.test(t))return;
+ if(!t||f==3&&/^0+$/.test(t)){delete G.things[i];save();return}
+ if(!G.things[i]&&Object.keys(G.things).length>=THINGS_MAX)return;
+ G.things[i]=[w,t];moment(f==1?'sign':'tune',f==1?'Player '+(w+1)+' named a house "'+t+'".':'Player '+(w+1)+' wrote a tune for the music box.');save()}
+
+// The clock tells the time of day.
+const dayPart=t=>t>=DAWN?'dawn':t<25?'just after sunrise':t<80?'morning':t<110?'midday':t<DUSK?'afternoon':t<NIGHT?'dusk':t<200?'night':'the middle of the night';
+function clockSay(){const left=G.t<DUSK?Math.ceil((DUSK-G.t)/60):0;tune([784,659,523]);
+ hint('Day '+G.day+(LV==0?', '+SEASONS[season()]:'')+'. It is '+dayPart(G.t)+'.'+(left?' Dusk in about '+left+' minute'+(left>1?'s':'')+'.':''))}
+// The hammock: climb in and it rocks you. On a clear night you can watch the stars from it too.
+function hammock(p,w,i){if(G.p.some((q,o)=>o!=w&&q.on&&q.pose==2&&tileOf(q)==i)){beep(90,.1);hint('Someone is in it.');return}
+ p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=2;p.walk=false;p.lieT=now;beep(330,.05);
+ hint('You climb into the hammock, and it rocks you gently.'+(clearSky(p)?' If a star shoots across, press '+loveKeyFor(w)+' to wish.':'')+' Move to get out.')}
+const inHammock=()=>mine.some(w=>{const p=G.p[w];return p?.on&&p.pose==2&&G.o[tileOf(p)]=='H'});
+// Wind chimes ring in the wind, and now and then on a still day.
+function chime(loud_){const n=[1568,1760,2093,2349,2637];for(let k=0;k<(loud_?4:2);k++)beep(n[rnd(5)],.9,k*.13,loud_?.014:.009,'sine')}
+function chimesNear(p){const X=Math.floor(p.x/T),Y=Math.floor(p.y/T);for(let y=Y-6;y<=Y+6;y++)for(let x=X-8;x<=X+8;x++)if(inside(x,y)&&G.o[at(x,y)]=='C')return true;return false}
+// Each day one of the townsfolk who are out may ask for something. A "!" over their head; press E next to them.
+function reqTick(){if(guest()||reqOpen()||G.req?.day==G.day||G.t>=DUSK-30)return;const out=town.filter(f=>!f.out);if(!out.length)return;
+ G.req={day:G.day,k:out[rnd(out.length)].k,w:rnd(WANTS.length),done:false}}
+const askLine=(r,who)=>{const[what,n,why]=WANTS[r.w];return'Could you bring me '+(what=='meal'?'a warm meal':what=='food'?n+' crops':n+' '+what)+', '+why+'? Press '+loveKeyFor(who)+' next to me when you have it.'};
+
+// What the device that owns the island does, for anyone: a: 7 open a gift, 8 a piano note b, 9 the mailbox, 10 a shape seen
+// in the stars b, 11 bring townsperson b what they asked for.
+function cozy2(w,a,b,p,i){
+ if(a==7){if(G.o[i]!='G')return;const g=G.things[i],from=g?g[0]:-1;
+  if(from==w){talk('Gift','You wrapped this one. Leave it for someone else to find.',w);return}
+  G.o[i]='';delete G.things[i];const thing=GIFTS[rnd(GIFTS.length)],r=['wood','stone','seed'][rnd(3)];pop(i,r,3);tune([523,659,784,1047]);
+  if(from>=0){const key=pairKey(from,w);G.love[key]=loveOf(from,w)+3;if(G.p[from].on){showLove(from,w,14,3);tell('love',from,w,14,3)}}
+  talk(from>=0?'A gift from player '+(from+1):'A gift','Inside: '+thing+', and 3 '+r+'.',w);
+  moment(from>=0?'gift'+pairKey(from,w):'gift','Player '+(w+1)+' opened a gift'+(from>=0?' from player '+(from+1):'')+': '+thing+'.');changed();return}
+ if(a==8){if(p.pose!=5||!(b<16)||now-(cool['pn'+w]??-9)<.06)return;cool['pn'+w]=now;if(!mine.includes(w))pianoNote(w,b);tell('piano',w,b);moment('piano','Someone played the piano for the first time.');return}
+ if(a==9){if(G.o[i]!='q')return;if(G.mail==G.day){talk('Mailbox','Empty. The post comes every morning.',w);return}
+  G.mail=G.day;const f=TOWNSFOLK[(G.day*3+i)%TOWNSFOLK.length];pop(i,'seed',2);beep(880,.05);
+  talk('A letter from '+f.name,LETTERS[(G.day+f.name.length)%LETTERS.length]+' (Two seeds fall out of the envelope.)',w);moment('mail','The first letter came, from '+f.name+'.');save();return}
+ if(a==10){if(CONSTS[b]&&p.pose==2)moment('sky'+b,'Player '+(w+1)+' found the '+CONSTS[b].n+' in the night sky.');return}
+ if(a==11){const f=town.find(f=>f.id==b),r=reqOpen();if(!f||!r||r.k!=f.k||Math.hypot(f.x-p.x,f.y-p.y)>40)return;const[what,n]=WANTS[r.w],P_=TOWNSFOLK[f.k],have=what=='meal'?G.meal:G.inv[what];
+  f.wait=Math.max(f.wait,3);if(have<n){talk(P_.name,askLine(r,w)+' (You have '+have+'.)',w);return}
+  if(what=='meal')G.meal-=n;else G.inv[what]-=n;r.done=true;const g=['seed','stone','wood'][(r.w+f.k)%3];pop(tileOf(p),g,n+2);
+  talk(P_.name,REQ_THANKS[(f.k+G.day)%REQ_THANKS.length]+' Here are '+(n+2)+' '+g+'.',w);
+  moment('req'+f.k,'Player '+(w+1)+' brought '+P_.name+' '+(what=='meal'?'a warm meal':n+' '+(what=='food'?'crops':what))+'.');hud();save();return}}
+
+// Things only this device needs: footprints, a sign's name as you walk past, and shapes in the stars.
+const printable=i=>i>=0&&!G.fl[i]&&!G.o[i]&&(G.g[i]==1||G.g[i]==2&&(LV==3||LV==5));
+function localTick(dt){
+ for(const p of G.p)if(p.on&&p.walk&&!p.inB&&!calm){const i=tileOf(p);if(!printable(i))continue;
+  if(Math.hypot(p.x-(p.px??-99),p.y-(p.py??-99))>=7){p.px=p.x;p.py=p.y;p.foot=!p.foot;const v=DIR[p.dir][1]!=0,s=p.foot?-2:2;steps.push([p.x+(v?s:0),p.y+(v?0:s/2),now,v]);if(steps.length>40)steps.shift()}}
+ while(steps.length&&now-steps[0][2]>14)steps.shift();
+ if((localT-=dt)>0)return;localT=.3;const me=G.p[mine[0]];if(!me?.on)return;
+ let sign=-1;for(const k in G.things){const i=+k;if(G.o[i]=='N'&&G.things[k][1]&&Math.hypot(cx8(i)-me.x,cy8(i)-me.y)<44){sign=i;break}}
+ if(sign>=0&&sign!=signShown){hint('"'+G.things[sign][1]+'"');beep(660,.03)}signShown=sign;
+ if(!gazing()){skyT=0;return}if((skyT+=.3)<2.95)return;
+ skyShapes().forEach(([c])=>{const n=CONSTS.indexOf(c);if(skySeen.has(n))return;skySeen.add(n);hint('You spot the '+c.n+' in the stars.');const w=mine.find(w=>G.p[w].pose==2);if(w!=null)doCozy(G.p[w],w,10,n)})}
+
+// ---------- more cosy drawing ----------
+function clockFace(X,Y,m){const h=(6+G.t/DAY*24)%12,c=P.k[m],hand=(a,r)=>lineTo(X+8,Y+6,Math.round(X+8+Math.sin(a)*r),Math.round(Y+6-Math.cos(a)*r),c);
+ hand(h/12*Math.PI*2,2);hand((h%1)*Math.PI*2,3);const s=calm?0:Math.round(Math.sin(now*3)*2);lineTo(X+8,Y+12,X+8+s,Y+16,P.y[m]);cx.fillStyle=P.y[m];cx.fillRect(X+7+s,Y+16,2,2)}
+function mailFlag(X,Y,m){if(G.mail==G.day)return;cx.fillStyle=P.k[m];cx.fillRect(X+13,Y+5,1,6);cx.fillRect(X+13,Y+1,4,4);cx.fillStyle=P.p[m];cx.fillRect(X+14,Y+2,2,2)}
+function chimeTubes(i,X,Y,m){const wind=G.wx.k=='wind'||G.wx.k=='storm'?2:.6;
+ for(let k=0;k<4;k++){const s=calm?0:Math.round(Math.sin(now*(2+k*.7)+i+k)*wind),x=X+5+k*3+s,l=5+(k*3)%4;cx.fillStyle=P.k[m];cx.fillRect(X+5+k*3,Y+5,1,2);cx.fillRect(x-1,Y+7,3,l+1);cx.fillStyle=P.s[m];cx.fillRect(x,Y+7,1,l)}}
+function bubbles(X,Y){if(calm)return;for(let k=0;k<3;k++){const q=(now*.7+k/3)%1;cx.fillStyle='rgba(251,246,234,'+(1-q).toFixed(2)+')';cx.fillRect(X+3+k*5+Math.round(Math.sin(now*2+k)),Y+11-Math.round(q*7),2,2)}}
+function footprints(){if(!steps.length)return;cx.fillStyle='#1a1628';for(const s of steps){const a=1-(now-s[2])/14;if(a<=0)continue;cx.globalAlpha=a*.28;cx.fillRect(Math.round(s[0])-1,Math.round(s[1])-2,s[3]?2:3,s[3]?3:2)}cx.globalAlpha=1}
+function hammockZs(x,y){if(calm)return;for(let k=0;k<2;k++){const q=(now*.5+k/2)%1,X=x+6+Math.round(q*5),Y=y-16-Math.round(q*10);cx.fillStyle='rgba(251,246,234,'+(1-q).toFixed(2)+')';
+ cx.fillRect(X,Y,3,1);cx.fillRect(X+1,Y+1,1,1);cx.fillRect(X,Y+2,3,1)}}
+function askMarks(seen){const r=reqOpen();if(!r)return;for(const f of town)if(f.k==r.k&&!(f.sit>=0)&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x)-1,y=Math.round(f.y)-32-(calm?0:Math.round(Math.abs(Math.sin(now*3))*2));
+ cx.fillStyle='#1a1628';cx.fillRect(x-1,y-1,4,10);cx.fillStyle='#f7c948';cx.fillRect(x,y,2,5);cx.fillRect(x,y+6,2,2)}}
+// A rainbow after rain: six faint arcs, for about a minute.
+function rainbow(t){const a=Math.min(1,t/6,(70-t)/10)*.3;if(a<=0)return;cx.save();cx.globalAlpha=a;cx.lineWidth=3;
+ ['#ef5d78','#f2b84b','#f7c948','#62c462','#6db1f5','#8a63d2'].forEach((c,k)=>{cx.strokeStyle=c;cx.beginPath();cx.arc(VW*.62,VH+30,170-k*3,Math.PI*1.08,Math.PI*1.92);cx.stroke()});cx.restore()}
+// All the lines as one shape, drawn at once; then the stars on top.
+function constellations(){const sh=skyShapes();cx.save();cx.strokeStyle='rgba(251,246,234,.22)';cx.lineWidth=1;cx.beginPath();
+ for(const[c,ox,oy]of sh)for(const[a,b]of c.l){cx.moveTo(ox+c.p[a][0]+1,oy+c.p[a][1]+1);cx.lineTo(ox+c.p[b][0]+1,oy+c.p[b][1]+1)}cx.stroke();cx.restore();
+ cx.fillStyle='#fbf6ea';for(const[c,ox,oy]of sh)for(const[x,y]of c.p)cx.fillRect(ox+x,oy+y,2,2)}
+// A photo: the picture as it is now, twice the size, saved as a file. The big copy is let go straight after.
+$('photo').onclick=e=>{e.currentTarget.blur();if(!G)return;draw();const c=document.createElement('canvas');c.width=VW*2;c.height=VH*2;const x=c.getContext('2d');
+ x.imageSmoothingEnabled=false;x.drawImage(view,0,0,c.width,c.height);
+ c.toBlob(b=>{c.width=c.height=0;if(!b){hint('Could not take the photo.');return}const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='faded-isle-day-'+G.day+'.png';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);beep(1200,.04);beep(900,.06,.05);hint('Photo saved to your downloads.')},'image/png')};
+
 // ---------- cosy drawing ----------
 // Someone on a couch or chair: the top half of them, then the front of the seat over their legs.
 function seated(i,o,X,Y,m){const s=sitterAt(i);if(!s)return;
- if(s.w!=null){const h=HERO[s.w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X,Y+(o=='c'?2:-1),16,13)}else drawNpc(s.f,Y+(o=='c'?17:14));
- cx.save();cx.beginPath();cx.rect(X,Y+(o=='c'?14:13),16,11);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore()}
+ if(s.w!=null){const h=HERO[s.w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X,Y+(o=='c'?2:o=='A'?4:-1),16,13)}else drawNpc(s.f,Y+(o=='c'?17:14));
+ cx.save();cx.beginPath();cx.rect(X,Y+(o=='c'?14:13),16,11);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore();if(o=='A')bubbles(X,Y)}
 // A TV comes on while someone sits close by. Four little shows, in turn: the sea, a heart, a fish, the night sky.
 const tvNear=i=>{const x=cx8(i),y=cy8(i);for(const p of G.p)if(p.on&&p.pose==1&&Math.hypot(p.x-x,p.y-y)<72)return true;return town.some(f=>f.sit>=0&&Math.hypot(f.x-x,f.y-y)<72)};
 function tvScreen(i,X,Y){if(!tvNear(i))return;const k=calm?0:(now/2.5|0)%4,t=now,r=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(X+x,Y+y,w,h)};
@@ -1215,8 +1404,10 @@ function flames(i,X,Y,m){
   cx.fillStyle=m?'#8d8a96':'#ef7d3c';cx.fillRect(x,Y+19-h,2,h);cx.fillStyle=m?'#c9c6cf':'#f7c948';cx.fillRect(x,Y+21-h,2,Math.max(1,h-3))}
  cx.fillStyle=m?'#d9d6de':'#fbf6ea';cx.fillRect(X+7,Y+17,2,2);
  if(!G.rf[i]||revealed.has(i))glows.push([X+8,Y+15,'f'])}
-function drawLying(w){const p=G.p[w],h=HERO[w][0][0],x=Math.round(p.x),y=Math.round(p.y);cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(x-10,y-3,20,3);
- cx.save();cx.translate(x,y-8);cx.rotate(-Math.PI/2);cx.drawImage(sheet,h.x,h.y,16,20,-8,-10,16,20);cx.restore()}
+// In a hammock, it sways, and after a while you doze.
+function drawLying(w){const p=G.p[w],h=HERO[w][0][0],ham=G.o[tileOf(p)]=='H',x=Math.round(p.x+(ham&&!calm?Math.sin(now*1.6)*1.5:0)),y=Math.round(p.y-(ham?4:0));
+ if(!ham){cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(x-10,y-3,20,3)}
+ cx.save();cx.translate(x,y-8);cx.rotate(-Math.PI/2);cx.drawImage(sheet,h.x,h.y,16,20,-8,-10,16,20);cx.restore();if(ham&&now-(p.lieT??now)>5)hammockZs(x,y)}
 function lineTo(x0,y0,x1,y1,c){const m=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));cx.fillStyle=c;for(let k=0;k<=m;k++)cx.fillRect(Math.round(x0+(x1-x0)*k/m),Math.round(y0+(y1-y0)*k/m),1,1)}
 // A rod, a line and a float bobbing on the water in front. On a bite the float dips, and the one fishing sees a "!".
 function fishLine(w){const p=G.p[w],i=facing(p);if(i<0)return;const[dx,dy]=DIR[p.dir],bite=fishing[w]?.bite>0;
@@ -1255,6 +1446,7 @@ function nightLights(dark,cam,camy){
  // Stargazing: the sky fills the view, with a moon, and now and then a shooting star.
  if(gazing()){cx.fillStyle='rgba(12,10,40,.42)';cx.fillRect(0,0,VW,VH);
   for(let k=0;k<64;k++){if(!calm&&Math.sin(now*1.7+k*1.3)<-.3)continue;const x=(k*131+17)%VW,y=(k*71+29)%(VH-20),b=k%7==0;cx.fillStyle=k%9?'#fbf6ea':'#f7e08a';cx.fillRect(x,y,b?2:1,b?2:1)}
+  constellations();
   cx.fillStyle='#f3dc9c';[4,8,10,10,10,10,8,4].forEach((w,d)=>cx.fillRect(VW-44-w/2,14+d,w,1));
   if(star&&star.t>1){const q=(2.2-star.t)/1.2,x=star.x-q*110,y=star.y+q*50;for(let k=11;k>=0;k--){cx.fillStyle='rgba(251,246,234,'+(1-k/12).toFixed(2)+')';cx.fillRect(Math.round(x+k*2),Math.round(y-k),k?1:2,k?1:2)}}}
 }
@@ -1483,7 +1675,11 @@ const tune=a=>a.forEach((f,k)=>beep(f,.12,k*.1));
 // Short loops: day, night, creature, and a soft lullaby for nights indoors. 0 is a rest.
 const LOOPS={lull:[262,0,0,330,0,0,392,0,0,330,0,0,294,0,0,0,247,0,0,294,0,0,349,0,0,294,0,0,262,0,0,0],day:[262,0,330,392,0,330,440,0,392,0,330,294,0,330,262,0],night:[165,0,0,196,0,0,220,0,196,0,0,147,0,0,0,0],foe:[147,147,0,175,147,0,196,175,147,147,0,220,196,0,175,0]};
 let beat=0,beatN=0;
-function music(dt){if((beat-=dt)>0)return;const lull=!B&&isNight()&&indoors(),k=B?'foe':lull?'lull':isNight()?'night':'day',L=LOOPS[k];beat=B?.17:lull?.42:.3;
+function music(dt){if((beat-=dt)>0)return;
+ // At the piano the music rests. Close to a music box with a tune, it plays that instead.
+ if(!B&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){beat=.3;return}
+ const box=B?-1:boxNear();if(box>=0){beat=.3;const v=+G.things[box][1][beatN++%16];if(v)beep(TUNE[v],.45,0,.02,'triangle');return}
+ const lull=!B&&(isNight()&&indoors()||inHammock()),k=B?'foe':lull?'lull':isNight()?'night':'day',L=LOOPS[k];beat=B?.17:lull?.42:.3;
  const f=L[beatN++%L.length];if(lull){if(f)beep(f,.9,0,.016,'triangle');if(beatN%12==1)beep(L[(beatN-1)%L.length]/2||131,1.2,0,.012,'triangle');return}
  if(f)beep(f,B?.12:.24,0,.012);if(beatN%8==1)beep(L[0]/2,.4,0,.014)}
 // The island's own sounds, quietly under the music: rain (muffled on the roof when you are indoors), waves near the sea,
@@ -1502,6 +1698,7 @@ function ambience(dt){
  amb.sea.g.gain.setTargetAtTime(on?seaNear()*(inn?.25:1)*(.028+.022*Math.sin(now*.8)):0,t,.4);
  if(!on||!p?.on)return;
  if(fireNear(p)&&Math.random()<.7)crackle();
+ if(!inn&&Math.random()<(G.wx.k=='wind'||G.wx.k=='storm'?.3:.025)&&chimesNear(p))chime();
  if(inn||wet()||G.wx.k=='snow'||LV==5)return;
  if(!isNight()&&G.t<DUSK&&Math.random()<.06)bird();
  if(isNight()&&Math.random()<.22)cricket();
@@ -1599,6 +1796,8 @@ function press(code){
    if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
    else if(pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
    return}
+  // At the piano, the direction keys play notes.
+  if(p.pose==5&&!B&&code in MOVE[k]){pianoKey(p,w,MOVE[k][code]);return}
   if(code==LOVE_KEY[k]){if(!B)useLove(p,w,k);return}
   if(code in MOVE[k]){const d=MOVE[k][code];if(!down[k].includes(d))down[k].unshift(d);
    if(B?.phase=='menu'){B.sel=(B.sel+(d==0||d==3?1:4))%5;beep(500,.02);mark()}return}
@@ -1668,7 +1867,7 @@ function update(dt){
   if(!mine.includes(w)){glideTo(p,dt);return}
   const d=B||asleep(w)?[]:heldBy(w);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
-  if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&!SEAT[o]||p.pose==2&&o!='g'||d.length&&p.pose)standUp(p);return}
+  if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||d.length&&p.pose)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
   if(inBoat(w)){p.walk=false;if(G.boat.by[0]!=w||!d.length)return;p.dir=d[0];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
    const s=84*dt/(vx&&vy?1.414:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&leash(w,p.x,p.y+vy*s)&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
@@ -1712,13 +1911,14 @@ function update(dt){
   if(n!=shown){shown=n;fillSay(lastSay.who,lastSay.text.slice(0,n));if(n%3==1)beep(lastSay.who=='Ghost'?330:lastSay.who=='Frog'?160:240,.03)}
   if(sayT>lastSay.text.length/38+3.5)closeSay()}
  // Weather, as everybody sees it. Each device says it, since the island's owner only sends the kind.
- if(G.wx.k!=wxWas){wxWas=G.wx.k;hint(WXSAY[G.wx.k]);hud()}
+ if(G.wx.k!=wxWas){const bow=(wxWas=='rain'||wxWas=='storm')&&!wet()&&G.wx.k!='snow'&&G.t<DUSK-20&&LV!=5;if(bow){rainbowAt=now;moment('rainbow','A rainbow came out after the rain.')}
+  wxWas=G.wx.k;hint(WXSAY[G.wx.k]+(bow?' Look, a rainbow!':''));hud()}
  flash=Math.max(0,flash-dt*2.5);
  if(G.wx.k=='storm'&&!calm&&Math.random()<dt/9){flash=1;beep(48,.7,.25,.05)}
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
  if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
- music(dt);ambience(dt);starTick(dt);
+ music(dt);ambience(dt);starTick(dt);localTick(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
 function slide(p,ax,s,v){
@@ -1768,7 +1968,7 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghom';
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNG';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -1819,7 +2019,7 @@ function object(i,x,y){
  else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
  else if(FURN_ART[o]||o=='g'){const m=tint[i]>=.5?0:1,Y=y*T-8;drawFurn(cx,o,X,Y,m,o=='g'?rugBits(i):0);
-  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m')flames(i,X,Y,m);
+  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);
   else if(o=='t'&&G.notes[i]){cx.fillStyle=P.w[m];cx.fillRect(X+2,Y+13,5,3);cx.fillStyle=P.s[m];cx.fillRect(X+3,Y+14,3,1)}return}
  else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
@@ -1937,6 +2137,7 @@ function weatherFx(){
  if(k=='rain'||k=='storm'){cx.fillStyle=k=='storm'?'rgba(20,24,56,.24)':'rgba(30,40,80,.12)';cx.fillRect(0,0,384,240)}
  if(k=='fog'){cx.fillStyle='rgba(225,228,240,.12)';cx.fillRect(0,0,384,240);
   for(let j=0;j<5;j++){const y=j*52-10+(calm?0:Math.sin(now*.2+j)*6),x=(calm?j*70:(now*(6+j*2)+j*90)%560)-180;cx.fillStyle='rgba(225,228,240,.16)';cx.fillRect(x|0,y|0,300,34);cx.fillRect((x+40)|0,(y+8)|0,220,18)}}
+ if(now-rainbowAt<70&&!indoors()&&G.t<DUSK)rainbow(now-rainbowAt);
  if(calm||indoors())return;
  // Spring petals and autumn leaves drift down on the first island, whatever the weather.
  const fall=LV==0&&k!='wind'&&k!='snow'?[8,0,16,0][s]:0;
@@ -1948,8 +2149,9 @@ function weatherFx(){
   for(let j=0;j<24;j++){const x=((j*71+now*(80+j%4*25))%430)-20,y=(j*43+Math.sin(now*2.2+j)*10+240)%240;cx.fillStyle=c[j%c.length];cx.fillRect(x|0,y|0,2+(j%2),2)}}
 }
 // A player's sprite and where it goes: [sprite, x, y].
-function heroAt(w){const p=G.p[w],l=p.swing>0?3:0,lean=leanOf(w),dir=lean?lean.dir:p.dir;
- return[HERO[w][dir][p.walk?((p.step||0)*7&1):0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l]}
+// Dancing: turning from side to side, stepping and bobbing to a beat.
+function heroAt(w){const p=G.p[w],l=p.swing>0?3:0,lean=leanOf(w),dance=p.pose==4&&!calm,b=now*5|0,dir=lean?lean.dir:dance?[0,3,0,2][(now*2.5|0)%4]:p.dir;
+ return[HERO[w][dir][p.walk?((p.step||0)*7&1):dance?b&1:0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l-(dance?b&1:0)]}
 // An open door into a roofed house seen from outside: dark inside, not the floor.
 function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)){cx.fillStyle='#0f0c1a';cx.fillRect(X+3,Y+9,10,15)}
  put(cx,open?S.D:S.d,X,Y,tint[i]);
@@ -1976,6 +2178,7 @@ function draw(){
  // Piers, sticking out from the land into the water, where the boat waits.
  for(const d of docks)if(d>=0){const X=d%W*T,Y=(d/W|0)*T,west=G.g[d-1]>0,px=west?X-2:X+6;
   cx.fillStyle='#1a1628';cx.fillRect(px,Y+4,12,7);cx.fillStyle=P.n[0];cx.fillRect(px,Y+5,12,4);cx.fillStyle=P.N[0];cx.fillRect(px,Y+7,12,1);cx.fillRect(west?X+7:X+7,Y+9,2,5)}
+ footprints();
  cast.length=0;glows.length=0;let n=0;
  for(const list of[folk,G.pals])for(const f of list)if(n<44&&seen(f.x,f.y)&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p))continue;
@@ -1995,6 +2198,7 @@ function draw(){
  until(1e9);
  // Pets wear a tag in their player's colour. Fishing lines.
  for(const f of G.pals)if(f.own>=0&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x),y=Math.round(f.y);cx.fillStyle='#1a1628';cx.fillRect(x-2,y-23,5,5);cx.fillStyle=PC[f.own];cx.fillRect(x-1,y-22,3,3)}
+ askMarks(seen);
  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.pose==3&&!p.inB&&!underRoof(p))fishLine(w)}
  // Held hands: a short line between the two of them.
  for(const[a,b]of hands){const A=G.p[a],Bq=G.p[b];if(!A.on||!Bq.on||underRoof(A)||underRoof(Bq))continue;
@@ -2018,7 +2222,7 @@ function draw(){
  for(const f of foes){if(underRoof(f))continue;const s=S[f.kind],k=f.kind=='boss'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
   if(f.by>=0){cx.fillStyle=PC[f.by]||'#fff';cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-10),3,5);cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-4),3,2)}}
  // A see-through preview of the item each player here is about to place
- if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;
+ if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz||p.pose)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
@@ -2038,6 +2242,7 @@ function draw(){
  for(const b of bits){const x=Math.round(b.x),y=Math.round(b.y);
   if(b.icon=='team'){cx.fillStyle='#ef5d78';cx.fillRect(x+2,y+2,5,8);cx.fillStyle='#f7c948';cx.fillRect(x+9,y+2,5,8)}
   else if(b.icon=='heart')heart(x,y,'#ef5d78');
+  else if(b.icon=='note'){cx.fillStyle='#f7c948';cx.fillRect(x+3,y,1,5);cx.fillRect(x+4,y,2,1);cx.fillRect(x+1,y+4,3,2)}
   else if(b.icon)blit(cx,S[b.icon],x,y);else{cx.fillStyle=P[b.c][0];cx.fillRect(x,y,2,2)}}
  if(typeof voiceDraw=='function')voiceDraw();
  cx.restore();

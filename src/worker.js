@@ -127,14 +127,15 @@ export class Room extends DurableObject {
   }
 
   // A note a guest leaves on a table goes to the host, who keeps the island. The Room stamps who wrote it.
-  // An empty note takes the one there away.
+  // An empty note takes the one there away. The same way go a house's name (f 1), a pet's name (2) and a tune (3).
   note(me, msg) {
     if (me.host || msg.length > 1024) return;
     let m;
     try { m = JSON.parse(msg); } catch { return; }
     if (!Number.isInteger(m.i) || m.i < 0 || m.i > 65535 || typeof m.t !== "string") return;
     const t = Array.from(m.t.replace(HIDDEN, " ").replace(/\s+/g, " ").trim()).slice(0, NOTE_MAX).join("").trim();
-    this.toHost({ k: "note", s: me.slot, i: m.i, t });
+    const f = Number.isInteger(m.f) && m.f >= 0 && m.f <= 3 ? m.f : 0;
+    this.toHost({ k: "note", s: me.slot, i: m.i, t, f });
   }
 
   // Voice. Whether a player's mic is on is kept on their socket, so newcomers are told in "hi".
