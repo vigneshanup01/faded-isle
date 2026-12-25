@@ -7,7 +7,8 @@
 //                    text: a note, a house's name, a pet's name or a tune (through the Room, which stamps who wrote it)
 // Emotes, the games in the buildings (quiz answers, dance scores, arm-wrestling presses) are short actions too; the island's device
 // tells everyone what happens as events: emo, quiz, dance, arm0, arm, gameoff.
-// Flags: direction (2 bits), walking 4, swinging 8, and the pose (sitting 1, lying 2, fishing 3, dancing 4, at the piano 5) times 16, and 128 while flying a kite.
+// Flags: direction (2 bits), walking 4, swinging 8, and the pose (sitting 1, lying 2, fishing 3, dancing 4, at the piano 5, driving 6 to 9) times 16,
+// and 128 while flying a kite. A kite only flies on foot (pose 0), so 128 with pose bits 1 to 7 means poses 8 to 14: a motorbike, a scooter, riding along.
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
 const HZ=12,Q=32; // updates a second, and position steps per pixel
@@ -18,7 +19,8 @@ const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
 const say=o=>{if(net.ws?.readyState==1)net.ws.send(typeof o=='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))};
 const guests=()=>{for(let i=0;i<4;i++)if(i!=mine[0]&&G.p[i].on)return true;return false};
 function tell(...e){if(net.role=='host'&&guests())say({k:'e',e})}
-const flags=p=>p.dir|(p.walk?4:0)|(p.swing>0?8:0)|(p.pose|0)<<4|(p.kite?128:0);
+const flags=p=>{const q=p.pose|0;return p.dir|(p.walk?4:0)|(p.swing>0?8:0)|(q>=8?(q-7)<<4|128:q<<4|(p.kite&&!q?128:0))};
+const unflag=(p,f)=>{const q=f>>4&7;if(f&128&&q){p.pose=q+7;p.kite=false}else{p.pose=q;p.kite=!!(f&128)}};
 function send(kind,p,a=0,b=0){ // b for 'r' is an outcome name, for the rest a number
  const d=new DataView(new ArrayBuffer(9));d.setUint8(0,2);d.setUint8(1,AKIND.indexOf(kind));d.setUint8(2,p.dir);d.setUint16(3,p.x*Q);d.setUint16(5,p.y*Q);
  d.setUint8(7,a);d.setUint8(8,kind=='r'?OUT.indexOf(b):b);say(new Uint8Array(d.buffer))}
@@ -146,7 +148,7 @@ function receive(d){
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
   if(e[0]=='end')ending();
   if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5||e[3]==8||e[3]==10))askIn[net.slot]={from:e[1],kind:e[3],t:now};
-  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,17))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
+  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,18))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
   if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,75))pianoNote(e[1],e[2]|0);
@@ -169,7 +171,7 @@ function readStats(m){
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
  G.pals.forEach((f,n)=>{f.nm=typeof m.pn?.[n]=='string'?clean(m.pn[n],PET_NAME):'';f.nap=!!m.pz?.[n]});
- G.bld=okBld(m.bd);if(Array.isArray(m.bi))m.bi.slice(0,4).forEach((v,i)=>{if(!mine.includes(i)&&G.p[i])G.p[i].bi=Number.isInteger(v)&&BLD[v]?v:-1});G.veh=okVeh(m.ve,true);for(const w of mine){const p=G.p[w];if(p?.pose>=6&&G.veh[p.veh])G.veh[p.veh].by=w}parkedNow();
+ G.bld=okBld(m.bd);if(Array.isArray(m.bi))m.bi.slice(0,4).forEach((v,i)=>{if(!mine.includes(i)&&G.p[i])G.p[i].bi=Number.isInteger(v)&&BLD[v]?v:-1});G.veh=okVeh(m.ve,true);for(const w of mine){const p=G.p[w];if(p&&driving(p)&&G.veh[p.veh])G.veh[p.veh].by=w}parkedNow();
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.
@@ -187,14 +189,14 @@ function fromHost(v){
  if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
  if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(W*T,v.getUint16(k)/Q),Math.min(H*T,v.getUint16(k+2)/Q));k+=4};
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
-   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;fromNet(p,v.getUint16(k)/Q,v.getUint16(k+2)/Q,p.jump);p.jump=false;k+=4;p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
+   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;fromNet(p,v.getUint16(k)/Q,v.getUint16(k+2)/Q,p.jump);p.jump=false;k+=4;p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;unflag(p,f)}
   net.fresh=false;
   for(const list of[foes,folk,G.pals,town])for(const f of list){if(!left(4))return;xy(f)}}
 }
 function fromGuest(v){
  if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
  const op=v.getUint8(1);
- if(op==1&&v.byteLength==7){const f=v.getUint8(2);fromNet(p,v.getUint16(3)/Q,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
+ if(op==1&&v.byteLength==7){const f=v.getUint8(2);fromNet(p,v.getUint16(3)/Q,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;unflag(p,f)}
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
   p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);

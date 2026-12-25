@@ -191,9 +191,11 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign, gift box or campfire. Place it to choose which'},
  {id:'P',name:'Road',cost:{stone:1},tip:'A cobbled road, for vehicles. Townsfolk walk around it; you can cross it. Roads side by side join up'},
  {id:'Q',name:'Footpath',cost:{stone:1},tip:'Paving for people on foot. You walk a little faster on it, and townsfolk like to stroll along it'},
- {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bikes. Townsfolk keep off it; you can cross it'},
- {id:'M',name:'Car',cost:{wood:4,stone:4},tip:'Built on a road, and drives only on roads. Face it and press the love key to get in'},
- {id:'O',name:'Bike',cost:{wood:2,stone:1},tip:'Built on a cycle track, and rides only on those. Face it and press the love key to get on'},
+ {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bicycles. Townsfolk keep off it; you can cross it'},
+ {id:'M',name:'Car',cost:{wood:4,stone:4},tip:'Built on a road, and drives only on roads. Face it and press the love key to get in. A second player can sit beside the driver'},
+ {id:'7',name:'Motorbike',cost:{wood:3,stone:4},tip:'Built on a road, and rides only on roads: the quickest thing on wheels. Face it and press the love key to get on. A second player can ride on the back'},
+ {id:'8',name:'Scooter',cost:{wood:2,stone:3},tip:'Built on a road, and rides only on roads, at an easy pace. Face it and press the love key to get on. A second player can ride on the back'},
+ {id:'O',name:'Bicycle',cost:{wood:2,stone:1},tip:'Built on a cycle track, and rides only on those. Face it and press the love key to get on. A second player can ride on the back'},
  {id:'Z',name:'Zebra crossing',cost:{stone:1},tip:'Paint it on a road. Townsfolk cross the road there, and cars stop for anyone on it'},
  {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'},
  {id:'W',name:'Town building',cost:{},tip:'A hospital, museum, cinema, party club, restaurant, library, gym, shop or café, built whole. One of each per island. Place it to choose which; its door goes on the square you face'}];
@@ -977,7 +979,7 @@ function usePlace(p,w,k){
   else if(it.id=='J'&&!poor&&i>=0&&!G.o[i]&&!wheels(i))hint(G.rf[i]?'A traffic light goes outside.':'A traffic light stands right beside a road or cycle track.');
   else if(it.id=='J'&&!poor&&i>=0&&wheels(i))hint('Not on the road: a traffic light stands beside it.');
   else if(it.bld!=null){const why=bldWhy(p,it.bld);hint(why=='built'?'This island has a '+it.name.toLowerCase()+' already. One of each.':why=='face'?'Face up, towards where it should stand: its front door goes on the square you face.':'The '+it.name.toLowerCase()+' needs clear land '+it.w+' wide and '+it.d+' deep beyond the square you face: no trees, walls, paths, water or people.')}
-  else if(VEH[it.id]!=null)hint(G.veh.length>=VEH_MAX?'That is as many vehicles as the island has room for ('+VEH_MAX+').':it.id=='M'?'A car is built on an empty road tile.':'A bike is built on an empty cycle track tile.');
+  else if(VEH[it.id]!=null)hint(G.veh.length>=VEH_MAX?'That is as many vehicles as the island has room for ('+VEH_MAX+').':it.id=='O'?'A bicycle is built on an empty cycle track tile.':'A '+VEH_KIND[VEH[it.id]].name+' is built on an empty road tile.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
   else if(isWall(it.id)&&i>=0&&G.rf[i]&&!G.o[i])hint('A wall here would bring the roof down. Use the Inner wall to divide a house into rooms.');
@@ -1142,10 +1144,10 @@ function showLove(a,b,kind,n){
  if(kind==17){fx.push({a,b,kind,t:.45});beep(180,.05,0,.06,'square');beep(1900,.03,0,.03,'square');tune([880,1175]);
   if(!calm){for(let k=0;k<5;k++)bits.push({x:Bp.x-1+(k-2)*3,y:Bp.y-12,vx:(k-2)*24,vy:-34-(k&1)*10,g:140,t:.45,c:'y'});for(let k=0;k<2;k++)bits.push({icon:'heart',x:Bp.x-8+k*8,y:Bp.y-30,vy:-16,t:.9+k*.15})}
   if(mine.includes(b))hint('Player '+(a+1)+' gave you a cheeky spank!'+(n?' +'+n+' love.':''));else if(mine.includes(a))hint('You gave player '+(b+1)+' a cheeky spank.'+(n?' +'+n+' love.':''));return}
- const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,tick=kind==3||kind==7||kind==8||kind==12||kind==15,many=kind==2?6:kind==1?4:tick?1:kind>=9?4:2;
+ const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,tick=kind==3||kind==7||kind==8||kind==12||kind==15||kind==18,many=kind==2?6:kind==1?4:tick?1:kind>=9?4:2;
  if(!calm||tick)for(let k=0;k<many;k++)bits.push({icon:'heart',x:x-4+(k-(many-1)/2)*7,y:y+(k%2)*3,vy:-14-(k%3)*3,t:1+k*.12});
- if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);else if(kind>=9&&kind!=12&&kind!=15)tune([523,659,784]);
- if(n&&(kind<3||kind>=7)&&(mine.includes(a)||mine.includes(b))){const o=mine.includes(a)?b:a;hint(['Holding hands','A hug','A kiss',,,,,'By the fire','Sitting together','A shared meal','A wish together','Under the lanterns','Dancing together','A picnic','A gift','Flying kites together','A tea party'][kind]+' with player '+(o+1)+'. +'+n+' love.')}
+ if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);else if(kind>=9&&kind!=12&&kind!=15&&kind!=18)tune([523,659,784]);
+ if(n&&(kind<3||kind>=7)&&(mine.includes(a)||mine.includes(b))){const o=mine.includes(a)?b:a;hint(['Holding hands','A hug','A kiss',,,,,'By the fire','Sitting together','A shared meal','A wish together','Under the lanterns','Dancing together','A picnic','A gift','Flying kites together','A tea party',,'Riding together'][kind]+' with player '+(o+1)+'. +'+n+' love.')}
 }
 // ---------- sleeping ----------
 // Two players share a bed. Once everybody on the island is asleep, the rest of the day and the night go by,
@@ -1225,6 +1227,7 @@ function useThing(p,w,k){
  if(p.pose==2&&star&&!star.w.includes(w)){star.w.push(w);tune([784,988,1175]);hint('You wish for '+WISHES[rnd(WISHES.length)]+'.');doCozy(p,w,4);return true}
  if(p.pose==3){reel(p,w);return true}
  if(p.pose){if(nearestPlayer(w)>=0||teaMate(w)>=0)return false;standUp(p);return true}
+ {const o=rideWith(w);if(o>=0){hopOn(p,w,o);return true}if(o<-1){beep(90,.1);hint('Someone is already riding with player '+(-1-o)+'.');return true}}
  {const vi=vehAt(facing(p));if(vi>=0){getIn(p,w,vi);return true}}
  {const b=bldDoor(facing(p));if(b){enterBld(p,w,b);return true}}
  const i=facing(p),o=i>=0?G.o[i]:'';
@@ -1294,14 +1297,14 @@ function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,
  cozy2(w,a,b,p,i)}
 function steam(i){beep(440,.05);if(!calm)for(let k=0;k<4;k++)bits.push({x:i%W*T+4+k*3,y:(i/W|0)*T-4,vy:-10-k*3,t:.9+k*.15,c:'w'})}
 function petHearts(x,y){tune([659,784]);for(let k=0;k<3;k++)bits.push({icon:'heart',x:x-4+(k-1)*6,y:y-24-(k%2)*3,vy:-14,t:1+k*.1})}
-// Love grows slowly while two of you sit side by side, or stay close together by a fire: a point every 10 or 12 seconds.
+// Love grows slowly while two of you sit side by side, dance, fly kites, ride together, or stay close by a fire: a point every 6 to 12 seconds.
 function cozyTick(dt){if((cozyT+=dt)<1)return;cozyT=0;
  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b],key='z'+pairKey(a,b);
-  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,bath=sit&&G.o[tileOf(A)]=='A'&&tileOf(A)==tileOf(Bq),dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,kite=!sit&&!dance&&A.on&&Bq.on&&A.kite&&Bq.kite&&gap(a,b)<=56,fire=!sit&&!dance&&!kite&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
-  if(!sit&&!fire&&!dance&&!kite){cool[key]=0;continue}
-  if((cool[key]=(cool[key]||0)+1)<(bath?6:sit||kite?10:dance?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:7;
-  G.love[pairKey(a,b)]=loveOf(a,b)+1;usAdd(a,b,bath?'bath':sit?'sit':dance?'dance':kite?'kite':'fire');showLove(a,b,kind,1);tell('love',a,b,kind,1);
-  moment((bath?'ba':sit?'c':dance?'d':kite?'k':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(bath?' shared a bath.':sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':' kept warm by the fire together.'));hud()}
+  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,bath=sit&&G.o[tileOf(A)]=='A'&&tileOf(A)==tileOf(Bq),dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,kite=!sit&&!dance&&A.on&&Bq.on&&A.kite&&Bq.kite&&gap(a,b)<=56,ride=A.on&&Bq.on&&(A.pose==10+b&&driving(Bq)||Bq.pose==10+a&&driving(A)),fire=!sit&&!dance&&!kite&&!ride&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
+  if(!sit&&!fire&&!dance&&!kite&&!ride){cool[key]=0;continue}
+  if((cool[key]=(cool[key]||0)+1)<(bath?6:sit||kite?10:dance||ride?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:ride?18:7;
+  G.love[pairKey(a,b)]=loveOf(a,b)+1;usAdd(a,b,bath?'bath':sit?'sit':dance?'dance':kite?'kite':ride?'ride':'fire');showLove(a,b,kind,1);tell('love',a,b,kind,1);
+  moment((bath?'ba':sit?'c':dance?'d':kite?'k':ride?'r':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(bath?' shared a bath.':sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':ride?' went for a ride together.':' kept warm by the fire together.'));hud()}
  reqTick();melt();stories()}
 // Lying on a rug under a clear night sky, now and then a star shoots across. Each player can wish on it once.
 const gazing=()=>mine.some(w=>{const p=G.p[w];return p?.on&&p.pose==2&&clearSky(p)});
@@ -1597,14 +1600,17 @@ function kites(){for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||!p.kite||p.inB||u
 function cosyPick(seats){const w=seats.map(i=>{const e=enclosure(i);return 1+(e?cosiness(e):0)}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let k=0;k<seats.length;k++)if((r-=w[k])<0)return seats[k];return seats[0]}
 
 // ---------- vehicles ----------
-// A car is built on a road and only drives on roads; a bike on a cycle track, and only rides on those.
+// A car, a motorbike or a scooter is built on a road and only goes on roads; a bicycle on a cycle track, and only rides on those.
 // Face one and press the love key to get in; the direction keys drive; the love key again parks it and gets you out.
-// The one driving is pose 6 (car) or 7 (bike), so the flags byte already tells everyone. Where a parked one stands,
+// The one driving is pose 6 (car), 7 (bicycle), 8 (motorbike) or 9 (scooter), and whoever rides along with player n is pose 10+n,
+// so the flags byte already tells everyone. Where a parked one stands,
 // and who is in which, goes in the stats. While someone drives, the vehicle is drawn where they are.
-const VEH={M:0,O:1},VEH_MAX=8,VEH_KIND=[{name:'car',lane:3,speed:150},{name:'bike',lane:5,speed:115}];
+const VEH={M:0,O:1,'7':2,'8':3},VEH_MAX=8,VEH_KIND=[{name:'car',lane:3,speed:150},{name:'bicycle',lane:5,speed:115},{name:'motorbike',lane:3,speed:170},{name:'scooter',lane:3,speed:125}];
+// Pose 6 to 9: driving one (6 plus its kind). Pose 10 to 13: riding along with player 0 to 3, who drives.
+const driving=p=>p.pose>=6&&p.pose<10,riding=p=>p.pose>=10;
 const VEH_COL=['#ef5d78','#6db1f5','#f7c948','#62c462','#8a63d2'];
 const okVeh=(v,withBy)=>(Array.isArray(v)?v:[]).slice(0,VEH_MAX).map(e=>Array.isArray(e)?{k:e[0],x:e[1],y:e[2],d:e[3],c:e[4],by:withBy?e[5]:-1}:e&&typeof e=='object'?{...e,by:withBy?e.by:-1}:null)
- .filter(v=>v&&(v.k===0||v.k===1)&&num_(v.x,0,W*T)&&num_(v.y,0,H*T)).map(v=>({k:v.k,x:+v.x,y:+v.y,d:v.d>=0&&v.d<=3?v.d|0:0,c:v.c>=0&&v.c<5?v.c|0:0,by:Number.isInteger(v.by)&&v.by>=0&&v.by<4?v.by:-1}));
+ .filter(v=>v&&Number.isInteger(v.k)&&VEH_KIND[v.k]&&num_(v.x,0,W*T)&&num_(v.y,0,H*T)).map(v=>({k:v.k,x:+v.x,y:+v.y,d:v.d>=0&&v.d<=3?v.d|0:0,c:v.c>=0&&v.c<5?v.c|0:0,by:Number.isInteger(v.by)&&v.by>=0&&v.by<4?v.by:-1}));
 const vehTile=v=>at(Math.floor(v.x/T),Math.floor((v.y-3)/T));
 // Tiles with a parked vehicle on them: nobody walks or drives through those. Worked out each frame (there are at most 8).
 function parkedNow(){parked.clear();for(const v of G.veh||[])if(v.by<0)parked.add(vehTile(v))}
@@ -1614,17 +1620,32 @@ function lane(x,y,k){for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const t
 function getIn(p,w,vi){const v=G.veh[vi];if(!v||v.by>=0)return;
  v.by=w;p.veh=vi;p.pose=6+v.k;p.x=p.tx=v.x;p.y=p.ty=v.y;p.dir=v.d;p.walk=false;p.kite=false;
  doCozy(p,w,13,vi);
- if(v.k){beep(1568,.05,0,.03,'sine');beep(1976,.08,.07,.03,'sine')}else{beep(98,.25,0,.05,'sawtooth');beep(131,.2,.2,.04,'sawtooth')}
- hint(v.k?'You get on the bike. Ride along cycle tracks with the direction keys. Press '+loveKeyFor(w)+' to get off.':'You get in the car. Drive along roads with the direction keys. Press '+loveKeyFor(w)+' to park and get out.')}
-function getOut(p,w){const t=tileOf(p);if(G.p.some((q,o)=>o!=w&&q.on&&covers(q,t))){beep(90,.1);hint('Someone is in the way. Move along a little to park.');return}
+ vroom(v.k);
+ hint(['You get in the car. Drive','You get on the bicycle. Ride along cycle tracks','You get on the motorbike. Ride','You get on the scooter. Ride'][v.k]+(v.k==1?'':' along roads')+' with the direction keys. Press '+loveKeyFor(w)+(v.k?' to get off.':' to park and get out.')+' Someone can ride with you: they stand next to you and press their love key.')}
+const vroom=k=>k==0?(beep(98,.25,0,.05,'sawtooth'),beep(131,.2,.2,.04,'sawtooth')):k==1?(beep(1568,.05,0,.03,'sine'),beep(1976,.08,.07,.03,'sine')):
+ k==2?(beep(110,.15,0,.05,'sawtooth'),beep(147,.15,.12,.05,'sawtooth'),beep(196,.18,.26,.04,'sawtooth')):(beep(220,.1,0,.04,'square'),beep(262,.12,.1,.04,'square'));
+function getOut(p,w){const t=tileOf(p);if(G.p.some((q,o)=>o!=w&&q.on&&q.pose!=10+w&&covers(q,t))){beep(90,.1);hint('Someone is in the way. Move along a little to park.');return}
  if(G.fl[t]==6){beep(90,.1);hint('No parking on a zebra crossing. Move along a little.');return}const vi=G.veh.findIndex(v=>v.by==w),j=vi>=0?vi:p.veh??-1,v=G.veh[j];
  doCozy(p,w,14,j>=0?j:0);
  if(v){v.x=p.x;v.y=p.y;v.d=p.dir;v.by=-1}p.pose=0;p.walk=false;p.veh=null;parkedNow();
- // Out to the side (left or right of the way it faces), off the road if there is room; failing that, anywhere close.
- const X=Math.floor(p.x/T),Y=Math.floor((p.y-3)/T),sides=p.dir<2?[[1,0],[-1,0]]:[[0,1],[0,-1]];let s=null;
+ stepAside(p,false);beep(330,.05);hint(v?.k?'You get off the '+VEH_KIND[v.k].name+'.':'You park the car and get out.')}
+// Out to the side (left or right of the way it faces), off the road if there is room; failing that, anywhere close.
+// The one driving tries one side first, and whoever rode with them the other.
+function stepAside(p,other){const X=Math.floor(p.x/T),Y=Math.floor((p.y-3)/T),sides=p.dir<2?[[1,0],[-1,0]]:[[0,1],[0,-1]];if(other)sides.reverse();let s=null;
  for(const any of[false,true])for(const[dx,dy]of sides){const x=X+dx,y=Y+dy;if(s||!inside(x,y)||blocked(x,y))continue;const j=at(x,y);if(!any&&wheels(j))continue;if(free(cx8(j),cy8(j)))s=[cx8(j),cy8(j)]}
- s??=freeNear(p.x,p.y);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}
- beep(330,.05);hint(v?.k?'You get off the bike.':'You park the car and get out.')}
+ s??=freeNear(p.x,p.y);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}}
+// Riding along: stand next to someone driving and press the love key. One passenger a vehicle; the driver steers.
+// The passenger's own device keeps them with the driver, and gets them off once the driver stops.
+function rideWith(w){let best=-1,full=-1;for(let o=0;o<4;o++){const d=G.p[o];if(o==w||!d?.on||!driving(d)||gap(w,o)>LOVE_NEAR)continue;
+  if(G.p.some((q,j)=>j!=w&&q.on&&q.pose==10+o))full=o;else best=o}return best>=0?best:full>=0?-2-full:-1}
+function hopOn(p,w,o){const d=G.p[o],k=d.pose-6;p.pose=10+o;p.walk=false;p.kite=false;p.x=p.tx=d.x;p.y=p.ty=d.y;p.dir=d.dir;
+ if(k==0){beep(196,.06);beep(262,.06,.08)}else{beep(988,.05);beep(1319,.06,.07)}
+ hint((k==0?'You get in beside player '+(o+1)+'.':'You hop on the back of player '+(o+1)+'\'s '+VEH_KIND[k].name+'.')+' They steer. Press '+loveKeyFor(w)+' to get '+(k?'off.':'out.'))}
+function ride(p,w){const o=p.pose-10,d=G.p[o];
+ if(!d?.on||!driving(d)){hopOff(p,w,'Player '+(o+1)+' has stopped, so you get '+(d?.on&&d.pose==6?'out':'off')+'.');return}
+ if(p.inB||p.zz||G.p.some((q,j)=>j<w&&q.on&&q.pose==p.pose)){hopOff(p,w);return}
+ p.x=p.tx=d.x;p.y=p.ty=d.y;p.dir=d.dir;p.walk=false}
+function hopOff(p,w,why){p.pose=0;p.walk=false;stepAside(p,true);beep(330,.05);hint(why||'You get off.')}
 // Driving: like walking, quicker, and only along the vehicle's own kind of path. At a turning it lines itself up.
 function drive(p,w,d,dt){
  if(p.zz||p.inB||!p.on){p.pose=0;return}
@@ -1642,31 +1663,50 @@ function vehTick(){parkedNow();if(guest())return;let moved=false;
   if(p?.on&&!p.zz&&p.pose==6+v.k){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.lx=p.x;v.ly=p.y;v.ld=p.dir}continue}
   if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;moved=true}
  if(moved){parkedNow();save()}}
-// A toot of the horn, or a ring of the bell.
-const honk=p=>p.pose==6?(beep(392,.12,0,.05,'square'),beep(330,.14,.14,.05,'square')):(beep(1568,.05,0,.03,'sine'),beep(1976,.08,.07,.03,'sine'));
+// A toot of the car horn, the bicycle bell, the motorbike's beep-beep, or the scooter's meep.
+const honk=p=>{const k=p.pose-6;if(k==0){beep(392,.12,0,.05,'square');beep(330,.14,.14,.05,'square')}else if(k==1){beep(1568,.05,0,.03,'sine');beep(1976,.08,.07,.03,'sine')}
+ else if(k==2){beep(523,.09,0,.05,'square');beep(523,.09,.13,.05,'square')}else{beep(784,.07,0,.04,'square');beep(659,.08,.09,.04,'square')}};
 // Builder's side: a vehicle placed on its path.
 function buildVeh(p,it,i){const k=VEH[it.id];G.veh.push({k,x:cx8(i),y:cy8(i),d:p.dir,c:rnd(5),by:-1});parkedNow();
- moment(k?'bike':'car','The first '+VEH_KIND[k].name+' was built.');tune(k?[1568,1976]:[262,330,392])}
+ moment(['car','bike','motorbike','scooter'][k],'The first '+VEH_KIND[k].name+' was built.');tune([[262,330,392],[1568,1976],[196,262,392],[392,523,659]][k])}
 // Hit a parked vehicle: it is taken apart, and what it cost comes back.
 function unbuildVeh(i,who){const vi=vehAt(i);if(vi<0)return false;const v=G.veh[vi],it=ITEMS.find(t=>VEH[t.id]===v.k);
  G.veh.splice(vi,1);for(const[k,n]of Object.entries(it.cost))pop(i,k,n);beep(180,.08);parkedNow();changed();return true}
 
-// The look: an open-top car with the driver showing, and a bike with its rider on top. Drawn with rectangles.
-function drawVeh(c,v,w){const x=Math.round(v.x),y=Math.round(v.y),col=VEH_COL[v.c||0],side=v.d>=2,r=v.d==3?1:-1,R=(a,b,wd,h,f)=>{c.fillStyle=f;c.fillRect(side&&r<0?2*x-a-wd:a,b,wd,h)};
- const head=()=>{if(w==null)return;const h=HERO[w][v.d][0];c.drawImage(sheet,h.x,h.y,16,12,x-8,y-(v.k?23:20),16,12)};
+// The look, drawn with rectangles: an open-top car with the driver's head showing, and two-wheelers (a bicycle, a motorbike,
+// a scooter) with the rider on top. w is the one driving and pw whoever rides along (-1 for nobody): in the car beside
+// the driver (behind them, seen from the side), on two wheels behind the rider.
+function drawVeh(c,v,w,pw=-1){const x=Math.round(v.x),y=Math.round(v.y),col=VEH_COL[v.c||0],side=v.d>=2,r=v.d==3?1:-1,R=(a,b,wd,h,f)=>{c.fillStyle=f;c.fillRect(side&&r<0?2*x-a-wd:a,b,wd,h)};
+ const K='#1a1628',M='#8d8a96',shine='rgba(255,255,255,.4)',lamp=v.d==0?'#f7c948':'#ef5d78';
  c.fillStyle='rgba(26,22,40,.3)';c.fillRect(x-(v.k?7:11),y-1,v.k?14:22,2);
  if(v.k==0){
-  head();
+  const head=(who,dx)=>{if(who==null||who<0)return;const h=HERO[who][v.d][0];c.drawImage(sheet,h.x,h.y,16,12,x-8+dx,y-20,16,12)};
+  if(pw<0)head(w,0);else if(side){head(pw,-7*r);head(w,2*r)}else{head(w,-4);head(pw,4)}
   if(side){R(x-12,y-11,24,8,'#1a1628');R(x-11,y-10,22,6,col);R(x-11,y-10,22,1,'rgba(255,255,255,.4)');R(x+3,y-15,2,5,'#1a1628');R(x+4,y-14,1,4,'#bfe3ff');
    R(x-9,y-5,6,5,'#1a1628');R(x+3,y-5,6,5,'#1a1628');R(x-7,y-3,2,1,'#8d8a96');R(x+5,y-3,2,1,'#8d8a96');R(x+11,y-9,1,2,'#f7c948');R(x-12,y-9,1,2,'#ef5d78')}
   else{R(x-9,y-11,18,8,'#1a1628');R(x-8,y-10,16,6,col);R(x-8,y-10,16,1,'rgba(255,255,255,.4)');
    if(v.d==0){c.globalAlpha=.55;R(x-7,y-14,14,3,'#bfe3ff');c.globalAlpha=1;R(x-7,y-15,14,1,'#1a1628')}
    R(x-9,y-4,3,4,'#1a1628');R(x+6,y-4,3,4,'#1a1628');const L=v.d==0?'#f7c948':'#ef5d78';R(x-7,y-8,2,2,L);R(x+5,y-8,2,2,L)}}
  else{
-  if(side){const ring=cx0=>{R(cx0-2,y-5,5,1,'#1a1628');R(cx0-2,y-1,5,1,'#1a1628');R(cx0-3,y-4,1,3,'#1a1628');R(cx0+3,y-4,1,3,'#1a1628')};ring(x-5);ring(x+6);
-   R(x-5,y-4,11,1,col);R(x-1,y-8,1,5,col);R(x+5,y-8,1,5,col);R(x-3,y-9,4,1,'#1a1628');R(x+4,y-9,3,1,'#1a1628')}
-  else{R(x-1,y-6,2,6,'#1a1628');R(x-5,y-9,10,1,'#1a1628');R(x-1,y-9,2,4,col)}
-  if(w!=null){const h=HERO[w][v.d][p_step(w)];blit(c,h,x-8,y-23)}}}
+  const rider=(who,dx,dy)=>{if(who==null||who<0)return;blit(c,HERO[who][v.d][who===w?p_step(who):0],x-8+dx,y+dy)};
+  if(v.k==1){
+   if(side){const ring=cx0=>{R(cx0-2,y-5,5,1,K);R(cx0-2,y-1,5,1,K);R(cx0-3,y-4,1,3,K);R(cx0+3,y-4,1,3,K)};ring(x-5);ring(x+6);
+    R(x-5,y-4,11,1,col);R(x-1,y-8,1,5,col);R(x+5,y-8,1,5,col);R(x-3,y-9,4,1,K);R(x+4,y-9,3,1,K);if(pw>=0)R(x-9,y-8,5,1,K)}
+   else{R(x-1,y-6,2,6,K);R(x-5,y-9,10,1,K);R(x-1,y-9,2,4,col)}}
+  else if(v.k==2){
+   if(side){const wheel=cx0=>{R(cx0-2,y-6,5,1,K);R(cx0-2,y-1,5,1,K);R(cx0-3,y-5,1,4,K);R(cx0+3,y-5,1,4,K);R(cx0-2,y-5,5,4,'#3a3450');R(cx0,y-4,1,2,M)};
+    R(x-10,y-6,7,1,M);wheel(x-6);wheel(x+7);R(x-3,y-8,6,3,'#5a5468');R(x-1,y-11,6,3,col);R(x-1,y-11,6,1,shine);R(x-8,y-10,7,2,K);R(x-9,y-8,4,1,col);
+    R(x+5,y-11,1,6,M);R(x+4,y-13,3,1,K);R(x+7,y-11,1,2,'#f7c948');R(x-10,y-9,1,1,'#ef5d78')}
+   else{R(x-1,y-6,3,6,K);R(x-3,y-10,7,4,col);R(x-3,y-10,7,1,shine);R(x-6,y-12,13,1,K);R(x-6,y-14,1,2,M);R(x+6,y-14,1,2,M);R(x-1,y-9,3,2,lamp)}}
+  else{
+   if(side){const wheel=cx0=>{R(cx0-1,y-4,3,1,K);R(cx0-1,y-1,3,1,K);R(cx0-2,y-3,1,2,K);R(cx0+2,y-3,1,2,K);R(cx0-1,y-3,3,2,'#3a3450')};wheel(x-5);wheel(x+6);
+    R(x-9,y-9,8,4,col);R(x-8,y-10,6,1,col);R(x-8,y-10,6,1,shine);R(x-2,y-5,7,1,K);R(x+4,y-11,2,6,col);R(x+4,y-11,1,6,'rgba(255,255,255,.3)');R(x+4,y-5,4,1,col);
+    R(x+5,y-14,1,3,M);R(x+3,y-14,4,1,K);R(x+6,y-13,1,1,'#f7c948');R(x-9,y-8,1,1,'#ef5d78');R(x-8,y-11,6,1,K)}
+   else{R(x-1,y-4,2,4,K);R(x-3,y-11,6,7,col);R(x-3,y-11,6,1,shine);R(x-5,y-13,10,1,K);R(x-1,y-12,2,1,M);R(x-1,y-10,2,2,lamp)}}
+  // Where they sit. Seen from the side the passenger is behind the rider; head on, a little above when coming
+  // this way (so drawn first, behind), and a little below going away (drawn after, nearer us).
+  const sy=v.k==1?-23:-24,dx=v.k==1?0:-2*r,back=side?[(v.k==1?-5:-7)*r,sy]:[0,v.d==1?sy+3:sy-3];
+  if(pw>=0&&v.d!=1)rider(pw,...back);rider(w,side?dx:0,sy);if(pw>=0&&v.d==1)rider(pw,...back)}}
 const p_step=w=>{const p=G.p[w];return p.walk?((p.step||0)*7&1):0};
 
 // ---------- town buildings ----------
@@ -2131,7 +2171,7 @@ function drawEmote(x,y,e){x=Math.round(x);y=Math.round(y);const r=(c,a,b,w,h)=>{
 // G.us: {'0-1':{d: the day it started, c:{hug: 3, ...}, q: best quiz score}}
 const US=[['hug','hug','hugs'],['kiss','kiss','kisses'],['hands','time holding hands','times holding hands'],['meal','meal shared','meals shared'],['sleep','night side by side','nights side by side'],
  ['dance','dance','dances'],['sit','cosy sit','cosy sits'],['bath','bath together','baths together'],['fire','evening by the fire','evenings by the fire'],['kite','kite flown together','kites flown together'],
- ['wish','wish on a star','wishes on a star'],['gift','gift','gifts'],['quiz','quiz','quizzes'],['danceoff','dance-off','dance-offs'],['arm','arm wrestle','arm wrestles'],['spank','cheeky spank','cheeky spanks']];
+ ['wish','wish on a star','wishes on a star'],['gift','gift','gifts'],['quiz','quiz','quizzes'],['danceoff','dance-off','dance-offs'],['arm','arm wrestle','arm wrestles'],['ride','ride together','rides together'],['spank','cheeky spank','cheeky spanks']];
 const LOVE_TITLES=[[0,'Just met'],[5,'Friends'],[KISS_AT,'Sweethearts'],[40,'Head over heels'],[SLEEP_AT,'Soulmates'],[250,'Two halves of one heart'],[500,'Forever and always']];
 const titleOf=n=>LOVE_TITLES.filter(t=>n>=t[0]).at(-1)[1];
 function usAdd(a,b,what){if(guest()||a==b||!(a>=0&&b>=0)||!what)return;const u=G.us[pairKey(a,b)]??={d:G.day,c:{},q:0};u.c[what]=(u.c[what]|0)+1;return u}
@@ -2917,7 +2957,7 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='7'||name=='8'){x.save();x.scale(.8,.8);drawVeh(x,{k:VEH[name],x:10,y:17,d:3,c:name=='7'?4:1},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -3014,7 +3054,9 @@ function press_(code){
   if(code==EMO_KEY[k]){if(!B&&p.on)openEmote(k,w);return}
   // In a building: the love key and hit talk or use what is in front; nothing gets built.
   if(p.bi>=0&&!B&&!(code in MOVE[k])){if(ACT[k][code]==useNext)useNext(p);else if(ACT[k][code]==usePlace){beep(90,.1);hint('Nothing can be built indoors.')}else roomUse(p,w);return}
-  // In a car or on a bike: the love key gets out, hit sounds the horn or the bell, nothing gets built.
+  // Riding along: the love key gets off; nothing else does anything (the driver steers).
+  if(riding(p)&&!B){if(code==LOVE_KEY[k]){hopOff(p,w);return}if(code in ACT[k])return}
+  // Driving: the love key gets out, hit sounds the horn or the bell, nothing gets built.
   if(p.pose>=6&&!B){if(code==LOVE_KEY[k]){getOut(p,w);return}if(code in ACT[k]){if(ACT[k][code]==useHit)honk(p);return}}
   // At the piano, the direction keys play notes.
   if(p.pose==5&&!B&&code in MOVE[k]){pianoKey(p,w,MOVE[k][code]);return}
@@ -3091,6 +3133,7 @@ function update(dt){
   const d=B||asleep(w)?[]:heldBy(w),moved=poseMove(p,w,d);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
   if(p.bi>=0){roomMove(p,w,d,dt,moved);return}
+  if(riding(p)){ride(p,w);return}
   if(p.pose>=6){drive(p,w,d,dt);return}
   if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||moved)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
@@ -3431,7 +3474,8 @@ function draw(){
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p)||inRoom(p))continue;
   if(p.pose==1&&SEAT[G.o[tileOf(p)]])continue; // drawn on the seat
   if(p.pose==2){actor(n++,null,0,0,p.y,false,()=>drawLying(w));continue}
-  if(p.pose>=6){const vv=G.veh.find(v=>v.by==w);actor(n++,null,0,0,p.y,false,()=>drawVeh(cx,{k:p.pose-6,x:p.x,y:p.y,d:p.dir,c:vv?vv.c:w},w));continue}
+  if(riding(p))continue; // drawn with the vehicle they ride in
+  if(p.pose>=6){const vv=G.veh.find(v=>v.by==w),pw=G.p.findIndex(q=>q.on&&q.pose==10+w);actor(n++,null,0,0,p.y,false,()=>drawVeh(cx,{k:p.pose-6,x:p.x,y:p.y,d:p.dir,c:vv?vv.c:w},w,pw));continue}
   const h=heroAt(w);
   // Out in the rain, a player opens an umbrella in their own colour.
   if(wet()&&!sheltered(p))actor(n++,null,0,0,p.y,false,()=>{cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.y)-1,h[0].w-6,2);blit(cx,h[0],h[1],h[2]);umbrellaOf(p,h[1]+8,h[2]+19,PC[w])});
