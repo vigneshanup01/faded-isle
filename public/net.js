@@ -5,6 +5,8 @@
 //                    text: w world, s stats, e event, b memory book
 //   guest to host    1 moved: [flags, x u16, y u16]      2 action: [kind, flags, x u16, y u16, a, b]
 //                    text: a note, a house's name, a pet's name or a tune (through the Room, which stamps who wrote it)
+// Emotes, the games in the buildings (quiz answers, dance scores, arm-wrestling presses) are short actions too; the island's device
+// tells everyone what happens as events: emo, quiz, dance, arm0, arm, gameoff.
 // Flags: direction (2 bits), walking 4, swinging 8, and the pose (sitting 1, lying 2, fishing 3, dancing 4, at the piano 5) times 16, and 128 while flying a kite.
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
@@ -99,7 +101,7 @@ function promote(left,here){
  for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
- fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1]),
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1,f.bi>=0?f.bi:-1]),us:G.us,mu:museumBits(),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
  ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by]),bd:(G.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0]),bi:G.p.map(p=>p.bi>=0?p.bi:-1)});
@@ -147,7 +149,8 @@ function receive(d){
   if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,17))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
-  if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,75))pianoNote(e[1],e[2]|0)}
+  if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,75))pianoNote(e[1],e[2]|0);
+  funEvent(e)}
  if(m.k=='b'&&Array.isArray(m.b)){G.book=okBook(m.b);if($('book').open)showBook()}
 }
 // Everything from the network is checked before use: it is another person's data.
@@ -160,7 +163,7 @@ function readStats(m){
  foes=arr(m.fo).filter(e=>Array.isArray(e)&&FKIND[e[1]]).map(e=>{const f=keep(foes,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true}));f.kind=FKIND[e[1]];f.by=B&&B.id==f.id?net.slot:e[2]|0;return f});
  const oldF=folk,oldP=G.pals;
  folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
- town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;return f});
+ town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;const bi=num(e[3],0,BLD.length-1)?e[3]|0:-1;if(bi!=f.bi)f.vn=null;f.bi=bi;return f});G.us=okUs(m.us);G.mu=num(m.mu,0,255)?m.mu|0:0;
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
@@ -171,7 +174,7 @@ function readStats(m){
  // The level: a new one paints its own colours, and everyone lands next to the plane.
  if(num(m.lvl,0,LAST)&&Number.isInteger(m.lvl)&&m.lvl!=G.lvl){G.lvl=m.lvl;setLevel(m.lvl);camSnap=true;for(const p of G.p)p.jump=true;net.fresh=true}
  G.top=num(m.top,0,LAST)?m.top|0:0;
- G.sleep=arr(m.sl).filter(z=>Array.isArray(z)&&num(z[0],0,3)&&num(z[1],0,3)&&z[0]!=z[1]&&num(z[2],0,N-1)&&G.o[z[2]]=='e').slice(0,2).map(z=>[z[0]|0,z[1]|0,z[2]|0,num(z[3],0,PILLOW_STEPS)?z[3]|0:0,num(z[4],0,PILLOW.length-1)?z[4]|0:-1]);G.beat=slots(m.bt);G.tired=slots(m.td);
+ G.sleep=arr(m.sl).filter(z=>Array.isArray(z)&&num(z[0],0,3)&&num(z[1],0,3)&&z[0]!=z[1]&&num(z[2],0,N-1)&&G.o[z[2]]=='e').slice(0,2).map(z=>[z[0]|0,z[1]|0,z[2]|0,num(z[3],0,PILLOW_STEPS)?z[3]|0:0,num(z[4],0,4095)?z[4]|0:-1]);G.beat=slots(m.bt);G.tired=slots(m.td);
  if(Array.isArray(m.bo)&&num(m.bo[0],0,W*T)&&num(m.bo[1],0,H*T)){const by=slots(m.bo.slice(2,6));G.boat=G.boat||{};G.boat.x=m.bo[0];G.boat.y=m.bo[1];G.boat.by=by}
  hands=arr(m.hd).filter(h=>Array.isArray(h)&&num(h[0],0,3)&&num(h[1],0,3)&&h[0]!=h[1]).map(h=>[h[0]|0,h[1]|0]);
 }
@@ -198,7 +201,7 @@ function fromGuest(v){
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
-  if(kind=='a'&&(a==7?b<PILLOW.length:(a<=6||a==8||a==9)&&b<=3))loveAct(s,a,b);
+  if(kind=='a'&&(a==7?b<3:(a<=6||a==8||a==9)&&b<=3))loveAct(s,a,b);
   if(kind=='c')cozy(s,a,b);
   if(kind=='v')fly(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}

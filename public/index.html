@@ -37,14 +37,14 @@
 </section>
 <footer>
  <section class="p1"><h2 id="h1"><span id="l1">Player 1</span> <b class="lv" id="v1"></b> <i id="t1"></i></h2><div class="bar" id="b0"></div>
-  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face (sit, cook, fish, pet, notes, piano, bath, hammock, gifts and more), or love: hold hands, hug, kiss</span> <span><kbd>1</kbd>–<kbd>7</kbd> at the piano: C to B, with <kbd>Shift</kbd> for sharps, <kbd>-</kbd> <kbd>=</kbd> octave</span></p></section>
+  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face (sit, cook, fish, pet, notes, piano, bath, hammock, gifts and more), or love: hold hands, hug, kiss</span> <span><kbd>Q</kbd> emote: a heart, a note, a wave</span> <span><kbd>1</kbd>–<kbd>7</kbd> at the piano: C to B, with <kbd>Shift</kbd> for sharps, <kbd>-</kbd> <kbd>=</kbd> octave</span></p></section>
  <section class="p2" id="sec2"><h2 id="h2"><span id="l2">Player 2</span> <b class="lv" id="v2"></b> <i id="t2"></i></h2><div class="bar" id="b1"></div>
-  <p class="keys"><span><kbd>Arrows</kbd> move</span> <span><kbd>,</kbd> hit, water, talk</span> <span><kbd>.</kbd> place</span> <span><kbd>/</kbd> next item</span> <span><kbd>L</kbd> use, or love</span></p></section>
+  <p class="keys"><span><kbd>Arrows</kbd> move</span> <span><kbd>,</kbd> hit, water, talk</span> <span><kbd>.</kbd> place</span> <span><kbd>/</kbd> next item</span> <span><kbd>L</kbd> use, or love</span> <span><kbd>K</kbd> emote</span></p></section>
 </footer>
 <div id="pad"><div>
  <i></i><button data-k="KeyW" aria-label="Up">▲</button><i></i>
  <button data-k="KeyA" aria-label="Left">◀</button><button data-k="KeyS" aria-label="Down">▼</button><button data-k="KeyD" aria-label="Right">▶</button>
-</div><div class="act"><button data-k="KeyF">Hit</button><button data-k="KeyG">Place</button><button data-k="KeyE">Use</button></div></div>
+</div><div class="act"><button data-k="KeyF">Hit</button><button data-k="KeyG">Place</button><button data-k="KeyE">Use</button><button data-k="KeyQ">Feel</button></div></div>
 
 <dialog id="net" aria-labelledby="nett"><h2 id="nett">Play online</h2>
  <p id="netabout"></p>
@@ -58,6 +58,7 @@
  <form id="noteform"><label for="notein">Leave a note for whoever comes by</label><input id="notein" maxlength="80" autocomplete="off" placeholder="Back soon. The soup is still warm."><div class="row"><button>Leave note</button><button type="button" id="notetake">Take it away</button><button type="button" id="noteclose">Close</button></div></form>
 </dialog>
 <dialog id="book" aria-labelledby="bookt"><h2 id="bookt">Memories</h2>
+ <div id="us" hidden></div>
  <p id="bookempty">Nothing yet. Firsts and special nights on the island are written down here.</p>
  <ol id="booklist"></ol>
  <div class="row"><button id="bookclose">Close</button></div>

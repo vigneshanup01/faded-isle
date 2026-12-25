@@ -281,9 +281,12 @@ const LOVE_ACTS=['Hold hands','Hug','Kiss'],LOVE_PTS=[1,3,5];
 // Two players can share a bed once they have more love than SLEEP_AT; a cheeky spank, with no asking, once they have more than SPANK_AT.
 const SLEEP_AT=100,SPANK_AT=150;
 // Pillow talk: in bed, the two of you take turns. One picks a question from three, the other picks one of three answers.
-// Each of you answers three, and then you fall asleep. Six questions a night: each night offers all eighteen once.
-const PILLOW_EACH=3,PILLOW_STEPS=PILLOW_EACH*2*2;
-const PILLOW=[
+// Each of you answers three, and then you fall asleep. Six questions a night, from eighteen on offer.
+// The full list (over a thousand) is in pillow.txt, one line each (question|answer|answer|answer), kept as plain lines
+// and only split when shown. It is fetched the first time anyone gets into a bed, so it costs
+// nothing until then; each night offers the next eighteen. These few are the fallback if it cannot be fetched.
+const PILLOW_EACH=3,PILLOW_STEPS=PILLOW_EACH*2*2,PILLOW_NIGHT=PILLOW_EACH*2*3;
+let PILLOW=[
  ['What did you first notice about me?',['Your smile, that very first morning.','How you never gave up on a grey patch of ground.','Honestly? That you took all the wood.']],
  ['If the whole island were ours, where would you take me?',['The beach at sunset, just the two of us.','Anywhere, as long as you hold my hand.','Up the mountain, to count the stars.']],
  ['Do you remember our first hug?',['I think about it more than I say.','You were so warm. I did not want to let go.','Of course. You stepped on my foot.']],
@@ -360,7 +363,7 @@ function upgrade(s){
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  // The cosy things: meals cooked, peaceful nights, notes on tables, the memory book, and who owns which pet.
- s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);s.bld=okBld(s.bld);
+ s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);s.bld=okBld(s.bld);s.us=okUs(s.us);s.fav=s.fav&&Number.isInteger(s.fav.d)&&Number.isInteger(s.fav.m)?{d:s.fav.d,m:s.fav.m}:{d:0,m:0};s.hol=typeof s.hol=="string"?s.hol.slice(0,40):"";if(!/^\d{4}-\d\d-\d\d$/.test(s.born||""))s.born=ymd(new Date());
  if(!s.seen||typeof s.seen!='object'||Array.isArray(s.seen))s.seen={};
  if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals){q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;q.nm=typeof q.nm=='string'?clean(q.nm,PET_NAME):''}
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
@@ -368,7 +371,7 @@ function upgrade(s){
  s.top=Number.isInteger(s.top)&&s.top>=0&&s.top<=LAST?s.top:s.won?1:0;
  if(!s.maps||typeof s.maps!='object')s.maps={};for(const k in s.maps)if(!(k>=0&&k<=LAST&&k!=s.lvl&&unpack(s.maps[k],+k)))delete s.maps[k];
  s.beat=slots(s.beat);s.tired=slots(s.tired);s.boat=okBoat(s.boat);s.sleep=[];
- for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=TOWN_X*T+8+i*16;p.y??=MID*T+14;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.bi=-1;p.rin=false;p.work=0;p.buzz=0;p.inB=false;p.zz=false;p.pose=0;p.kite=false}
+ for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=TOWN_X*T+8+i*16;p.y??=MID*T+14;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.bi=-1;p.rin=false;p.work=0;p.buzz=0;p.emoT=0;p.inB=false;p.zz=false;p.pose=0;p.kite=false}
  s.sleep=[];
  return s;
 }
@@ -580,6 +583,7 @@ function townLine(f){
  else if(colourPct<COLOUR_NEED)ctx.push('Enough homes now. The town is still a bit grey, though. More lamps, more floors.');
  else ctx.push('The town is ready. Something is coming tonight. Have some crops with you.');
  if(hands.length)ctx.push('Look at you two, holding hands. Lovely.');
+ {const h=holiday();if(h)ctx.unshift(...h.say)}
  const k=f.n++,line=k%2?ctx[(k>>1)%ctx.length]:P.lines[(k>>1)%P.lines.length];return line;
 }
 function townTalk(f,who){
@@ -607,12 +611,14 @@ function townTick(dt){
   for(const f of here.slice(0,Math.max(0,here.length-want))){if(f.sit>=0)npcUp(f);f.path=null;f.goSit=-1;f.out=true;f.leave=12;const d=doors.sort((a,b)=>Math.hypot(cx8(a)-f.x,cy8(a)-f.y)-Math.hypot(cx8(b)-f.x,cy8(b)-f.y))[0];
    if(d!=null){const o=outside(d)||[cx8(d),cy8(d)];f.tx=o[0];f.ty=o[1]}else f.leave=0}}
  for(const f of town){
+  // In a building: out again after a while, at closing time, or when it is time to go home.
+  if(f.bi>=0){if(!f.out&&(f.inT-=dt)>0&&bldOf(f.bi)&&bldOpen(BLD[f.bi])){f.walk=false;continue}f.bi=-1;f.vn=null;f.tx=f.x;f.ty=f.y;f.wait=1+Math.random()*2}
   if(f.out&&((f.leave-=dt)<0||Math.hypot(f.tx-f.x,f.ty-f.y)<2)){f.gone=true;continue}
   // On a visit: sitting a while, or on the way to a seat or back out, a tile at a time.
   if(f.sit>=0){if(SEAT[G.o[f.sit]]&&(f.sitT-=dt)>0){f.walk=false;continue}npcUp(f)}
   // Someone playing the piano close by: stop and listen.
   if(!f.out&&!(f.sit>=0)&&listening(f)){f.walk=false;f.tx=f.x;f.ty=f.y;f.path=null;f.goSit=-1;continue}
-  if(Math.hypot(f.tx-f.x,f.ty-f.y)<=1.5){if(f.path?.length)follow(f,f.path);else if(f.goSit>=0){npcSit(f);continue}}
+  if(Math.hypot(f.tx-f.x,f.ty-f.y)<=1.5){if(f.path?.length)follow(f,f.path);else if(f.goSit>=0){npcSit(f);continue}else if(f.goB>=0){intoBld(f);continue}}
   const dx=f.tx-f.x,dy=f.ty-f.y,m=Math.hypot(dx,dy);
   if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s,ox=f.x,oy=f.y;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
    // Caught on a road (one laid under them): any free way off it will do.
@@ -621,7 +627,7 @@ function townTick(dt){
    if(ok(nx,ny)){f.x=nx;f.y=ny}else if(ok(nx,f.y))f.x=nx;else if(ok(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}
    // Up against a wall, only creeping along it: give up on that spot and pick another soon.
    if(Math.hypot(f.x-ox,f.y-oy)<s*.4){if((f.stuck=(f.stuck||0)+dt)>.5){f.stuck=0;f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=.5+Math.random();f.path=null;f.goSit=-1}}else f.stuck=0}
-  else{f.walk=false;if(!f.out&&campAt>=0){campTo(f,dt);continue}f.camp=false;if((f.wait-=dt)<0){f.wait=2+Math.random()*5;if(!f.out&&Math.random()<.25&&visit(f))continue;const t=stroll(f);if(t){f.tx=t[0];f.ty=t[1]}}}
+  else{f.walk=false;if(!f.out&&campAt>=0){campTo(f,dt);continue}f.camp=false;if((f.wait-=dt)<0){f.wait=2+Math.random()*5;if(!f.out&&Math.random()<.2&&goBld(f))continue;if(!f.out&&Math.random()<.25&&visit(f))continue;const t=stroll(f);if(t){f.tx=t[0];f.ty=t[1]}}}
  }
  if(town.some(f=>f.gone))town=town.filter(f=>!f.gone);
 }
@@ -841,7 +847,7 @@ const changed=()=>{checkRoofs();rooms();recolour();hud();save()};
 function pop(i,kind,n){G.inv[kind]+=n;showPop(i,kind,n);tell('pop',i,kind,n)}
 function showPop(i,kind,n){for(let k=0;k<Math.min(n,8);k++)bits.push({icon:kind,x:i%W*T+(k-(Math.min(n,8)-1)/2)*7,y:(i/W|0)*T-4,vy:-16,t:1+k*.1})}
 function chips(i,c){if(!calm)for(let k=0;k<5;k++)bits.push({x:i%W*T+8+rnd(9)-4,y:(i/W|0)*T+6,vx:rnd(50)-25,vy:-30-rnd(20),g:160,t:.4,c})}
-const near=(list,p,r=13)=>list.find(f=>Math.hypot(f.x-(p.x+DIR[p.dir][0]*12),f.y-(p.y+DIR[p.dir][1]*12))<(typeof r=='function'?r(f):r));
+const near=(list,p,r=13)=>list.find(f=>!(f.bi>=0)&&Math.hypot(f.x-(p.x+DIR[p.dir][0]*12),f.y-(p.y+DIR[p.dir][1]*12))<(typeof r=='function'?r(f):r));
 function hit(p,who){
  const v=near(folk,p);
  if(v){const L=FOLK[v.kind];
@@ -1033,18 +1039,29 @@ function openPlane(k,w){
  pick={k,w,plane:1,opts,sel:Math.min(G.top,G.lvl+1)};beep(560,.03);drawPick();
 }
 // Pillow talk: the questions on offer, or the answers to the one just asked. Up and down choose; hit or the love key says it.
+// pillowLoad() starts the fetch and says whether it is over (with the full list, or with the fallback if it failed).
+let pillowGot=0;
+// A line from the file is split only when it is shown: pillowQ(i) is [question, [three answers]] either way.
+const pillowQ=i=>{const e=PILLOW[i];if(typeof e!='string')return e;const p=e.split('|');return[p[0],p.slice(1)]};
+function pillowLoad(){
+ if(pillowGot)return pillowGot>1;pillowGot=1;
+ fetch('pillow.txt').then(r=>r.ok?r.text():'').then(t=>{const a=t.split('\n').filter(l=>l);if(a.length>=PILLOW.length&&a.length<4096&&a.every(l=>/^[^|]+(\|[^|]+){3}$/.test(l)))PILLOW=a}).catch(()=>{}).finally(()=>{pillowGot=2});
+ return false;
+}
+// Which question the j-th of the three on offer is. Both devices work it out the same way, so a guest only sends 0, 1 or 2.
+function pillowAsk(z,j){const n=PILLOW.length;return((z[2]*7+G.day*PILLOW_NIGHT)%n+(z[3]>>1)*3+j)%n}
 function openPillow(k,w){
- const z=sleepOf(w);if(!z||talked(z)||turnOf(z)!=w)return;const other=z[0]==w?z[1]:z[0],ask=!(z[3]&1),e=z[3]>>1,seed=(z[2]+G.day*5)%PILLOW.length;
- const opts=ask?[0,1,2].map(j=>{const i=(seed+e*3+j)%PILLOW.length;return{i,label:PILLOW[i][0]}}):PILLOW[z[4]]?.[1].map((t,i)=>({i,label:t}));if(!opts)return;
+ const z=sleepOf(w);if(!z||talked(z)||turnOf(z)!=w||!pillowLoad())return;const other=z[0]==w?z[1]:z[0],ask=!(z[3]&1),e=z[3]>>1;
+ const opts=ask?[0,1,2].map(j=>({i:j,label:pillowQ(pillowAsk(z,j))[0]})):PILLOW[z[4]]&&pillowQ(z[4])[1].map((t,i)=>({i,label:t}));if(!opts)return;
  opts.push({act:6,label:'Get up'});
- pick={k,w,to:other,pillow:1,step:z[3],title:ask?'Ask player '+(other+1)+' something ('+(Math.floor(e/2)+1)+' of '+PILLOW_EACH+')':'Player '+(other+1)+': "'+PILLOW[z[4]][0]+'"',opts,sel:0};
+ pick={k,w,to:other,pillow:1,step:z[3],title:ask?'Ask player '+(other+1)+' something ('+(Math.floor(e/2)+1)+' of '+PILLOW_EACH+')':'Player '+(other+1)+': "'+pillowQ(z[4])[0]+'"',opts,sel:0};
  pillowSeen=z[2]+':'+z[3];beep(560,.03);drawPick();
 }
 let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null||pick.emo||pick.quiz){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
  const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
@@ -1053,6 +1070,8 @@ function drawPick(){
 function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
+ if(pick.emo){closePick();if(o.e>=0)emote(w,o.e);return}
+ if(pick.quiz){closePick();quizLast=null;guest()?send('c',p,19,o.j):quizAnswer(w,o.j);return}
  if(pick.palI!=null){const j=pick.palI;closePick();if(o.act==-5)openName(w,2,j);else if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
@@ -1068,8 +1087,8 @@ function choosePick(){
 // These run on the device that owns the island.
 function loveAct(from,act,to){
  if(act==7){const z=sleepOf(from);if(!z||talked(z)||turnOf(z)!=from||!Number.isInteger(to))return;
-  const ask=!(z[3]&1);if(ask?!(to>=0&&to<PILLOW.length):!(to>=0&&to<3&&PILLOW[z[4]]))return;
-  const line=ask?PILLOW[to][0]:PILLOW[z[4]][1][to];if(ask)z[4]=to;else G.love[pairKey(z[0],z[1])]=loveOf(z[0],z[1])+1;
+  const ask=!(z[3]&1);if(!(to>=0&&to<3)||!ask&&!PILLOW[z[4]])return;
+  const q=ask?pillowAsk(z,to):z[4],line=ask?pillowQ(q)[0]:pillowQ(q)[1][to];if(ask)z[4]=q;else G.love[pairKey(z[0],z[1])]=loveOf(z[0],z[1])+1;
   z[3]++;if(talked(z))tune([392,330,262,196]);
   for(const w of new Set([z[0],z[1]]))talk('Player '+(from+1),talked(z)?line+' (You drift off to sleep.)':line,w);
   hud();return}
@@ -1094,6 +1113,7 @@ function loveAct(from,act,to){
 }
 function doLove(a,b,kind){
  const key=pairKey(a,b);
+ {const U=['hands','hug','kiss',,,'sleep',,,'meal','spank'][kind];if(U&&!(kind==8&&!(G.meal>0))&&!(kind==5&&!canSleep(a,b))&&!(kind==0&&holding(a,b)))usAdd(a,b,U)}
  // A meal shared: it is eaten, and you both feel it.
  if(kind==8){if(!(G.meal>0))return;G.meal--;const tea=teaParty(a,b),pic=!tea&&picnic(a,b),n=tea||pic?6:4,k=tea?16:pic?13:9;G.love[key]=loveOf(a,b)+n;showLove(a,b,k,n);tell('love',a,b,k,n);
   moment((tea?'tea':pic?'pic':'m')+key,'Player '+(a+1)+' and player '+(b+1)+(tea?' had a tea party.':pic?' had a picnic on a rug.':' shared a meal.'));hud();save();return}
@@ -1103,7 +1123,7 @@ function doLove(a,b,kind){
  if(kind==9){const n=now-(cool['9'+key]??-99)>20?1:0;cool['9'+key]=now;if(n)G.love[key]=loveOf(a,b)+n;showLove(a,b,17,n);tell('love',a,b,17,n);hud();save();return}
  if(kind==0&&!holding(a,b)){hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));hands.push([a,b]);cool['h'+key]=now}
  const counts=kind==0||now-(cool[kind+key]??-99)>20;if(kind)cool[kind+key]=now;
- const n=counts?LOVE_PTS[kind]:0;if(n)G.love[key]=loveOf(a,b)+n;
+ const n=counts?LOVE_PTS[kind]*(holiday()?.love?2:1):0;if(n)G.love[key]=loveOf(a,b)+n;
  moment('hgk'[kind]+key,'Player '+(a+1)+' and player '+(b+1)+[' held hands for the first time.',' shared their first hug.',' shared their first kiss.'][kind]);
  showLove(a,b,kind,n);tell('love',a,b,kind,n);hud();save();
 }
@@ -1148,6 +1168,7 @@ function sleepTick(dt){
   if(z)p.zzAt=bedOf(w);p.zz=z}
  for(let w=0;w<4;w++)if(!mine.includes(w))G.p[w].zz=asleep(w);
  if(pick?.pillow){const z=sleepOf(pick.w);if(!z||z[3]!=pick.step||turnOf(z)!=pick.w)closePick()}
+ if(G.sleep.length)pillowLoad();
  if(!pick&&!B)for(const w of mine){const z=sleepOf(w);if(z&&!talked(z)&&turnOf(z)==w&&pillowSeen!=z[2]+':'+z[3]){openPillow(mine.indexOf(w),w);break}}
  if(guest())return;
  // A bed that is gone wakes whoever was in it.
@@ -1247,7 +1268,7 @@ function cookHere(p,w){
  if(G.meal>=MEAL_MAX){beep(90,.1);hint('You have '+MEAL_MAX+' meals ready. Share some first.');return}
  doCozy(p,w,1)}
 // These run on the device that owns the island. a: 1 cook, 2 a fish caught, 3 a meal for townsperson b, 4 a wish, 5 pet b.
-function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}const i=facing(p);
+function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}const i=facing(p);
  // Into a vehicle, and out of it (the one getting out was in it, where they are now).
  if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
  if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
@@ -1256,7 +1277,7 @@ function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,
  if(a==2){if(!fishable(i)||now-(cool['f'+w]??-9)<2)return;cool['f'+w]=now;pop(tileOf(p),'food',1);moment('fish'+w,'Player '+(w+1)+' caught a fish.');hud();save();return}
  if(a==3){const f=town.find(f=>f.id==b);if(!f||G.meal<1||Math.hypot(f.x-p.x,f.y-p.y)>40)return;G.meal--;const P_=TOWNSFOLK[f.k],g=['wood','stone','seed'][f.k%3];
   pop(tileOf(p),g,3);f.wait=Math.max(f.wait,3);talk(P_.name,THANKS[f.k%THANKS.length]+' Here, take some '+g+'.',w);moment('meal'+f.k,'Player '+(w+1)+' gave '+P_.name+' a warm meal.');hud();save();return}
- if(a==4){const with_=[];for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==2&&gap(w,o)<=24){with_.push(o);const key=pairKey(w,o);G.love[key]=loveOf(w,o)+3;showLove(w,o,10,3);tell('love',w,o,10,3)}
+ if(a==4){const with_=[];for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==2&&gap(w,o)<=24){with_.push(o);usAdd(w,o,'wish');const key=pairKey(w,o);G.love[key]=loveOf(w,o)+3;showLove(w,o,10,3);tell('love',w,o,10,3)}
   moment(null,'Player '+(w+1)+(with_.length?' and player '+(with_[0]+1):'')+' made a wish on a shooting star.');hud();save();return}
  if(a==5){const f=G.pals[b];if(!f||Math.hypot(f.x-p.x,f.y-p.y)>44)return;const K=FOES[f.kind];
   if(!(f.own>=0)){for(const q of G.pals)if(q.own==w)q.own=-1;f.own=w;talk(K.name,K.name+' wants to come with you, and follows you around now. Press '+loveKeyFor(w)+' next to it to pet it, or to let it go.',w);moment('pet'+w+f.kind,'Player '+(w+1)+' adopted '+K.name+'.');save()}
@@ -1272,7 +1293,7 @@ function cozyTick(dt){if((cozyT+=dt)<1)return;cozyT=0;
   const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,bath=sit&&G.o[tileOf(A)]=='A'&&tileOf(A)==tileOf(Bq),dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,kite=!sit&&!dance&&A.on&&Bq.on&&A.kite&&Bq.kite&&gap(a,b)<=56,fire=!sit&&!dance&&!kite&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
   if(!sit&&!fire&&!dance&&!kite){cool[key]=0;continue}
   if((cool[key]=(cool[key]||0)+1)<(bath?6:sit||kite?10:dance?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:7;
-  G.love[pairKey(a,b)]=loveOf(a,b)+1;showLove(a,b,kind,1);tell('love',a,b,kind,1);
+  G.love[pairKey(a,b)]=loveOf(a,b)+1;usAdd(a,b,bath?'bath':sit?'sit':dance?'dance':kite?'kite':'fire');showLove(a,b,kind,1);tell('love',a,b,kind,1);
   moment((bath?'ba':sit?'c':dance?'d':kite?'k':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(bath?' shared a bath.':sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':' kept warm by the fire together.'));hud()}
  reqTick();melt();stories()}
 // Lying on a rug under a clear night sky, now and then a star shoots across. Each player can wish on it once.
@@ -1283,7 +1304,7 @@ function starTick(dt){if(star&&(star.t-=dt)<=0)star=null;
 // The memory book: the island remembers firsts and special nights. Kept by the device that owns the island.
 function moment(key,text){if(!G||guest())return;if(key){if(G.seen[key])return;G.seen[key]=1}else if(G.book.some(e=>e[0]==G.day&&e[2]==text))return;
  G.book.push([G.day,season(),String(text).slice(0,140)]);if(G.book.length>BOOK_MAX)G.book.shift();if($('book').open)showBook()}
-function showBook(){$('booklist').replaceChildren(...G.book.slice().reverse().map(e=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent='Day '+e[0]+', '+SEASONS[e[1]]+'. ';li.append(b,e[2]);return li}));$('bookempty').hidden=G.book.length>0}
+function showBook(){showUs();$('booklist').replaceChildren(...G.book.slice().reverse().map(e=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent='Day '+e[0]+', '+SEASONS[e[1]]+'. ';li.append(b,e[2]);return li}));$('bookempty').hidden=G.book.length>0}
 $('bookbtn').onclick=e=>{e.currentTarget.blur();showBook();down[0]=[];down[1]=[];$('book').showModal()};
 $('bookclose').onclick=()=>$('book').close();
 // Notes on tables. Text is only ever shown with textContent.
@@ -1437,7 +1458,7 @@ function cozy2(w,a,b,p,i){
  if(a==7){if(G.o[i]!='G')return;const g=G.things[i],from=g?g[0]:-1;
   if(from==w){talk('Gift','You wrapped this one. Leave it for someone else to find.',w);return}
   G.o[i]='';delete G.things[i];const thing=GIFTS[rnd(GIFTS.length)],r=['wood','stone','seed'][rnd(3)];pop(i,r,3);tune([523,659,784,1047]);
-  if(from>=0){const key=pairKey(from,w);G.love[key]=loveOf(from,w)+3;if(G.p[from].on){showLove(from,w,14,3);tell('love',from,w,14,3)}}
+  if(from>=0){usAdd(from,w,'gift');const key=pairKey(from,w);G.love[key]=loveOf(from,w)+3;if(G.p[from].on){showLove(from,w,14,3);tell('love',from,w,14,3)}}
   talk(from>=0?'A gift from player '+(from+1):'A gift','Inside: '+thing+', and 3 '+r+'.',w);
   moment(from>=0?'gift'+pairKey(from,w):'gift','Player '+(w+1)+' opened a gift'+(from>=0?' from player '+(from+1):'')+': '+thing+'.');changed();return}
  if(a==8){if(p.pose!=5||!(b<76)||now-(cool['pn'+w]??-9)<.06)return;cool['pn'+w]=now;if(!mine.includes(w))pianoNote(w,b);tell('piano',w,b);moment('piano','Someone played the piano for the first time.');return}
@@ -1473,7 +1494,7 @@ function bubbles(X,Y){if(calm)return;for(let k=0;k<3;k++){const q=(now*.7+k/3)%1
 function footprints(){if(!steps.length)return;cx.fillStyle='#1a1628';for(const s of steps){const a=1-(now-s[2])/14;if(a<=0)continue;cx.globalAlpha=a*.28;cx.fillRect(Math.round(s[0])-1,Math.round(s[1])-2,s[3]?2:3,s[3]?3:2)}cx.globalAlpha=1}
 function hammockZs(x,y){if(calm)return;for(let k=0;k<2;k++){const q=(now*.5+k/2)%1,X=x+6+Math.round(q*5),Y=y-16-Math.round(q*10);cx.fillStyle='rgba(251,246,234,'+(1-q).toFixed(2)+')';
  cx.fillRect(X,Y,3,1);cx.fillRect(X+1,Y+1,1,1);cx.fillRect(X,Y+2,3,1)}}
-function askMarks(seen){const r=reqOpen();if(!r)return;for(const f of town)if(f.k==r.k&&!(f.sit>=0)&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x)-1,y=Math.round(f.y)-(wet()&&!sheltered(f)?40:32)-(calm?0:Math.round(Math.abs(Math.sin(now*3))*2));
+function askMarks(seen){const r=reqOpen();if(!r)return;for(const f of town)if(f.k==r.k&&!(f.sit>=0)&&!(f.bi>=0)&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x)-1,y=Math.round(f.y)-(wet()&&!sheltered(f)?40:32)-(calm?0:Math.round(Math.abs(Math.sin(now*3))*2));
  cx.fillStyle='#1a1628';cx.fillRect(x-1,y-1,4,10);cx.fillStyle='#f7c948';cx.fillRect(x,y,2,5);cx.fillRect(x,y+6,2,2)}}
 // A rainbow after rain: six faint arcs, for about a minute.
 function rainbow(t){const a=Math.min(1,t/6,(70-t)/10)*.3;if(a<=0)return;cx.save();cx.globalAlpha=a;cx.lineWidth=3;
@@ -1670,7 +1691,7 @@ const BLD=[
    ['plinth',.8,3.6,.8,.8,{c:'#6db1f5',use:'ex',t:'A blue vase from the first island. Nobody knows who painted it.'}],['plinth',2.4,3.6,.8,.8,{c:'#f7c948',use:'ex',t:'A golden shell. The tide brought it in on the longest day.'}],
    ['plinth',9.8,3.6,.8,.8,{c:'#ef5d78',use:'ex',t:'A red lantern from the first festival. It still smells of candle.'}],['plinth',11.4,3.6,.8,.8,{c:'#62c462',use:'ex',t:'A green glass float, from the fishing nets of long ago.'}],
    ['globe',.2,.2,1,1,{use:'ex',t:'A globe of the islands. There are more out there than you have been to.'}],['bench',4.2,5.3,1.6,.6,{seat:0}],['bench',7.2,5.3,1.6,.6,{seat:0}],['plant',12.1,.1,.8,.8]],
-  npcs:[{n:'Mira the guide',x:6.5,y:4.4,hair:'#8a63d2',shirt:'#3b5ba5',acts:[['Tell me about this island','memory']],say:['Welcome to the museum! Do not touch the lizard.','Every island has a story. Ask me for yours.','Tourists come from all over now. The town is on the map!']},
+  npcs:[{n:'Mira the guide',x:6.5,y:4.4,hair:'#8a63d2',shirt:'#3b5ba5',acts:[['Tell me about this island','memory'],['How full is the hall?','hall']],say:['Welcome to the museum! Do not touch the lizard.','Every island has a story. Ask me for yours.','Tourists come from all over now. The town is on the map!']},
    {n:'Ben',x:3.4,y:1,dir:1,hair:'#f2b84b',shirt:'#62c462',say:['I came all this way for the sky-lizard. Worth it.','Is this painting upside down? It looks better upside down.']},
    {n:'Ola',x:10.2,y:2.6,dir:1,hair:'#3b3456',shirt:'#f6a5c0',say:['That red lantern makes me want to dance. Is that strange?','I am taking a picture with my eyes.']},
    {n:'Remy',x:8,y:3.9,dir:1,hair:'#e07a30',shirt:'#6db1f5',say:['When I grow up I want to be a sky-lizard.','Did it eat people? I hope it ate people.']}]},
@@ -1678,7 +1699,7 @@ const BLD=[
   look:{wall:'#8a2b3b',trim:'#f7c948',roof:'#5a3a44',edge:'#3e2730',win:'#f7c948',door:'#1a1628',sign:'#1a1628'},
   wall:[['screen',1,-1.95,11,1.85]],
   props:[['popcorn',10.4,5.8,2.4,.8]],seats:{x:2,n:9,rows:[1.4,2.8,4.2]},
-  npcs:[{n:'Rex the usher',x:1,y:5.9,hair:'#1a1628',shirt:'#ef4d5e',hat:'#ef4d5e',acts:[['Watch a film','film']],say:['Phones off, please. Not that you have phones.','The film is about a boat. It is always about a boat.']},
+  npcs:[{n:'Rex the usher',x:1,y:5.9,hair:'#1a1628',shirt:'#ef4d5e',hat:'#ef4d5e',acts:[['Watch a film','film'],['Play the couple\'s quiz','quiz']],say:['Phones off, please. Not that you have phones.','The film is about a boat. It is always about a boat.']},
    {n:'Dot',x:11.6,y:5.75,hair:'#f7c948',shirt:'#fbf6ea',acts:[['Popcorn, please','popcorn']],say:['Salted or sweet? Both? Both.','I have seen this film forty times. The boat makes it.']},
    {n:'Ivo',x:4.45,y:2.2,sit:1,hair:'#7a4a2a',shirt:'#3b5ba5',say:['Shh! This is the good part.']},
    {n:'Pia',x:8.45,y:3.6,sit:1,hair:'#ef5d78',shirt:'#fbf6ea',say:['I always cry at the boat.']},
@@ -1687,7 +1708,7 @@ const BLD=[
   look:{wall:'#3a2a5a',trim:'#ff5fd2',roof:'#2a2040',edge:'#171126',win:'#5fe4ff',door:'#1a1628',sign:'#ff5fd2'},
   wall:[['spk',.2,-1.9,1.3,1.8],['spk',9.5,-1.9,1.3,1.8],['neon',3.5,-1.75,4,1.1,{t:'CLUB'}]],
   props:[['dj',3.8,.5,3.4,1.1,{use:'dj'}],['dance',2.4,2.2,6.2,3,{use:'dance'}],['bar',.2,2.2,1.6,.8],['stool',.3,3.3,.6,.5,{seat:1}],['stool',1.1,3.3,.6,.5,{seat:1}],['sofa',9,5.6,1.8,.8,{seat:0}]],
-  npcs:[{n:'DJ Vee',x:5.5,y:.45,groove:1,hair:'#62c462',shirt:'#1a1628',acts:[['Play another song','dj'],['Let me dance','dance']],say:['This next one is for the two of you.','Louder? LOUDER.']},
+  npcs:[{n:'DJ Vee',x:5.5,y:.45,groove:1,hair:'#62c462',shirt:'#1a1628',acts:[['Start a dance-off','danceoff'],['Play another song','dj'],['Let me dance','dance']],say:['This next one is for the two of you.','Louder? LOUDER.']},
    {n:'Kit',x:1,y:2.15,hair:'#fbf6ea',shirt:'#8a63d2',acts:[['A fizzy drink','fizz']],say:['Fizzy pop only. House rules.','Dance with someone you like. It counts for a lot.']},
    {n:'Zed',x:3.5,y:3.1,groove:1,hair:'#f7c948',shirt:'#ef5d78',say:['Best night of my life! Again!']},
    {n:'Lu',x:7.4,y:2.8,groove:1,hair:'#3b3456',shirt:'#5fe4ff',say:['Dance with me! ...Not like that.']},
@@ -1715,7 +1736,7 @@ const BLD=[
   look:{wall:'#b9bec7',trim:'#f2b84b',roof:'#8a909a',edge:'#5f646d',win:'#8fd0f0',door:'#5f646d',sign:'#f2b84b'},
   wall:[['banner',.3,-1.8,2,.8,{t:'GYM'}],['mirror',2.6,-1.8,4,1.5],['clock',7.6,-1.5,.5,.5]],
   props:[['tread',.3,.3,1.2,1.7,{use:'tread'}],['tread',1.7,.3,1.2,1.7,{use:'tread'}],['bench',3.6,1.3,2.2,.6],['rack',6.3,.1,2.5,.7],['bag',7.9,2.5,.8,.9,{use:'bag'}],['mat',3.2,3.4,2.8,1.5],['water',.2,4.8,.7,1,{use:'water'}]],
-  npcs:[{n:'Coach Max',x:1.9,y:3.6,hair:'#f7c948',shirt:'#ef4d5e',acts:[['Work out','workout']],say:['Feel the burn! Or the warmth. Warmth is fine.','A good workout, and you walk quicker all day.']},
+  npcs:[{n:'Coach Max',x:1.9,y:3.6,hair:'#f7c948',shirt:'#ef4d5e',acts:[['Work out','workout'],['Arm wrestle','arm']],say:['Feel the burn! Or the warmth. Warmth is fine.','A good workout, and you walk quicker all day.']},
    {n:'Bo',x:4.7,y:1.25,groove:1,hair:'#7a4a2a',shirt:'#6db1f5',say:['Ninety-eight... ninety-nine... I lost count.']},
    {n:'Kai',x:4.2,y:4.4,groove:1,hair:'#1a1628',shirt:'#62c462',say:['Stretch first. Always stretch first.']}]},
  {name:'Shop',tiles:1,w:9,d:5,fh:44,cost:{wood:35,stone:25},floor:'shop',inWall:'#e4efe9',
@@ -1786,7 +1807,7 @@ function openBld(k,w){const opts=BLD.map((b,st)=>({st,label:b.name+' ('+costText
 
 // Going in and out. Players on one keyboard share one view, so they go in and come out together.
 function enterBld(p,w,b){const R=BLD[b.k];
- if(R.night&&!clubOpen()){beep(90,.1);hint('Closed. The party club opens at dusk.');return}
+ if(!bldOpen(R)){beep(90,.1);hint('Closed. The '+R.name.toLowerCase()+' is open '+openText(R)+'.');return}
  const crew=mine.filter(m=>G.p[m]?.on);for(const m of crew){const q=G.p[m];if(q.pose>=6||q.inB||q.zz){beep(90,.1);hint('Player '+(m+1)+' needs to come along too. Everyone on this keyboard goes in together.');return}}
  crew.forEach((m,j)=>joinRoom(G.p[m],m,b.k,j));tune([523,659]);
  hint('The '+R.name.toLowerCase()+'. Walk out through the door at the bottom to leave.')}
@@ -1797,7 +1818,7 @@ function leaveBld(w,quiet){const R=BLD[G.p[w].bi];for(const m of mine){const q=G
  camSnap=true;if(!quiet&&R)beep(330,.05)}
 // On the island's own device: who is in which building.
 function bldCozy(w,a,b){const p=G.p[w];
- if(a==15){const bd=bldOf(b);if(!bd||BLD[b].night&&!clubOpen())return;const d=doorOf_(bd);if(Math.hypot(p.x-cx8(d),p.y-cy8(d))>48)return;p.bi=b;
+ if(a==15){const bd=bldOf(b);if(!bd||!bldOpen(BLD[b]))return;const d=doorOf_(bd);if(Math.hypot(p.x-cx8(d),p.y-cy8(d))>48)return;p.bi=b;
   moment('in'+b+LV,'Someone went into the '+BLD[b].name.toLowerCase()+' for the first time.');return}
  if(a==16){p.bi=-1;return}
  if(a==17)bldServe(w,b)}
@@ -1806,6 +1827,7 @@ function bldServe(w,c){const p=G.p[w];
  if(c==0){if(p.bi!=0)return;G.tired=G.tired.filter(x=>x!=w);return}
  if(c==1){const b=bldOf(4);if(p.bi!=4||!b)return;if(b.d==G.day){talk('Leo the waiter','That was today\'s dinner on the house. Come back tomorrow!',w);return}
   b.d=G.day;G.inv.food+=2;talk('Leo the waiter','On the house! Two crops\' worth to take home. Enjoy.',w);moment('dine'+w,'Player '+(w+1)+' had dinner at the restaurant.');hud();return}
+ if(c>=30&&c<30+FAVOURS.length){favour(w,c-30);return}
  if(c>=10&&c<10+TRADES.length){const[give,get]=TRADES[c-10];if(p.bi!=7)return;
   if(Object.entries(give).some(([k,n])=>G.inv[k]<n)){talk('Hal the shopkeeper','You need '+costText({cost:give})+' for that one.',w);return}
   for(const[k,n]of Object.entries(give))G.inv[k]-=n;for(const[k,n]of Object.entries(get))G.inv[k]+=n;talk('Hal the shopkeeper','A fair swap: '+costText({cost:get})+' for you.',w);hud()}}
@@ -1814,10 +1836,11 @@ function bldServe(w,c){const p=G.p[w];
 function roomBox(R,x,y,me){if(x<5||x>R.w*T-5||y<9||y>R.d*T)return false;
  for(const q of R.props)if(!FLATP[q[0]]&&x+5>q.X&&x-5<q.X+q.Wd&&y>q.Y&&y-6<q.Y+q.Ht)return false;
  for(const n of R.npcs)if(!n.sit&&!n.lie&&Math.abs(n.X-x)<9&&y>n.Y-5&&y-6<n.Y)return false;return true}
-function roomMove(p,w,d,dt){const R=BLD[p.bi];if(!R||!bldOf(p.bi)){leaveBld(w,true);return}
- if(R.night&&!clubOpen()){hint('The sun is up, and the club is closing. Out you go!');leaveBld(w);return}
+function roomMove(p,w,d,dt,moved){const R=BLD[p.bi];if(!R||!bldOf(p.bi)){leaveBld(w,true);return}
+ if(!bldOpen(R)){hint(R.night?'The sun is up, and the club is closing. Out you go!':'Closing time at the '+R.name.toLowerCase()+'. See you tomorrow!');leaveBld(w);return}
+ if(funBusy(w)){p.walk=false;return}
  if(p.work>0){p.walk=true;if((p.work-=dt)<=0){p.work=0;p.walk=false;p.fit=G.day;stepOff(p,R);tune([523,659,784]);hint('Done! You feel strong. You walk quicker for the rest of the day.')}return}
- if(p.pose){p.walk=false;if(!d.length)return;p.pose=0;stepOff(p,R);return}
+ if(p.pose){p.walk=false;if(!moved)return;p.pose=0;stepOff(p,R);return}
  p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
  let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
  const s=72*dt/(vx&&vy?1.414:1)*(quick(p)?1.2:1);
@@ -1825,6 +1848,9 @@ function roomMove(p,w,d,dt){const R=BLD[p.bi];if(!R||!bldOf(p.bi)){leaveBld(w,tr
  if(vy){const ny=p.ry+vy*s;if(vy>0&&ny>R.d*T-1&&Math.abs(p.rx-R.w*T/2)<12){leaveBld(w);return}if(roomBox(R,p.rx,ny))p.ry=ny}}
 const quick=p=>p.fit==G.day||p.buzz>now;
 // Off a seat, a bed or a treadmill: onto the nearest free spot beside it.
+// A direction key already held when you sat down (the one you walked up with) does not get you up again: let go and press, or press another.
+const poseHeld=[];
+function poseMove(p,w,d){if(!p.pose||p.pose>=6){poseHeld[w]=null;return d.length>0}const h=(poseHeld[w]??=d.slice()).filter(k=>d.includes(k));poseHeld[w]=h;return d.some(k=>!h.includes(k))}
 function stepOff(p,R){if(roomBox(R,p.rx,p.ry))return;for(let r=8;r<40;r+=4)for(const[dx,dy]of[[0,1],[0,-1],[-1,0],[1,0]])if(roomBox(R,p.rx+dx*r,p.ry+dy*r)){p.rx+=dx*r;p.ry+=dy*r;return}}
 // Others online: glide towards where they were last seen in the room.
 function roomGlide(p,dt){if(p.trx==null)return;if(p.rx==null||Math.hypot(p.trx-p.rx,p.try_-p.ry)>48){p.rx=p.trx;p.ry=p.try_;return}const k=Math.min(1,dt*12);p.rx+=(p.trx-p.rx)*k;p.ry+=(p.try_-p.ry)*k}
@@ -1836,17 +1862,17 @@ function fromNet(p,x,y,snap){if(y>=ROOM_Y-1){p.rin=true;p.trx=x;p.try_=y-ROOM_Y;
 function roomUse(p,w){const R=BLD[p.bi];if(!R)return;if(p.work>0)return;if(p.pose){p.pose=0;stepOff(p,R);return}
  const fx_=p.rx+DIR[p.dir][0]*11,fy_=p.ry-4+DIR[p.dir][1]*11;
  // People can be reached across a desk or counter, a little further off.
- const n=R.npcs.find(n=>[11,22].some(r=>Math.hypot(n.X-(p.rx+DIR[p.dir][0]*r),n.Y-5-(p.ry-4+DIR[p.dir][1]*r))<10));
- if(n){n.face=p.dir^1;n.faceT=now+4;if(n.acts){openStaff(w,R,n);return}talk(n.n,n.say[rnd(n.say.length)],w);return}
+ const n=[...R.npcs,...visitors(p.bi)].find(n=>[11,22].some(r=>Math.hypot(n.X-(p.rx+DIR[p.dir][0]*r),n.Y-5-(p.ry-4+DIR[p.dir][1]*r))<10));
+ if(n){n.face=p.dir^1;n.faceT=now+4;if(n.f){talk(n.n,townLine(n.f),w);return}if(n.acts){openStaff(w,R,n);return}talk(n.n,n.say[rnd(n.say.length)],w);return}
  const q=[...R.props,...R.wall].find(q=>(q.o.use||q.o.seat!=null)&&!FLATP[q[0]]&&fx_>=q.X-3&&fx_<=q.X+q.Wd+3&&fy_>=q.Y-3&&fy_<=q.Y+q.Ht+3);
  if(q){if(q.o.seat!=null){sitIn(p,w,R,q);return}roomAct(p,w,q.o.use,null,q);return}
  const on=R.props.find(q=>FLATP[q[0]]&&q.o.use&&p.rx>q.X&&p.rx<q.X+q.Wd&&p.ry>q.Y&&p.ry<q.Y+q.Ht+6);
  if(on){roomAct(p,w,on.o.use,null,on);return}
  beep(90,.1);hint('Face someone to talk to them, or a seat, a bed or a machine to use it. The door at the bottom takes you out.')}
 function openStaff(w,R,n){const acts=n.acts=='trade'?TRADES.map(([g,t],j)=>[costText({cost:g})+' for '+costText({cost:t}),'trade'+j]):n.acts;
- const opts=acts.map(([label,act])=>({label,act}));opts.push({label:'Talk',act:'talk'},{label:'Bye',act:''});
+ const opts=acts.map(([label,act])=>({label,act})),f=FAVOURS[G.p[w].bi];if(f&&f[0]==n.n)opts.push({label:'Help out ('+f[2]+' '+RES_NAME[f[1]]+')',act:'favour'});opts.push({label:'Talk',act:'talk'},{label:'Bye',act:''});
  pick={k:mine.indexOf(w),w,roof:1,bld:1,npc:n,opts,sel:0,title:n.n};beep(560,.03);drawPick()}
-const seatTaken=(R,q,w)=>!!q.npc||G.p.some((o,j)=>j!=w&&o.on&&inRoom(o)&&o.bi==G.p[w].bi&&o.pose&&Math.hypot(o.rx-q.sx,o.ry-q.sy)<6);
+const seatTaken=(R,q,w)=>!!q.npc||visitors(G.p[w].bi).some(n=>n.seat==q)||G.p.some((o,j)=>j!=w&&o.on&&inRoom(o)&&o.bi==G.p[w].bi&&o.pose&&Math.hypot(o.rx-q.sx,o.ry-q.sy)<6);
 function sitIn(p,w,R,q){if(seatTaken(R,q,w)){beep(90,.1);hint('Someone is sitting there.');return}
  p.rx=q.sx;p.ry=q.sy;p.dir=q.o.seat;p.pose=1;p.walk=false;beep(392,.04);
  hint(p.bi==2?'You settle in for the film. With someone in the seat beside you, it is a date.':p.bi==4||p.bi==8?'You sit down. Sit with someone at the same table and love grows.':'You sit down. Move to get up.')}
@@ -1873,7 +1899,13 @@ function roomAct(p,w,act,n,q){const R=BLD[p.bi],nm=n?.n||R.name;
  if(act=='water'){beep(700,.03);beep(500,.04,.05);hint('Cold water. Lovely.');return}
  if(act=='cocoa'){p.cold=0;tune([523,659]);talk(nm,'One hot cocoa. You are warm right through.',w);return}
  if(act=='coffee'){p.buzz=now+90;tune([659,784,988]);talk(nm,'One coffee. You will be zooming about for a while.',w);return}
- if(act&&act.startsWith('trade')){doCozy(p,w,17,10+(+act.slice(5)));return}}
+ if(act&&act.startsWith('trade')){doCozy(p,w,17,10+(+act.slice(5)));return}
+ if(act=='favour'){doCozy(p,w,17,30+p.bi);return}
+ if(act=='case'){const e=EXHIBITS[q.o.i];if(hallHas(q.o.i))talk('The plaque',e.t,w);else talk('An empty case','The card says: "Saved for later. '+e.how+'"',w);return}
+ if(act=='hall'){let c=0;for(let j=0;j<EXHIBITS.length;j++)c+=hallHas(j);talk(nm,c+' of '+EXHIBITS.length+' cases in the hall are filled. '+(c<EXHIBITS.length?'The empty ones say what goes in them.':'Every case is full! You two are part of this island\'s history now.'),w);return}
+ const mate=[0,1,2,3].find(j=>j!=w&&G.p[j].on&&inRoom(G.p[j])&&G.p[j].bi==p.bi);
+ if(act=='quiz'||act=='arm'){if(mate==null){talk(nm,act=='quiz'?'The couple\'s quiz is for two. Come back with someone.':'You need someone to wrestle. Bring a friend in!',w);return}doCozy(p,w,20,(act=='quiz'?0:8)+mate);return}
+ if(act=='danceoff'){talk(nm,'A dance-off! Everyone on the floor. Arrows go up the screen: press each one just as it reaches the line.',w);doCozy(p,w,20,4);return}}
 // Love in the rooms, on the island's own device: dancing together at the club, side by side at the cinema,
 // at the same table in the restaurant or café.
 const roomPair=(A,Bq)=>{if(!A.on||!Bq.on||A.bi<0||A.bi!=Bq.bi||A.rx==null||Bq.rx==null)return null;const d=Math.hypot(A.rx-Bq.rx,A.ry-Bq.ry);
@@ -1882,7 +1914,7 @@ const roomPair=(A,Bq)=>{if(!A.on||!Bq.on||A.bi<0||A.bi!=Bq.bi||A.rx==null||Bq.rx
 let roomT=0;
 function roomTick(dt){if((roomT+=dt)<1)return;roomT=0;
  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b],key='r'+pairKey(a,b),why=roomPair(A,Bq);if(!why){cool[key]=0;continue}
-  if((cool[key]=(cool[key]||0)+1)<8)continue;cool[key]=0;G.love[pairKey(a,b)]=loveOf(a,b)+1;
+  if((cool[key]=(cool[key]||0)+1)<8)continue;cool[key]=0;G.love[pairKey(a,b)]=loveOf(a,b)+1;usAdd(a,b,'r'+A.bi);
   moment('rm'+A.bi+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+' '+why+'.');hud()}}
 // The club's music, on this device, while you are in there.
 const CLUB_SONGS=[[0,0,7,0,5,0,3,0],[0,3,5,7,5,3,0,-2],[0,0,0,12,0,0,10,7],[0,7,12,7,0,7,10,5]];let clubSong=0,clubBeat=0,clubT=0;
@@ -1908,6 +1940,7 @@ function drawBld(c,b,ghost){const R=BLD[b.k],L=R.L[ghost||tint[doorOf_(b)]>=.5?0
  else for(let j=0;j<2;j++)r(L.edge,X+10+j*24,top+8,14,8);
  // The front wall.
  r(L.wall,X,fy,Wp,fh);r(L.trim,X,fy,Wp,3);r(L.edge,X,Yb-3,Wp,3);
+ {const h=holiday();if(h?.c&&!ghost)bulbs(c,X,Wp,fy+5,h)}
  const floors=Math.max(1,Math.round((fh-26)/22)),dw=R.w>=13?22:16;
  for(let f=0;f<floors;f++){const wy=fy+8+f*22;if(f)r(L.trim,X,wy-5,Wp,1);
   for(let x=X+6;x+12<X+Wp-4;x+=20){if(f==floors-1&&Math.abs(x+6-dx)<dw/2+10)continue;r(L.edge,x-1,wy-1,14,12);r(night?'#ffd98a':L.win,x,wy,12,10);r('rgba(255,255,255,.35)',x+1,wy+1,3,8)}}
@@ -1922,14 +1955,15 @@ function drawBld(c,b,ghost){const R=BLD[b.k],L=R.L[ghost||tint[doorOf_(b)]>=.5?0
  c.fillStyle=b.k==3?(calm||(now*3|0)%4?'#ff9ee6':'#5fe4ff'):'#fbf6ea';c.font='600 8px "Pixelify Sans",monospace';c.textAlign='center';c.textBaseline='middle';
  c.fillText(R.name.toUpperCase(),dx+(b.k==0?4:0),sy+5);c.textAlign='left';c.textBaseline='alphabetic';
  r(L.edge,dx-dw/2-2,Yb-dw-1,dw+4,dw-2);r(L.door,dx-dw/2,Yb-dw+1,dw,dw-4);r(L.edge,dx-.5,Yb-dw+1,1,dw-4);r('rgba(255,255,255,.3)',dx-dw/2+2,Yb-dw+3,2,dw-8);
- if(R.night&&!clubOpen()&&!ghost){r('#ef4d5e',dx-8,Yb-dw/2-6,16,7);c.fillStyle='#fbf6ea';c.font='600 8px "Pixelify Sans",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('SHUT',dx,Yb-dw/2-2.5);c.textAlign='left';c.textBaseline='alphabetic'}
+ if(!bldOpen(R)&&!ghost){r('#ef4d5e',dx-8,Yb-dw/2-6,16,7);c.fillStyle='#fbf6ea';c.font='600 8px "Pixelify Sans",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('SHUT',dx,Yb-dw/2-2.5);c.textAlign='left';c.textBaseline='alphabetic'}
 }
 // After dark, most of a building's windows glow, drawn over the night so they stand out. Same grid as drawBld.
 function bldLights(cam,camy,a){if(a<.25)return;cx.save();cx.translate(-cam,-camy);cx.globalAlpha=Math.min(1,a*1.2);
  for(const b of G.bld){if(!bldSeen(b,cam,camy))continue;const R=BLD[b.k],X=b.x*T,Wp=R.w*T,Yb=(b.y+R.d)*T,fy=Yb-R.fh,dx=X+Wp/2,floors=Math.max(1,Math.round((R.fh-26)/22)),dw=R.w>=13?22:16;
   for(let f=0;f<floors;f++){const wy=fy+8+f*22;for(let x=X+6,j=0;x+12<X+Wp-4;x+=20,j++){if(f==floors-1&&Math.abs(x+6-dx)<dw/2+10)continue;if((j*7+f*3+b.k)%5==0)continue;
    cx.fillStyle='#ffd98a';cx.fillRect(x,wy,12,10);cx.fillStyle='rgba(255,217,138,.25)';cx.fillRect(x-2,wy-2,16,14)}}
-  if(!R.night||clubOpen()){cx.fillStyle='rgba(255,217,138,.8)';cx.fillRect(dx-dw/2,Yb-dw+1,dw,dw-4)}}
+  if(bldOpen(R)){cx.fillStyle='rgba(255,217,138,.8)';cx.fillRect(dx-dw/2,Yb-dw+1,dw,dw-4)}
+  {const h=holiday();if(h?.c)bulbs(cx,X,Wp,fy+5,h)}}
  cx.restore()}
 const bldSeen=(b,cam,camy)=>{const R=BLD[b.k],X=b.x*T,Yb=(b.y+R.d)*T;return X+R.w*T>cam-8&&X<cam+VW+8&&Yb>camy-8&&Yb-R.d*T-R.fh<camy+VH+8};
 // Holding the item: where it would go, see-through, or red where it will not fit.
@@ -1962,6 +1996,8 @@ function drawRoom(k){const R=BLD[k],RW=R.w*T,RH=R.d*T,[ox,oy]=roomOrigin(R);
  for(const q of R.props)if(FLATP[q[0]])drawProp(q,R);
  // Things, people and players, top to bottom.
  const list=[];for(const q of R.props)if(!FLATP[q[0]])list.push([q.Y+q.Ht+(q.o.seat==1?1:0),()=>drawProp(q,R)]);
+ if(k==1)hallBits=guest()?G.mu|0:museumBits();
+ for(const n of visitors(k))list.push([n.sit&&n.seat.o.seat!=1?n.Y+3:n.Y,()=>drawPerson(n)]);
  for(const n of R.npcs)list.push([n.lie?n.bed.Y+n.bed.Ht+1:n.sit&&n.seat.o.seat!=1?n.Y+3:n.Y,()=>drawPerson(n)]);
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||!inRoom(p)||p.bi!=k||p.rx==null)continue;const s=p.pose==1&&p.dir!=1?p.ry+3:p.pose==2?p.ry+8:p.ry;list.push([s,()=>drawRoomHero(w,R)])}
  list.sort((a,b)=>a[0]-b[0]);for(const[,f]of list)f();
@@ -1971,8 +2007,10 @@ function drawRoom(k){const R=BLD[k],RW=R.w*T,RH=R.d*T,[ox,oy]=roomOrigin(R);
  if(k==3){r('rgba(12,4,30,.35)',0,0,RW,RH);if(!calm)for(let j=0;j<4;j++){const t=now*.7+j*1.7,x=dx+Math.sin(t)*RW*.3,y=RH*.5+Math.cos(t*1.3)*RH*.25;cx.fillStyle=['rgba(255,95,210,.22)','rgba(95,228,255,.22)','rgba(247,201,72,.2)','rgba(98,196,98,.2)'][j];cx.beginPath();cx.ellipse(x,y,18,10,0,0,7);cx.fill()}
   const bx=dx,by=-8;r('#5c5966',bx-.5,-32,1,by+28);r('#c9c6cf',bx-4,by-4,8,8);for(let j=0;j<4;j++)r((now*6+j|0)%2?'#fbf6ea':'#8d8a96',bx-3+(j&1)*4,by-3+(j>>1)*4,2,2)}
  if(k==2)r('rgba(10,6,20,.42)',0,0,RW,RH);
+ for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.bi==k&&p.rx!=null&&p.emoT>now)drawEmote(p.rx,p.ry-(p.pose==2?14:28),p.emo)}
  for(const w of mine){const p=G.p[w];if(p?.on&&p.bi==k&&p.work>0){const t=Math.ceil(p.work);cx.fillStyle='#fbf6ea';cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';cx.fillText(t+'',Math.round(p.rx),Math.round(p.ry-24));cx.textAlign='left'}}
  cx.restore();
+ funDraw(k);
  cx.fillStyle='#fbf6ea';cx.font='600 8px "Pixelify Sans",monospace';cx.fillText(R.name.toUpperCase(),6,12)}
 // A player in a room: walking, dancing, sitting (legs hidden), lying in a hospital bed, or working out.
 function drawRoomHero(w,R){const p=G.p[w];
@@ -2031,6 +2069,9 @@ function drawProp(q,R){const X=Math.round(q.X),Y=Math.round(q.Y),Wd=Math.round(q
   if(R.floor=='check'){r('#ef4d5e',Wd/2-1,-5,2,4);r('#f7c948',Wd/2-.5,-7,1,2)}else if(R.floor=='cafe'){r('#fbf6ea',Wd/2-2,-2,4,3)}else{r('#3f8fe0',4,-1,5,2);r('#ef4d5e',Wd-10,0,5,2)}break}
  case'plant':r('#a5633f',Wd/2-3,Ht-6,6,6);r('#2c8a56',Wd/2-6,-6,12,Ht);r('#62c462',Wd/2-4,-5,5,5);break;
  case'vend':r(K,0,-14,Wd,Ht+14);r('#ef4d5e',1,-13,Wd-2,Ht+12);r('#9fd8f2',2,-11,Wd-6,10);for(let j=0;j<3;j++)r('#f7c948',3,-9+j*3,Wd-8,1);r(K,2,Ht-6,Wd-6,3);break;
+ case'case':{const has=hallBits>>o.i&1,e=EXHIBITS[o.i];r(K,-1,-15,Wd+2,Ht+15);r('#a5633f',0,Ht-5,Wd,5);r('#7a4a2a',0,Ht-1,Wd,1);r('#c9ecfb',0,-14,Wd,Ht+9);
+  if(has){r(e.c,Wd/2-2,-7,4,6);r('rgba(255,255,255,.7)',Wd/2-1,-6,1,2);if(!calm&&(now*2+o.i|0)%5==0)r('#fbf6ea',Wd/2+2,-10,1,1)}else r('#9fb6c4',Wd/2-1,-5,2,2);
+  r('rgba(255,255,255,.55)',1,-13,1,Ht+7);break}
  case'rug':r('#3f8fe0',0,0,Wd,Ht);r('#9fd8f2',2,2,Wd-4,1);r('#9fd8f2',2,Ht-3,Wd-4,1);break;
  case'dino':{const c1='#e8e2d0',c2='#a39b86';r('#5c5966',8,Ht-6,Wd-16,6);r('#8d8a96',8,Ht-6,Wd-16,1);for(let j=0;j<7;j++)r(c1,14+j*7,6,2,12);r(c1,12,4,Wd-30,4);r(c1,Wd-20,-14,4,20);r(c1,Wd-26,-20,14,7);r(K,Wd-22,-18,2,2);
   r(c1,4,8,10,3);r(c1,0,10,6,2);r(c2,18,18,3,Ht-22);r(c2,Wd-30,18,3,Ht-22);r(c1,16,Ht-8,7,2);r(c1,Wd-32,Ht-8,7,2);break}
@@ -2048,6 +2089,223 @@ function drawProp(q,R){const X=Math.round(q.X),Y=Math.round(q.Y),Wd=Math.round(q
  case'fridge':r(K,0,-14,Wd,Ht+14);r('#e8f7f4',1,-13,Wd-2,Ht+12);r('#9fd8f2',2,-11,Wd-4,Ht+4);for(let j=0;j<3;j++)r(['#62c462','#f7c948','#ef4d5e'][j],3+j*5,-9+j*4,3,3);break;
  case'basket':r(K,0,0,Wd,Ht);r('#f2b84b',1,1,Wd-2,Ht-2);r('#ef4d5e',2,-2,4,3);r('#62c462',Wd-6,-2,4,3);break;
  }}
+
+// ---------- fun in town ----------
+// Emotes, the "us" page in the memory book, holidays by the real calendar, opening hours, townsfolk popping into the
+// buildings, the museum's hall of keepsakes, favours for the staff, and three games for two: a quiz at the cinema,
+// a dance-off at the club and arm wrestling at the gym. All words and rectangles: no pictures, no sound files.
+
+// Emotes: a bubble over your head for three seconds. Q (player 2: K) opens the list.
+const EMOTES=['Heart','Music','!','?','Zzz','Ha ha','Hello'],EMO_KEY=['KeyQ','KeyK'];
+function openEmote(k,w){pick={k,w,emo:1,opts:[...EMOTES.map((label,e)=>({e,label})),{e:-1,label:'Cancel'}],sel:G.p[w].emoL|0,title:'Show how you feel'};beep(560,.03);drawPick()}
+function emote(w,e){const p=G.p[w];p.emoL=e;showEmote(w,e);guest()?send('c',p,18,e):tell('emo',w,e)}
+function showEmote(w,e){const p=G.p[w];if(!p?.on||!(e>=0&&e<EMOTES.length))return;p.emo=e;p.emoT=now+3;beep([880,660,990,520,300,700,780][e],.05,0,.02)}
+function drawEmote(x,y,e){x=Math.round(x);y=Math.round(y);const r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(x+a,y+b,w,h)},bw=e>=4?18:12;
+ r('#1a1628',-bw/2-1,-13,bw+2,12);r('#fbf6ea',-bw/2,-12,bw,10);r('#1a1628',-1,-1,3,2);r('#fbf6ea',0,-2,1,2);
+ if(e==0)heart(x-3,y-10,'#ef5d78');
+ else if(e==1){r('#3b3456',0,-10,1,6);r('#3b3456',1,-10,3,1);r('#3b3456',-2,-6,3,2)}
+ else{cx.fillStyle=['','','#ef4d5e','#3b5ba5','#6db1f5','#e07a30','#2c8a56'][e];cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillText(['','','!','?','Zz','ha!','hi!'][e],x,y-7);cx.textAlign='left';cx.textBaseline='alphabetic'}}
+
+// The "us" page: what each pair of players has done together, kept by the island's own device.
+// G.us: {'0-1':{d: the day it started, c:{hug: 3, ...}, q: best quiz score}}
+const US=[['hug','hug','hugs'],['kiss','kiss','kisses'],['hands','time holding hands','times holding hands'],['meal','meal shared','meals shared'],['sleep','night side by side','nights side by side'],
+ ['dance','dance','dances'],['sit','cosy sit','cosy sits'],['bath','bath together','baths together'],['fire','evening by the fire','evenings by the fire'],['kite','kite flown together','kites flown together'],
+ ['wish','wish on a star','wishes on a star'],['gift','gift','gifts'],['quiz','quiz','quizzes'],['danceoff','dance-off','dance-offs'],['arm','arm wrestle','arm wrestles'],['spank','cheeky spank','cheeky spanks']];
+const LOVE_TITLES=[[0,'Just met'],[5,'Friends'],[KISS_AT,'Sweethearts'],[40,'Head over heels'],[SLEEP_AT,'Soulmates'],[250,'Two halves of one heart'],[500,'Forever and always']];
+const titleOf=n=>LOVE_TITLES.filter(t=>n>=t[0]).at(-1)[1];
+function usAdd(a,b,what){if(guest()||a==b||!(a>=0&&b>=0)||!what)return;const u=G.us[pairKey(a,b)]??={d:G.day,c:{},q:0};u.c[what]=(u.c[what]|0)+1;return u}
+const okUs=v=>{const o={};if(v&&typeof v=='object'&&!Array.isArray(v))for(const k in v){const e=v[k];if(!/^[0-3]-[0-3]$/.test(k)||!e||typeof e!='object')continue;const c={};
+ if(e.c&&typeof e.c=='object')for(const n in e.c)if(/^[a-z0-9]{1,10}$/.test(n)&&num_(e.c[n],0,1e7)&&Object.keys(c).length<40)c[n]=e.c[n]|0;
+ o[k]={d:num_(e.d,1,1e7)?e.d|0:1,c,q:num_(e.q,0,6)?e.q|0:0}}return o};
+function showUs(){const box=$('us');if(!box)return;const keys=[...new Set([...Object.keys(G.us||{}),...Object.keys(G.love).filter(k=>G.love[k]>0)])].sort();
+ box.replaceChildren(...keys.map(k=>{const[a,b]=k.split('-').map(Number),u=G.us?.[k]||{d:G.day,c:{},q:0},n=G.love[k]|0,div=document.createElement('div'),h=document.createElement('b'),p=document.createElement('p');
+  h.textContent='Player '+(a+1)+' and player '+(b+1)+': '+titleOf(n)+' ('+n+' love)';
+  const done=US.filter(([id])=>u.c[id]).map(([id,one,many])=>u.c[id]+' '+(u.c[id]==1?one:many)),fav=BLD.map((R,j)=>[u.c['r'+j]|0,j]).sort((x,y)=>y[0]-x[0])[0],days=Math.max(1,G.day-u.d+1);
+  p.textContent='Together since day '+u.d+' ('+days+(days==1?' day':' days')+').'+(done.length?' '+done.join(', ')+'.':'')+(fav[0]?' Favourite place: the '+BLD[fav[1]].name.toLowerCase()+'.':'')+(u.q?' Best quiz: '+u.q+' of 6.':'');
+  div.append(h,p);return div}));box.hidden=!keys.length}
+
+// Holidays, by this computer's own calendar: Christmas, New Year, Valentine's Day, Halloween, and the island's birthday
+// (the date it was first played). The town strings lights on the buildings, townsfolk say so, and some days have extras.
+const HOLIDAYS=[
+ {n:'Christmas',at:['12-24','12-25','12-26'],c:['#ef4d5e','#62c462','#f7c948','#fbf6ea'],snow:1,hi:'Merry Christmas! The whole town has strung up lights, and there is snow in the air.',
+  say:['Merry Christmas! I wrapped a stone for you. It is just a stone.','Snow at Christmas! On this island! Someone up there likes us.','I hung lights on the cinema. And the hospital. And the cat.','Christmas is better with someone to share it with. Go and find them.']},
+ {n:'New Year',at:['12-31','01-01'],c:['#f7c948','#fbf6ea','#6db1f5'],fire:1,hi:'Happy New Year! Fireworks over the town tonight.',
+  say:['Happy New Year! My resolution: more lamps.','Fireworks tonight! Look up when it gets dark.','A new year, and a whole island of colour to go.','Who will you be standing next to when the fireworks go off?']},
+ {n:'Valentine\'s Day',at:['02-14'],c:['#ef5d78','#f6a5c0','#fbf6ea'],love:1,hi:'Happy Valentine\'s Day! Holding hands, hugs and kisses count double today.',
+  say:['Happy Valentine\'s Day! Hugs count double today. I read it somewhere.','Hold hands on the pier at sunset. It is the law today.','I left a flower on every doorstep. Do not tell anyone.','Love is in the air. So is pollen. Mostly love.']},
+ {n:'Halloween',at:['10-31'],c:['#e07a30','#8a63d2','#62c462'],hi:'Happy Halloween! The night creatures are wearing costumes. Probably.',
+  say:['Happy Halloween! I am dressed as a ghost. This is my normal face.','The moths are extra spooky tonight. Bring crops.','I carved a turnip. It looks like Bram.','Trick or treat? I will take a crop.']}];
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let holNow=null,holKey='',holAt=-1;
+function holiday(){const m=Date.now()/6e4|0;if(m==holAt)return holNow;holAt=m;const d=new Date(),md=ymd(d).slice(5);holNow=HOLIDAYS.find(h=>h.at.includes(md))||null;
+ if(!holNow&&G?.born?.slice(5)==md&&+G.born.slice(0,4)<d.getFullYear()){const y=d.getFullYear()-G.born.slice(0,4),ys=y+(y==1?' year':' years');
+  holNow={n:'The island\'s birthday',c:['#f7c948','#ef5d78','#6db1f5','#62c462'],fire:1,hi:'Happy birthday to the island! '+ys+' since you first landed here. Fireworks tonight.',say:['It is the island\'s birthday! '+ys+' old today.','Happy island birthday! I baked a cake. It is grey, but it is a cake.']}}
+ holKey=holNow?holNow.n+d.getFullYear():'';return holNow}
+function holidayHello(){const h=holiday();if(!h||!started||G.hol==holKey)return;G.hol=holKey;talk(h.n,h.hi);moment(null,h.n+' on the island.');save()}
+// A string of little bulbs along a building's front.
+function bulbs(c,X,Wp,y,h){c.fillStyle='#1a1628';c.fillRect(X+2,y-1,Wp-4,1);for(let x=X+3,j=0;x<X+Wp-3;x+=6,j++){c.fillStyle=calm||((now*2|0)+j)%4?h.c[j%h.c.length]:'#3b3456';c.fillRect(x,y+(j&1),2,2)}}
+function fireworks(){for(let j=0;j<3;j++){const q=now*.45+j/3,c=q%1,id=Math.floor(q),x=40+(id*97+j*131)%(VW-80),y=30+(id*53+j*37)%80,col=['#f7c948','#ef5d78','#6db1f5','#62c462','#fbf6ea'][(id+j)%5];
+ if(c<.25){cx.fillStyle='#fbf6ea';cx.fillRect(x,Math.round(y+(1-c/.25)*(VH-y)),1,3);continue}
+ const r=(c-.25)*40;cx.globalAlpha=1-(c-.25)/.75;cx.fillStyle=col;for(let k=0;k<12;k++){const t=k/12*6.283;cx.fillRect(Math.round(x+Math.cos(t)*r),Math.round(y+Math.sin(t)*r+(c-.25)*10),2,2)}cx.globalAlpha=1}}
+function holidaySnow(){cx.fillStyle='#fbf6ea';for(let j=0;j<30;j++){const y=((j*61+now*(10+j%4*4))%250)-5,x=(j*89+Math.sin(now*1.1+j)*7+390)%390;cx.fillRect(x|0,y|0,j%3?1:2,j%3?1:2)}}
+
+// Opening hours, by the island clock. The hospital never shuts; the club opens at dusk (as before).
+const hourNow=()=>(6+G.t/DAY*24)%24;
+const amPm=h=>h%24==0?'midnight':h==12?'noon':(h%12||12)+(h<12?'am':'pm');
+const HOURS={1:[9,18],2:[12,24],4:[11,23],5:[8,20],6:[6,22],7:[8,20],8:[6,18]};for(const k in HOURS)BLD[k].open=HOURS[k];
+function bldOpen(R){if(R.night)return clubOpen();if(!R.open)return true;const h=hourNow(),[a,b]=R.open;return b>a?h>=a&&h<b:h>=a||h<b}
+const openText=R=>R.night?'from dusk till sunrise':R.open?'from '+amPm(R.open[0])+' till '+amPm(R.open[1]):'day and night';
+
+// Townsfolk pop into the buildings now and then: the café in the morning, the museum or the shop by day, the cinema
+// in the evening. Outside they are not drawn while they are in; inside, they sit on a free seat or stand about.
+const VISIT_HOURS=[[6,11,[8,6,7,5]],[11,17,[4,1,5,7,8,6]],[17,21,[2,4,8]]];
+const STAND={6:[[6.6,3.9],[2.7,5.5]],7:[[3.6,3.9],[8.2,4.3]]};
+function goBld(f){const h=hourNow(),slot=VISIT_HOURS.find(s=>h>=s[0]&&h<s[1]);if(!slot)return false;
+ const ks=slot[2].filter(k=>{const b=bldOf(k);return b&&bldOpen(BLD[k])&&town.filter(q=>q.bi==k||q.goB==k).length<2});if(!ks.length)return false;
+ const k=ks[rnd(ks.length)],d=doorOf_(bldOf(k))+W;if(d>=N||tileOf(f)==d)return false;const p=pathFind(tileOf(f),j=>j==d);if(!p||p.length>60)return false;f.goB=k;follow(f,p);return true}
+function intoBld(f){const k=f.goB,b=bldOf(k);f.goB=-1;if(!b||!bldOpen(BLD[k]))return;const d=doorOf_(b)+W;if(Math.hypot(cx8(d)-f.x,cy8(d)-f.y)>20)return;
+ f.bi=k;f.inT=25+Math.random()*25;f.walk=false;f.vn=null;moment('tvb'+k,TOWNSFOLK[f.k].name+' was the first townsperson to visit the '+BLD[k].name.toLowerCase()+'.')}
+// The townsfolk inside building k, each with a spot: free seats first, then standing spots.
+function visitors(k){if(k<0)return[];const vs=town.filter(f=>f.bi==k);if(!vs.length)return[];vs.sort((a,b)=>a.id-b.id);const R=BLD[k],seats=R.props.filter(q=>q.sx!=null&&!q.npc),st=STAND[k]||[];
+ return vs.map((f,j)=>{let n=f.vn;if(!n||n.k!=k||n.j!=j){const P_=TOWNSFOLK[f.k],q=seats.length?seats[Math.floor((j+.5)*seats.length/2)%seats.length]:null,s=st[j%Math.max(1,st.length)]||[R.w/2+j,R.d/2];
+  n=f.vn=q?{k,j,X:q.sx,Y:q.sy,sit:1,seat:q}:{k,j,X:s[0]*T,Y:s[1]*T,dir:1};Object.assign(n,{n:P_.name,hair:P_.hair,shirt:P_.shirt,f,x:f.k})}return n})}
+
+// The museum's hall: eight glass cases along the front, filled as the island's story goes on. Six keepsakes from the
+// guardians, one from the first kiss, one from the first night side by side. Worked out by the island's own device.
+const EXHIBITS=[...BOSSES.map((b,lv)=>({c:['#62c462','#3f8fe0','#2c8a56','#f2b84b','#9fd8f2','#fbf6ea'][lv],
+  t:'A keepsake from '+b.name+', calm at last, left behind on the '+LEVELS[lv].name+'. It still hums a little.',how:'Calm the guardian of the '+LEVELS[lv].name+'.'})),
+ {c:'#ef5d78',t:'A pressed flower, from the day of the first kiss on the island.',how:'A first kiss.'},
+ {c:'#f6a5c0',t:'A little pillow, from the first night two people fell asleep side by side.',how:'Fall asleep side by side.'}];
+[[.25,0],[1.15,1],[2.05,2],[2.95,3],[9.35,4],[10.25,5],[11.15,6],[12.05,7]].forEach(([x,i])=>{const q=['case',x,6,.75,.7,{use:'case',i}];q.X=q[1]*T;q.Y=q[2]*T;q.Wd=q[3]*T;q.Ht=q[4]*T;q.o=q[5];BLD[1].props.push(q)});
+function museumBits(){let m=0;for(let lv=0;lv<BOSSES.length;lv++)if(G.top>lv||G.lvl==lv&&G.won)m|=1<<lv;for(const k in G.seen){if(/^k\d-\d$/.test(k))m|=64;if(/^s\d-\d$/.test(k))m|=128}return m}
+let hallBits=0;const hallHas=j=>((guest()?G.mu|0:museumBits())>>j)&1;
+
+// Favours: one member of staff in each building needs something, once a day.
+// [who, what, how many, what for, what you get, how many, thank you]
+const FAVOURS=[['Nurse Ada','wood',4,'for a new bed frame','seed',4,'Lovely! The new bed is made up already. Have some seeds from the garden out back.'],
+ ['Mira the guide','stone',4,'for a new plinth','wood',5,'A new plinth! Now I need something to put on it. Here, take this wood, it was holding up the old one.'],
+ ['Rex the usher','food',2,'for the popcorn machine','stone',4,'The machine is popping again! The stones are from the car park. We do not have a car park.'],
+ ['Kit','seed',2,'for a little mint in the drinks','wood',4,'Minty fizz, coming up. Take this wood, the old bar stools will not miss it.'],
+ ['Leo the waiter','food',3,'for tonight\'s soup','stone',3,'Chef Rosa says thank you. Loudly. From the kitchen. Here are some stones from the garden wall.'],
+ ['Pell the librarian','wood',3,'for a new shelf','seed',3,'Shh. Thank you. Shh. These seeds were pressed in an old book.'],
+ ['Coach Max','food',2,'for my after-workout snack','stone',4,'Fuel! Thanks. Take these, I use them as weights.'],
+ ['Hal the shopkeeper','stone',3,'to fix the front step','wood',4,'Nobody will trip on the way in now. Have some wood, on the house.'],
+ ['Fern the barista','seed',2,'for coffee beans. Well, seeds. Do not tell anyone','food',2,'Fresh brew! Here, two crops from the garden. They grow better with coffee grounds.']];
+const RES_NAME={wood:'wood',stone:'stone',seed:'seeds',food:'crops'};
+function favour(w,k){const p=G.p[w],f=FAVOURS[k];if(!f||p.bi!=k)return;if(G.fav?.d!=G.day)G.fav={d:G.day,m:0};
+ if(G.fav.m>>k&1){talk(f[0],'You already helped me today. Thank you again! Come back tomorrow.',w);return}
+ if(G.inv[f[1]]<f[2]){talk(f[0],'Could you bring me '+f[2]+' '+RES_NAME[f[1]]+' '+f[3]+'? You have '+G.inv[f[1]]+'.',w);return}
+ G.inv[f[1]]-=f[2];G.inv[f[4]]+=f[5];G.fav.m|=1<<k;tune([523,659,784]);talk(f[0],f[6]+' (+'+f[5]+' '+RES_NAME[f[4]]+')',w);
+ moment('fav'+k,'Player '+(w+1)+' helped '+f[0]+' at the '+BLD[k].name.toLowerCase()+'.');hud();save()}
+
+// The three games. On the island's own device, game is the one going on (one at a time). Every device keeps its own
+// dance or arm-wrestling state for the players at its keyboard, and sends their scores to the island's device.
+const QUIZ=[
+ ['What is your favourite season?','What is their favourite season?',['Spring','Summer','Autumn','Winter']],
+ ['What is your idea of a perfect date?','What is their idea of a perfect date?',['A picnic on a rug','Dancing at the club','A film, side by side','Stargazing']],
+ ['What do you most like to build?','What do they most like to build?',['Houses','Gardens','Roads','Furniture']],
+ ['What time of day do you like best?','What time of day do they like best?',['Early morning','Midday','Sunset','The middle of the night']],
+ ['What is your comfort food?','What is their comfort food?',['Soup','Fish','Cake','Hot cocoa']],
+ ['What scares you most?','What scares them most?',['The dark','Deep water','Night creatures','Nothing at all']],
+ ['Where is your dream home?','Where is their dream home?',['By the sea','In the woods','In the middle of town','On a boat']],
+ ['What weather do you love?','What weather do they love?',['Sunshine','Rain on the roof','Snow','A windy day']],
+ ['Which superpower would you pick?','Which superpower would they pick?',['Flying','Being invisible','Talking to animals','Time travel']],
+ ['How are you in the mornings?','How are they in the mornings?',['Up with the sun','Five more minutes','Nothing before coffee','A night owl']],
+ ['What is your favourite colour?','What is their favourite colour?',['Red','Blue','Green','Gold']],
+ ['What would you take to a desert island?','What would they take to a desert island?',['A good book','A fishing rod','A guitar','The person next to me']]];
+const DANCE_N=24,ARM_T=12,ARM_WIN=15;
+let game=null,dance=null,arm=null,quizLast=null,quizLastT=0,funT=0,armT=0;
+function funCozy(w,a,b){if(a==18){showEmote(w,b);tell('emo',w,b);return}if(a==19){quizAnswer(w,b);return}if(a==20){funStart(w,b>>2,b&3);return}if(a==21)funScore(w,b)}
+function funStart(w,kind,o){const p=G.p[w],q=G.p[o],host=['Rex the usher','DJ Vee','Coach Max'][kind];if(!p?.on||!host)return;
+ if(game){talk(host,'Hang on, there is a game going on already. Wait for it to finish.',w);return}
+ if(kind==0){if(p.bi!=2||!q?.on||q.bi!=2||o==w)return;const qs=[];while(qs.length<6){const i=rnd(QUIZ.length);if(!qs.includes(i))qs.push(i)}
+  game={kind,k:2,a:w,b:o,qs,i:0,ph:0,ans:-1,n:0,wait:1.5};const t='The couple\'s quiz! Six questions. One of you answers about yourself, then the other guesses. A match is worth 2 love.';talk(host,t,w);if(!mine.includes(o)||!mine.includes(w))talk(host,t,o);return}
+ if(kind==1){if(p.bi!=3)return;const ps=[0,1,2,3].filter(j=>G.p[j].on&&G.p[j].bi==3);game={kind,k:3,ps,seed:1+rnd(60000),sc:{},end:now+22};danceBegin(game.seed,ps);tell('dance',game.seed,ps.reduce((m,j)=>m|1<<j,0));return}
+ if(kind==2){if(p.bi!=6||!q?.on||q.bi!=6||o==w)return;game={kind,k:6,a:w,b:o,ca:0,cb:0,t0:now+3,end:now+3+ARM_T,sync:0};armBegin(w,o);tell('arm0',w,o)}}
+function funScore(w,v){const g=game;if(!g)return;if(g.kind==1&&g.ps.includes(w))g.sc[w]=Math.min(DANCE_N*2,v|0);if(g.kind==2){if(w==g.a)g.ca=v|0;if(w==g.b)g.cb=v|0}}
+// Tell the players in a game something, once on each device.
+function funSay(who,text,ps){let here=false;for(const w of new Set(ps)){if(mine.includes(w)){if(here)continue;here=true}talk(who,text,w)}}
+function funOver(text,who,ps){if(text)funSay(who,text,ps);game=null;gameOff();tell('gameoff')}
+function gameOff(){dance=null;arm=null;quizLast=null;if(pick?.quiz)closePick()}
+// The quiz: question i is about player a when i is even, b when odd. They answer first; then the other guesses.
+function quizAsk(){const g=game,s=g.i%2?g.b:g.a,who=g.ph==0?s:s==g.a?g.b:g.a;quizOpen(who,g.qs[g.i],s,g.ph,g.i);if(!mine.includes(who))tell('quiz',who,g.qs[g.i],s,g.ph,g.i)}
+function quizOpen(w,qid,s,ph,i){if(!mine.includes(w)||!G.p[w]?.on)return;const Q=QUIZ[qid];if(!Q)return;quizLast=[w,qid,s,ph,i];quizLastT=now;
+ pick={k:Math.max(0,mine.indexOf(w)),w,to:s,quiz:1,opts:[...Q[2].map((label,j)=>({j,label})),{j:9,label:'Stop the quiz'}],sel:0,title:'Question '+(i+1)+' of 6. '+(ph==0?Q[0]:'Player '+(s+1)+': '+Q[1])};beep(560,.03);drawPick();
+ hint(ph==0?'Answer about yourself. Your answer stays hidden until the other player guesses.':'Guess what player '+(s+1)+' said.')}
+function quizAnswer(w,j){const g=game;if(!g||g.kind!=0)return;if(j==9){if(w==g.a||w==g.b)funOver('The quiz is off. Player '+(w+1)+' stopped it.','Rex the usher',[g.a,g.b]);return}
+ if(g.wait>0)return;const s=g.i%2?g.b:g.a,o=s==g.a?g.b:g.a,who=g.ph==0?s:o,Q=QUIZ[g.qs[g.i]];if(w!=who||!Q[2][j])return;
+ if(g.ph==0){g.ans=j;g.ph=1;quizAsk();if(!mine.includes(o)||!mine.includes(s))talk('Quiz','Player '+(o+1)+' is guessing...',s);return}
+ const hit=j==g.ans;if(hit){g.n++;G.love[pairKey(g.a,g.b)]=loveOf(g.a,g.b)+2;showLove(g.a,g.b,3,2);tell('love',g.a,g.b,3,2);hud()}
+ funSay('Quiz','Player '+(s+1)+' said "'+Q[2][g.ans]+'". Player '+(o+1)+' guessed "'+Q[2][j]+'". '+(hit?'A match! +2 love.':'Not quite!'),[g.a,g.b]);
+ g.i++;g.ph=0;g.ans=-1;
+ if(g.i<6){g.wait=3.5;return}
+ const n=g.n,u=usAdd(g.a,g.b,'quiz');if(u)u.q=Math.max(u.q|0,n);
+ moment('quiz'+pairKey(g.a,g.b),'Player '+(g.a+1)+' and player '+(g.b+1)+' played the couple\'s quiz at the cinema, and matched '+n+' of 6.');
+ const end=n==6?'Six out of six! You two know each other inside out.':n>=4?n+' out of 6. You really know each other.':n>=2?n+' out of 6. Plenty still to find out!':n+' out of 6. Time for some long talks.';
+ g.end=end;g.wait=3.5}
+// The dance-off: the same 24 arrows for everyone, from one seed. Press each as it reaches the line.
+function danceNotes(seed){let s=seed%2147483646+1;const r=()=>(s=s*16807%2147483647)/2147483647,out=[];let t=1;for(let j=0;j<DANCE_N;j++){t+=j%8==7?.9:.45+(r()<.3?.15:0);out.push({t,d:r()*4|0})}return out}
+function danceBegin(seed,ps){const me=ps.filter(w=>mine.includes(w)&&G.p[w]?.on&&G.p[w].bi==3);dance={t0:now+3,notes:danceNotes(seed),me,hit:{},sc:{},fb:{},sent:false};
+ for(const w of me){dance.hit[w]=new Uint8Array(DANCE_N);dance.sc[w]=0;G.p[w].pose=4;G.p[w].walk=false}if(me.length)hint('Dance-off! Press each arrow just as it reaches the line at the top.')}
+function danceHit(w,d){const t=now-dance.t0;let best=-1,bd=.2;dance.notes.forEach((n,j)=>{if(n.d==d&&!dance.hit[w][j]&&Math.abs(n.t-t)<bd){bd=Math.abs(n.t-t);best=j}});
+ if(best<0){dance.fb[w]={t:now,s:'Miss',c:'#8d8a96'};beep(150,.03);return}dance.hit[w][best]=1;const pts=bd<.08?2:1;dance.sc[w]+=pts;
+ dance.fb[w]={t:now,s:pts==2?'Perfect!':'Good',c:pts==2?'#f7c948':'#62c462'};beep([523,587,659,784][d],.05)}
+function danceResults(){const g=game,ps=g.ps.filter(w=>g.sc[w]!=null),max=DANCE_N*2;if(!ps.length){funOver('Nobody finished the dance-off. Next time!','DJ Vee',g.ps);return}
+ ps.sort((x,y)=>g.sc[y]-g.sc[x]);let text;
+ if(ps.length==1){const s=g.sc[ps[0]];text='Player '+(ps[0]+1)+' scored '+s+' out of '+max+'. '+(s>=max*.8?'You are a natural!':s>=max/2?'Nice moves!':'Not bad! Go again?')}
+ else{const top=g.sc[ps[0]],tie=ps.filter(w=>g.sc[w]==top).length>1;text=(tie?'A tie at the top!':'Player '+(ps[0]+1)+' wins the dance-off!')+' '+ps.map(w=>'Player '+(w+1)+': '+g.sc[w]).join(', ')+'.';
+  for(let x=0;x<ps.length;x++)for(let y=x+1;y<ps.length;y++){const a=ps[x],b=ps[y];G.love[pairKey(a,b)]=loveOf(a,b)+2;showLove(a,b,12,2);tell('love',a,b,12,2);usAdd(a,b,'danceoff');
+   moment('do'+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+' had a dance-off at the club.'+(tie?' It was a tie.':' Player '+(ps[0]+1)+' won.'))}hud()}
+ funOver(text,'DJ Vee',g.ps)}
+// Arm wrestling: mash hit. Each press pulls the marker your way; 15 ahead wins, or whoever is ahead after 12 seconds.
+function armBegin(a,b){arm={a,b,t0:now+3,c:{[a]:0,[b]:0},last:{}};if(mine.includes(a)||mine.includes(b))hint('Arm wrestling! When it says GO, press hit as fast as you can.')}
+const funBusy=w=>!!(dance&&!dance.sent&&dance.me.includes(w)||arm&&(arm.a==w||arm.b==w));
+// Keys during a game: the dancers' arrows, the wrestlers' hit. Returns true if the key was used up.
+function funKey(k,w,code){
+ if(dance&&!dance.sent){const dw=dance.me.includes(w)?w:dance.me.length==1&&!G.p[w]?.on?dance.me[0]:-1;if(dw>=0){if(code in MOVE[k]&&now>=dance.t0-.3)danceHit(dw,MOVE[k][code]);return true}}
+ if(arm&&(arm.a==w||arm.b==w)&&mine.includes(w)){if((code in ACT[k]||code==LOVE_KEY[k])&&now>=arm.t0&&now<arm.t0+ARM_T){arm.c[w]++;beep(180+arm.c[w]%6*30,.02,0,.02)}return true}
+ return false}
+function funTick(dt){
+ if(dance&&!dance.sent&&now-dance.t0>dance.notes[DANCE_N-1].t+1.2){dance.sent=true;for(const w of dance.me){const s=Math.min(255,dance.sc[w]);guest()?send('c',G.p[w],21,s):funScore(w,s)}}
+ if(arm&&(armT-=dt)<=0){armT=.15;for(const w of[arm.a,arm.b])if(mine.includes(w)&&arm.c[w]!==arm.last[w]){arm.last[w]=arm.c[w];guest()?send('c',G.p[w],21,arm.c[w]&255):funScore(w,arm.c[w])}}
+ if(quizLast&&!pick&&now-quizLastT>2)quizOpen(...quizLast);
+ if(guest())return;
+ if((funT+=dt)>=1){funT=0;holidayHello()}
+ const g=game;if(!g)return;
+ if(g.kind==0){const A=G.p[g.a],Bq=G.p[g.b];if(!A.on||!Bq.on||A.bi!=2||Bq.bi!=2){funOver('The quiz is off: someone left the cinema.','Rex the usher',[g.a,g.b]);return}if(g.wait>0&&(g.wait-=dt)<=0){if(g.i>=6)funOver('Final score: '+g.end,'Rex the usher',[g.a,g.b]);else quizAsk()}}
+ if(g.kind==1&&(g.ps.every(w=>g.sc[w]!=null||!G.p[w].on||G.p[w].bi!=3)||now>g.end))danceResults();
+ if(g.kind==2){const A=G.p[g.a],Bq=G.p[g.b];if(!A.on||!Bq.on||A.bi!=6||Bq.bi!=6){funOver('No winner: someone walked off.','Coach Max',[g.a,g.b]);return}
+  if(arm){if(!mine.includes(g.a))arm.c[g.a]=g.ca;if(!mine.includes(g.b))arm.c[g.b]=g.cb}
+  if((g.sync-=dt)<=0){g.sync=.2;tell('arm',g.ca,g.cb)}
+  const d=g.ca-g.cb;if(now>=g.t0&&(Math.abs(d)>=ARM_WIN||now>=g.end)){const win=d>0?g.a:d<0?g.b:-1;G.love[pairKey(g.a,g.b)]=loveOf(g.a,g.b)+2;showLove(g.a,g.b,3,2);tell('love',g.a,g.b,3,2);usAdd(g.a,g.b,'arm');
+   moment('arm'+pairKey(g.a,g.b),'Player '+(g.a+1)+' and player '+(g.b+1)+' arm wrestled at the gym.'+(win>=0?' Player '+(win+1)+' won.':' It was a draw.'));hud();
+   funOver((win>=0?'Player '+(win+1)+' wins, '+Math.max(g.ca,g.cb)+' to '+Math.min(g.ca,g.cb)+'!':'A draw! Equally strong.')+' Good sports, both of you: +2 love.','Coach Max',[g.a,g.b])}}}
+// What the island's device tells everyone about the games and emotes.
+function funEvent(e){const k=e[0];
+ if(k=='emo'&&num_(e[1],0,3)&&!mine.includes(e[1]))showEmote(e[1],e[2]|0);
+ if(k=='quiz'&&e[1]==net.slot&&QUIZ[e[2]]&&num_(e[3],0,3)&&num_(e[5],0,5))quizOpen(e[1],e[2],e[3],e[4]?1:0,e[5]);
+ if(k=='dance'&&num_(e[1],1,1e6)&&num_(e[2],0,15))danceBegin(e[1],[0,1,2,3].filter(j=>e[2]>>j&1));
+ if(k=='arm0'&&num_(e[1],0,3)&&num_(e[2],0,3)&&e[1]!=e[2])armBegin(e[1],e[2]);
+ if(k=='arm'&&arm&&num_(e[1],0,1e4)&&num_(e[2],0,1e4)){if(!mine.includes(arm.a))arm.c[arm.a]=e[1];if(!mine.includes(arm.b))arm.c[arm.b]=e[2]}
+ if(k=='gameoff')gameOff()}
+// An arrow for the dance-off: a little triangle pointing down (0), up (1), left (2) or right (3).
+function arrow(x,y,d,c){cx.fillStyle=c;for(let i=0;i<4;i++){const s=1+i*2;if(d==1)cx.fillRect(x-i,y-3+i,s,1);else if(d==0)cx.fillRect(x-i,y+3-i,s,1);else if(d==2)cx.fillRect(x-3+i,y-i,1,s);else cx.fillRect(x+3-i,y-i,1,s)}
+ if(d<2)cx.fillRect(x-1,d==1?y+1:y-3,3,3);else cx.fillRect(d==2?x+1:x-3,y-1,3,3)}
+// The games over the room: the dance lanes for the players here, and the arm-wrestling bar for everyone in the gym.
+function funDraw(k){const F='600 8px "Pixelify Sans",monospace',txt=(s,x,y,c)=>{cx.fillStyle=c;cx.font=F;cx.textAlign='center';cx.fillText(s,x,y);cx.textAlign='left'};
+ if(k==3&&dance&&dance.me.length){const t=now-dance.t0,LW=13,PW=LW*4+6,n=dance.me.length,x0=Math.round(VW/2-(n*PW+(n-1)*10)/2),top=30,HH=150,ty=top+18,LANES=[2,0,1,3],COL=['#6db1f5','#62c462','#ef5d78','#f7c948'];
+  dance.me.forEach((w,j)=>{const x=x0+j*(PW+10);cx.fillStyle='rgba(11,9,20,.85)';cx.fillRect(x,top,PW,HH);cx.fillStyle=PC[w];cx.fillRect(x,top,PW,2);
+   LANES.forEach((d,l)=>arrow(x+3+l*LW+6,ty,d,'#5c5966'));
+   dance.notes.forEach((nt,i)=>{if(dance.hit[w][i])return;const y=Math.round(ty+(nt.t-t)*55);if(y<top+4||y>top+HH-14)return;const l=LANES.indexOf(nt.d);arrow(x+3+l*LW+6,y,nt.d,nt.t<t-.2?'#3b3456':COL[nt.d])});
+   const fb=dance.fb[w];if(fb&&now-fb.t<.45)txt(fb.s,x+PW/2,ty+16,fb.c);
+   txt('P'+(w+1)+'  '+dance.sc[w],x+PW/2,top+HH-4,'#fbf6ea');if(t<0)txt(Math.ceil(-t)+'',x+PW/2,top+70,'#fbf6ea');else if(t<.6)txt('GO!',x+PW/2,top+70,'#f7c948')});
+  txt('DANCE-OFF',VW/2,top-3,'#ff7fe0')}
+ if(k==6&&arm){const ca=arm.c[arm.a]|0,cb=arm.c[arm.b]|0,f=Math.max(-1,Math.min(1,(ca-cb)/ARM_WIN)),x=VW/2,y=44,BWd=170,t=now-arm.t0;
+  cx.fillStyle='rgba(11,9,20,.85)';cx.fillRect(x-BWd/2-10,y-16,BWd+20,50);cx.fillStyle=PC[arm.b];cx.fillRect(x-BWd/2,y,BWd/2,8);cx.fillStyle=PC[arm.a];cx.fillRect(x,y,BWd/2,8);// player a pulls right, b left
+  cx.fillStyle='#fbf6ea';cx.fillRect(Math.round(x+f*BWd/2)-2,y-3,4,14);
+  txt('ARM WRESTLING',x,y-6,'#f2b84b');txt('P'+(arm.a+1)+' '+ca,x+BWd/2-14,y+20,PC[arm.a]);txt('P'+(arm.b+1)+' '+cb,x-BWd/2+14,y+20,PC[arm.b]);
+  txt(t<0?Math.ceil(-t)+'':t<.6?'GO! Press hit!':Math.max(0,Math.ceil(ARM_T-t))+'',x,y+20,'#fbf6ea')}}
 
 // ---------- traffic lights and zebra crossings ----------
 // A traffic light stands beside a road or cycle track. It is green 6 seconds, amber 2, red 8, by the island's clock,
@@ -2145,13 +2403,14 @@ function nightLights(dark,cam,camy){
  cx.save();cx.translate(-cam,-camy);
  if(dark>.1)for(const i of winShown){const X=i%W*T+5,Y=(i/W|0)*T-6;cx.fillStyle='#1a1628';cx.fillRect(X-1,Y-1,8,8);
   cx.fillStyle='rgba(247,201,72,'+Math.min(1,dark*1.6).toFixed(2)+')';cx.fillRect(X,Y,6,6);cx.fillStyle='#1a1628';cx.fillRect(X+2,Y,1,6);cx.fillRect(X,Y+2,6,1)}
- if(festOn())for(const[a,b]of garlands()){const x0=cx8(a),y0=(a/W|0)*T-5,x1=cx8(b),y1=(b/W|0)*T-5;
+ if(festOn()||holiday()&&G.t>=DUSK-20&&G.t<DAWN)for(const[a,b]of garlands()){const x0=cx8(a),y0=(a/W|0)*T-5,x1=cx8(b),y1=(b/W|0)*T-5;
   if(Math.max(x0,x1)<cam-8||Math.min(x0,x1)>cam+VW+8||Math.max(y0,y1)<camy-20||Math.min(y0,y1)>camy+VH+30)continue;
   const n=Math.max(1,Math.abs(x1-x0)),sag=t=>Math.sin(Math.PI*t)*Math.min(10,n/6);
   cx.fillStyle='#3b3456';for(let k=0;k<=n;k+=2){const t=k/n;cx.fillRect(Math.round(x0+(x1-x0)*t),Math.round(y0+(y1-y0)*t+sag(t)),1,1)}
   for(let j=1;j<4;j++){const t=j/4,sw=calm?0:Math.round(Math.sin(now*2+j+a)*.6),x=Math.round(x0+(x1-x0)*t)-1+sw,y=Math.round(y0+(y1-y0)*t+sag(t))+1;
    cx.fillStyle='#1a1628';cx.fillRect(x-1,y,5,6);cx.fillStyle=PC[(j+a)%4];cx.fillRect(x,y+1,3,4);cx.fillStyle='#fbf6ea';cx.fillRect(x+1,y+2,1,1)}}
  cx.restore();
+ if(holiday()?.fire&&dark>.4&&!indoors()&&!calm)fireworks();
  // Sky lanterns, rising over the town on a festival night.
  if(festDay()&&G.t>=NIGHT-10&&G.t<NIGHT+70&&!indoors()){for(let k=0;k<14;k++){const life=calm?(k*.37)%1:(now*.035+k/14)%1,x=Math.round((k*53+(calm?0:Math.sin(now*.5+k)*8)+30)%VW),y=Math.round(VH+10-life*(VH+30));
   cx.globalAlpha=1-life*.6;cx.fillStyle='#ef7d3c';cx.fillRect(x,y,4,5);cx.fillStyle='#f7c948';cx.fillRect(x+1,y+1,2,3);cx.fillStyle='#fbf6ea';cx.fillRect(x+1,y+4,2,1)}cx.globalAlpha=1}
@@ -2492,10 +2751,11 @@ const down=[[],[]];
 // Alone on a device, both sets of keys move the same player.
 const heldBy=w=>mine.length>1?down[mine.indexOf(w)]:[...new Set([...down[0],...down[1]])];
 function press(code){
- for(const k of[0,1])if(code in MOVE[k]||code in ACT[k]||code==LOVE_KEY[k]){
+ for(const k of[0,1])if(code in MOVE[k]||code in ACT[k]||code==LOVE_KEY[k]||code==EMO_KEY[k]){
   if(!started)start();
   if(!$('end').hidden){if(code in ACT[k])$('end').hidden=true;return}
   const w=mine[k]??mine[0],p=G.p[w];
+  if(funKey(k,w,code))return;
   if(!p.on){p.on=true;home(p);hud();tune([330,494]);const mate=mine.find(m=>m!=w&&G.p[m]?.on&&G.p[m].bi>=0);if(mate!=null)joinRoom(p,w,G.p[mate].bi,1)}
   // A boss is faced alone: while one player is in the fight, the other player on this keyboard waits.
   if(B?.kind=='boss'&&w!=B.w)return;
@@ -2507,9 +2767,10 @@ function press(code){
   // The love menu takes this player's keys while it is open: left and right choose, love key picks, hit cancels.
   // The plane menu is the other way round: hit flies, the love key closes it. Up and down choose too.
   if(pick&&pick.w==w){
-   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
-   else if(pick.bld?code==LOVE_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
+   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof||pick.emo||pick.quiz){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
+   else if(pick.emo||pick.quiz?code==LOVE_KEY[k]||code==EMO_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.bld?code==LOVE_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow&&!pick.quiz)closePick();
    return}
+  if(code==EMO_KEY[k]){if(!B&&p.on)openEmote(k,w);return}
   // In a building: the love key and hit talk or use what is in front; nothing gets built.
   if(p.bi>=0&&!B&&!(code in MOVE[k])){if(ACT[k][code]==useNext)useNext(p);else if(ACT[k][code]==usePlace){beep(90,.1);hint('Nothing can be built indoors.')}else roomUse(p,w);return}
   // In a car or on a bike: the love key gets out, hit sounds the horn or the bell, nothing gets built.
@@ -2525,7 +2786,7 @@ function press(code){
   f==useNext?useNext(p):f(p,w,k);return}
 }
 const release=code=>{for(const k of[0,1])if(code in MOVE[k])down[k]=down[k].filter(d=>d!=MOVE[k][code])};
-const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]);
+const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]||c==EMO_KEY[k]);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input'))return;
  if(e.key=='Escape'&&pick){e.preventDefault();closePick();return}
  if((e.code in PIANO_KEYS||e.code in PIANO_OCT)&&!pick&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){e.preventDefault();if(!e.repeat)pianoDigit(e.code,e.shiftKey);return}
@@ -2585,11 +2846,11 @@ function update(dt){
  G.p.forEach((p,w)=>{if(!p.on)return;p.swing=Math.max(0,(p.swing||0)-dt);p.no=Math.max(0,(p.no||0)-dt);
   if(p.walk)p.step=(p.step||0)+dt;
   if(!mine.includes(w)){glideTo(p,dt);if(p.rin)roomGlide(p,dt);return}
-  const d=B||asleep(w)?[]:heldBy(w);
+  const d=B||asleep(w)?[]:heldBy(w),moved=poseMove(p,w,d);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
-  if(p.bi>=0){roomMove(p,w,d,dt);return}
+  if(p.bi>=0){roomMove(p,w,d,dt,moved);return}
   if(p.pose>=6){drive(p,w,d,dt);return}
-  if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||d.length&&p.pose)standUp(p);return}
+  if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||moved)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
   if(inBoat(w)){p.walk=false;if(G.boat.by[0]!=w||!d.length)return;p.dir=d[0];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
    const s=84*dt/(vx&&vy?1.414:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&leash(w,p.x,p.y+vy*s)&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
@@ -2639,8 +2900,8 @@ function update(dt){
  if(G.wx.k=='storm'&&!calm&&Math.random()<dt/9){flash=1;beep(48,.7,.25,.05)}
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
- if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
- music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();bldNow();clubMusic(dt);if(!guest())roomTick(dt);
+ if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof||pick.emo||pick.quiz?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
+ music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();bldNow();clubMusic(dt);if(!guest())roomTick(dt);funTick(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
 function slide(p,ax,s,v){
@@ -2880,6 +3141,7 @@ function weatherFx(){
   for(let j=0;j<5;j++){const y=j*52-10+(calm?0:Math.sin(now*.2+j)*6),x=(calm?j*70:(now*(6+j*2)+j*90)%560)-180;cx.fillStyle='rgba(225,228,240,.16)';cx.fillRect(x|0,y|0,300,34);cx.fillRect((x+40)|0,(y+8)|0,220,18)}}
  if(now-rainbowAt<70&&!indoors()&&G.t<DUSK)rainbow(now-rainbowAt);
  if(calm||indoors())return;
+ if(holiday()?.snow&&k!='snow'&&k!='rain'&&k!='storm')holidaySnow();
  // Spring petals and autumn leaves drift down on the first island, whatever the weather.
  const fall=LV==0&&k!='wind'&&k!='snow'?[8,0,16,0][s]:0;
  for(let j=0;j<fall;j++){const y=((j*47+now*(9+j%3*3))%250)-5,x=(j*83+Math.sin(now*.8+j)*14+now*6)%390;cx.fillStyle=s==2?['#e07a30','#f2b84b','#c9562b'][j%3]:['#f6a5c0','#fbf6ea'][j%2];cx.fillRect(x|0,y|0,j%2?2:3,2)}
@@ -2931,7 +3193,7 @@ function draw(){
   // Out in the rain, a player opens an umbrella in their own colour.
   if(wet()&&!sheltered(p))actor(n++,null,0,0,p.y,false,()=>{cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.y)-1,h[0].w-6,2);blit(cx,h[0],h[1],h[2]);umbrellaOf(p,h[1]+8,h[2]+19,PC[w])});
   else actor(n++,h[0],h[1],h[2],p.y,true)}
- for(const f of town)if(n<56&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
+ for(const f of town)if(n<56&&!(f.bi>=0)&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  for(const v of G.veh)if(v.by<0&&n<62&&seen(v.x,v.y))actor(n++,null,0,0,v.y,false,()=>drawVeh(cx,v,null));
  for(const b of G.bld)if(n<79&&bldSeen(b,cam,camy))actor(n++,null,0,0,(b.y+BLD[b.k].d)*T-1,false,()=>drawBld(cx,b));
@@ -2998,6 +3260,7 @@ function draw(){
   else if(b.icon=='heart')heart(x,y,'#ef5d78');
   else if(b.icon=='note'){cx.fillStyle='#f7c948';cx.fillRect(x+3,y,1,5);cx.fillRect(x+4,y,2,1);cx.fillRect(x+1,y+4,3,2)}
   else if(b.icon)blit(cx,S[b.icon],x,y);else{cx.fillStyle=P[b.c][0];cx.fillRect(x,y,2,2)}}
+ for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.emoT>now&&!inRoom(p)&&!p.zz&&!p.inB&&!underRoof(p))drawEmote(p.x,p.y-(p.pose==2?12:p.pose>=6?24:28),p.emo)}
  if(typeof voiceDraw=='function')voiceDraw();
  cx.restore();
  if(flash>0&&!indoors()){cx.fillStyle='rgba(255,255,255,'+(flash*.45).toFixed(2)+')';cx.fillRect(0,0,VW,VH)}

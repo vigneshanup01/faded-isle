@@ -87,3 +87,4 @@ kbd{font:inherit;color:var(--text);border:1px solid var(--soft);padding:0 5px}
  .bar button[aria-pressed=true]{background:#ffffff1f;border-color:currentColor}
  .keys{display:grid;gap:5px;margin-top:12px}
 }
+#us{display:grid;gap:8px;margin:10px 0 4px}#us b{color:var(--gold);font-weight:600}#us p{margin:2px 0 0}
