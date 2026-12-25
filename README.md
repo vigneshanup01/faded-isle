@@ -39,7 +39,7 @@ Good places to start changing things in `game.js`:
 - `FOES`: night creatures, their lines and what they like
 - `LEVELS`: the six islands: colours, tree shapes, how many trees and rocks, weather, and the line said on arrival
 - `BOSSES`: one boss per level: name, look, what it likes, its attacks (`moves`) and lines
-- `W`, `H`, `ZONE`, `SEA0`, `SEA1`, `MZ`: the map size, the building land (everything left of `ZONE`), the strip of sea, and where the raw materials island starts
+- `W`, `H`, `ZONE`, `SEA0`, `SEA1`, `MZ`: the map size, the building land (everything left of `ZONE`), the strip of sea, where the raw materials island starts, and `isleAt()`, its shape
 - `HOMES_NEED`, `COLOUR_NEED`: how many homes with someone living in them, and how much colour, before a level's boss comes
 - `TOWNSFOLK`, `LEVEL_SAY`: the people who walk the town by day, and what they say
 - `TIDE_IN`, `TIDE_OUT`: when the tide covers the sand on the beach (you can still wade through it, at half speed)
@@ -65,7 +65,7 @@ Good places to start changing things in `game.js`:
 
 ## How a game goes
 
-- Each level has a big building land, three screens by three, and the view follows you whichever way you walk. Every tile of it can be walked on: it is grey until you bring the colour back. Trees, rocks and boulders grow only on the raw materials island, across a wide strip of sea. Nothing can be built on water, so the boat is the only way across, and nothing can be built where the boat is.
+- Each level has a big building land, three screens by three, and the view follows you whichever way you walk. Every tile of it can be walked on: it is grey until you bring the colour back. Trees, rocks and boulders grow only on the raw materials island, across a wide strip of sea. The island is a tall oval about 15 tiles wide and 26 high; it starts with about 40 trees, 18 rocks and 6 boulders (on the Meadow), and grows them back while there are fewer than 28 trees, 20 rocks and 4 boulders. Saves from when it was half the size grow to the new size once, on every level, keeping everything already there. Nothing can be built on water, so the boat is the only way across, and nothing can be built where the boat is.
 - The boat waits at a pier. Hit it to get in: the first one in steers, anyone else rides along. Hit next to land to get off; when the one steering gets off, everyone does. If the boat is on the other side, hit the water at an empty pier to call it back.
 - Floors and grass both bring colour back. Grass costs a seed, and sown over a floor it turns it back into grass.
 - Paths, 1 stone a tile, bring colour back like floors. Tiles of the same kind side by side join up, with a kerb along the edges. Hitting one takes it up and gives the stone back. They are drawn in code onto the ground picture, so they cost no image memory.

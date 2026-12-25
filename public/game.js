@@ -318,24 +318,28 @@ const isNight=()=>G.t>=NIGHT&&G.t<DAWN;
 const guest=()=>net.role=='guest';
 // A new island for level lv: the building land on the left, empty, and across a strip of sea on the right,
 // the raw materials island, where the trees and rocks grow. A boat goes between them.
+// The raw materials island is a wobbly oval, tall rather than wide, as the map ends just past it: twice the land it had
+// at first. 0 sea, 1 shore, 2 grass.
+const isleAt=(x,y,ph,sand)=>{const dx=(x-87.3)/7.5,dy=(y-MID)/12.85,t=Math.atan2(dy,dx),e=Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7);
+ return x<=SEA1||x>=W-1||e>.98?0:e>sand?1:2};
+// A tree or rock, or nothing, for a new grass tile of the raw materials island.
+const wild=(L,x)=>{if(x<MZ)return'';const r=Math.random();return r<L.wood?'T':r<L.wood+L.rock?'R':''};
 function fresh(lv=0){
  const L=LEVELS[lv],g=[],o=[],a=Math.random()*6,b=Math.random()*6,c=Math.random()*6,sand=L.sand||.83;
- const blob=(x,y,cx_,rx,ry,ph)=>{const dx=(x-cx_)/rx,dy=(y-MID)/ry,t=Math.atan2(dy,dx);return Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7)};
  // The east coast of the building land wiggles a little, so it does not look ruled with a pencil.
  const coast=y=>SEA0-1-Math.round(1+Math.sin(y*.45+a)+Math.sin(y*.17+c)*.8);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   let k;
   if(x<SEA0)k=x>coast(y)?0:x==coast(y)||x==coast(y)-1||x==0||y==0||y==H-1?1:2;
-  else{const e=blob(x,y,87.4,7.3,6.6,b);k=x<=SEA1||e>.98?0:e>sand?1:2}
+  else k=isleAt(x,y,b,sand);
   g.push(k);
-  let q='';if(k==2&&x>=MZ){const r=Math.random();q=r<L.wood?'T':r<L.wood+L.rock?'R':''}
-  o.push(q);
+  o.push(k==2?wild(L,x):'');
  }
- for(let n=0,tries=0;n<3&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
+ for(let n=0,tries=0;n<6&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
-  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null,kids:[]};
+  lvl:lv,isle2:1,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null,kids:[]};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
 const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
@@ -353,12 +357,18 @@ function regrid(s,lv){
  for(const q of s.pals||[])if(typeof q?.x=='number'&&typeof q?.y=='number'){q.x+=OX*T;q.y+=OY*T}
  s.boat=null;return s;
 }
+// An island from before the raw materials island was doubled grows to the new size, once. Sea becomes shore or grass
+// and shore becomes grass where the new outline says so; nothing already there is taken away or moved, and a bridge
+// or anything else on the water stays as it is. New grass gets trees and rocks like a new island.
+function bigIsle(s,lv){const L=LEVELS[lv]||LEVELS[0],ph=Math.random()*6,sand=L.sand||.83;
+ for(let y=0;y<H;y++)for(let x=SEA1+1;x<W;x++){const i=at(x,y),k=isleAt(x,y,ph,sand),was=s.g[i];
+  if(k<=was||s.fl[i]||!was&&s.o[i])continue;s.g[i]=k;if(k==2&&!s.o[i])s.o[i]=wild(L,x)}}
 // Raw materials belong on the island across the sea. Any left on the building island, from older saves, are cleared.
 const tidy=s=>{for(let i=0;i<N;i++)if(i%W<ZONE&&'TRBS'.includes(s.o[i]||'-'))s.o[i]=''};
 // Fill in whatever an older save did not have yet.
 function upgrade(s){
- regrid(s,Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0);
- tidy(s);
+ const lv0=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;regrid(s,lv0);
+ tidy(s);if(!s.isle2){bigIsle(s,lv0);s.isle2=1}
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;s.inv.food??=0;
  s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);s.rs=list(s.rs,v=>v>=0&&v<=3);
@@ -380,7 +390,7 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
+const pack=s=>({i2:1,boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
@@ -486,7 +496,7 @@ function fly(w,lv){
  if(B||foes.some(f=>f.by>=0)){talk('The plane','Not while someone is facing a creature.',w);return}
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
- const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
+ const pm=G.maps[lv],m=unpack(pm,lv)||fresh(lv);if(pm&&!pm.i2)bigIsle(m,lv);delete G.maps[lv];tidy(m);
  for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld'])G[k]=m[k]||(k=='notes'||k=='things'?{}:k=='veh'||k=='bld'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
  G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);for(const k of G.kids){k.st=null;k.x=null;k.spot=null}
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
@@ -2722,16 +2732,16 @@ function regrow(){
  const busy=i=>people().some(q=>covers(q,i))||folk.some(f=>f.open.includes(i));
  for(let i=0;i<N;i++)if(G.o[i]=='S'&&Math.random()<.12&&!busy(i))G.o[i]='T';
  // Raw materials only ever come back past the bridge, on open ground, so the building land stays tidy.
- // About a rock every 15 seconds while there are fewer than 10, a young tree while there are fewer than 14,
- // and now and then a big boulder. Not right next to anyone, not in a doorway and not inside a room.
+ // About a rock every 15 seconds while there are fewer than 20, a young tree while there are fewer than 28,
+ // and now and then a big boulder while there are fewer than 4. Not right next to anyone, not in a doorway and not inside a room.
  const count=k=>{let n=0;for(let i=0;i<N;i++)if(i%W>=MZ&&(G.o[i]==k||(k=='T'&&G.o[i]=='S')))n++;return n};
  const grow1=k=>{
   const near=i=>G.p.some(p=>p.on&&Math.hypot(p.x-cx8(i),p.y-cy8(i))<30),spots=[];
   for(let i=0;i<N;i++)if(i%W>=MZ&&G.g[i]==2&&!G.o[i]&&!G.fl[i]&&!busy(i)&&!near(i)&&!blocksDoor(i))spots.push(i);
   for(let k2=0;k2<4&&spots.length;k2++){const n=rnd(spots.length),i=spots[n];if(!enclosure(i)){G.o[i]=k;break}spots.splice(n,1)}};
- if(count('R')<10&&Math.random()<.35)grow1('R');
- if(count('T')<14&&Math.random()<.3)grow1('S');
- if(count('B')<2&&Math.random()<.04)grow1('B');
+ if(count('R')<20&&Math.random()<.35)grow1('R');
+ if(count('T')<28&&Math.random()<.3)grow1('S');
+ if(count('B')<4&&Math.random()<.04)grow1('B');
  save();
 }
 // Rain waters dry crops. In winter everything grows slower.
