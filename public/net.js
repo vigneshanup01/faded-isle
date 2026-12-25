@@ -101,7 +101,7 @@ function promote(left,here){
  for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
- fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1,f.bi>=0?f.bi:-1]),us:G.us,mu:museumBits(),
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1,f.bi>=0?f.bi:-1]),us:G.us,kd:G.kids.map(k=>[k.id,k.nm,k.a,k.b,Math.round(k.d*1000)/1000,k.s,k.f,k.st?[k.st[0]|0,k.st[1]|0]:0]),mu:museumBits(),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
  ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by]),bd:(G.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0]),bi:G.p.map(p=>p.bi>=0?p.bi:-1)});
@@ -131,7 +131,7 @@ function receive(d){
  if(net.role=='host'){
   if(m.k=='join'&&num(m.slot,0,3)&&m.slot!=net.slot){const p=G.p[m.slot],was=p.on;p.on=true;if(!was){home(p);p.tx=p.x;p.ty=p.y;tune([330,494])}
    sendWorld();if(!was)talk('Online','Player '+(m.slot+1)+' is here.');hud()}
-  if(m.k=='note'&&num(m.s,0,3)&&G.p[m.s].on&&num(m.i,0,N-1)&&Number.isInteger(m.i)&&typeof m.t=='string')gotText(num(m.f,0,3)?m.f|0:0,m.s,m.i,m.t);
+  if(m.k=='note'&&num(m.s,0,3)&&G.p[m.s].on&&num(m.i,0,N-1)&&Number.isInteger(m.i)&&typeof m.t=='string')gotText(num(m.f,0,4)?m.f|0:0,m.s,m.i,m.t);
   if(m.k=='left'&&num(m.slot,0,3)&&m.slot!=net.slot){dropFromBoat(m.slot);G.p[m.slot].on=false;for(const f of foes)if(f.by==m.slot)f.by=-1;talk('Online','Player '+(m.slot+1)+' left.');hud()}
   return}
  if(net.role!='guest')return;
@@ -145,7 +145,7 @@ function receive(d){
   if(e[0]=='pop'&&num(e[1],0,N-1)&&RES.includes(e[2])){showPop(e[1],e[2],Math.min(8,e[3]|0));beep(330,.06)}
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
   if(e[0]=='end')ending();
-  if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5||e[3]==8))askIn[net.slot]={from:e[1],kind:e[3],t:now};
+  if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5||e[3]==8||e[3]==10))askIn[net.slot]={from:e[1],kind:e[3],t:now};
   if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,17))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
@@ -163,7 +163,7 @@ function readStats(m){
  foes=arr(m.fo).filter(e=>Array.isArray(e)&&FKIND[e[1]]).map(e=>{const f=keep(foes,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true}));f.kind=FKIND[e[1]];f.by=B&&B.id==f.id?net.slot:e[2]|0;return f});
  const oldF=folk,oldP=G.pals;
  folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
- town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;const bi=num(e[3],0,BLD.length-1)?e[3]|0:-1;if(bi!=f.bi)f.vn=null;f.bi=bi;return f});G.us=okUs(m.us);G.mu=num(m.mu,0,255)?m.mu|0:0;
+ town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;const bi=num(e[3],0,BLD.length-1)?e[3]|0:-1;if(bi!=f.bi)f.vn=null;f.bi=bi;return f});G.us=okUs(m.us);{const old=G.kids||[];G.kids=okKids(arr(m.kd).filter(Array.isArray).map(e=>({id:e[0],nm:e[1],a:e[2],b:e[3],d:e[4],s:e[5],f:e[6],st:Array.isArray(e[7])?e[7]:null}))).map(k=>{const o=old.find(q=>q.id==k.id);if(o){k.x=o.x;k.y=o.y;k.dir=o.dir;k.spot=o.spot;k.napT=o.napT;k.sn=o.sn}return k})}G.mu=num(m.mu,0,255)?m.mu|0:0;
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);

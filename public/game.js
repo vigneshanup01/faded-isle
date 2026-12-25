@@ -333,7 +333,7 @@ function fresh(lv=0){
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
-  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null};
+  lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null,kids:[]};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
 const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0);
@@ -363,7 +363,7 @@ function upgrade(s){
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  // The cosy things: meals cooked, peaceful nights, notes on tables, the memory book, and who owns which pet.
- s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);s.bld=okBld(s.bld);s.us=okUs(s.us);s.fav=s.fav&&Number.isInteger(s.fav.d)&&Number.isInteger(s.fav.m)?{d:s.fav.d,m:s.fav.m}:{d:0,m:0};s.hol=typeof s.hol=="string"?s.hol.slice(0,40):"";if(!/^\d{4}-\d\d-\d\d$/.test(s.born||""))s.born=ymd(new Date());
+ s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);s.bld=okBld(s.bld);s.us=okUs(s.us);s.kids=okKids(s.kids);s.fav=s.fav&&Number.isInteger(s.fav.d)&&Number.isInteger(s.fav.m)?{d:s.fav.d,m:s.fav.m}:{d:0,m:0};s.hol=typeof s.hol=="string"?s.hol.slice(0,40):"";if(!/^\d{4}-\d\d-\d\d$/.test(s.born||""))s.born=ymd(new Date());
  if(!s.seen||typeof s.seen!='object'||Array.isArray(s.seen))s.seen={};
  if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals){q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;q.nm=typeof q.nm=='string'?clean(q.nm,PET_NAME):''}
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
@@ -486,7 +486,7 @@ function fly(w,lv){
  G.maps[G.lvl]=pack(G);
  const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
  for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld'])G[k]=m[k]||(k=='notes'||k=='things'?{}:k=='veh'||k=='bld'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
- G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);
+ G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);for(const k of G.kids){k.st=null;k.x=null;k.spot=null}
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
  // Everyone steps out next to the plane.
@@ -949,6 +949,7 @@ function useHit(p,w,k){
   if(f.by<0)startBattle(f,w);return}
  // The boat: get off if you are in it, get in if you are facing it, or call it from an empty pier.
  if(inBoat(w)){useBoat(p,w,2);return}
+ {const kd=kidAt(p);if(kd){kidTalk(kd,w);return}}
  const fx_=p.x+DIR[p.dir][0]*12,fy_=p.y+DIR[p.dir][1]*12-3;
  if(G.boat){const[bx,by]=boatAt();if(Math.hypot(fx_-bx,fy_-(by-4))<15){useBoat(p,w,1);return}
   const d=docks.indexOf(facing(p));if(d>=0&&!G.boat.by.length){useBoat(p,w,3,d);return}}
@@ -1003,6 +1004,7 @@ function useLove(p,w,k){
  if(inBoat(w)){beep(90,.1);hint('Get off the boat first.');return}
  const q=askIn[w];
  if(q&&now-q.t<ASK_T&&G.p[q.from]?.on){delete askIn[w];beep(660,.05);guest()?send('a',p,3,q.from):loveAct(w,3,q.from);return}
+ {const kd=kidAt(p);if(kd){openKid(k,w,kd);return}}
  if(useThing(p,w,k))return;
  const o=nearestPlayer(w)>=0?nearestPlayer(w):teaMate(w);
  if(o<0){if(onRug(p)){lieDown(p,w);return}if(windy(p)||p.kite){toggleKite(p,w);return}beep(90,.1);hint('Stand next to another player to hold hands, hug or kiss. Or face a couch, chair, table, kitchen counter, the water or a calmed creature to use it.');return}
@@ -1014,6 +1016,8 @@ function openPick(k,w,to){
   {act:2,label:love>=KISS_AT?'Kiss':'Kiss ('+KISS_AT+' love)',locked:love<KISS_AT},{act:9,label:love>SPANK_AT?'Spank':'Spank (over '+SPANK_AT+' love)',locked:love<=SPANK_AT,spank:1}];
  // Next to a free bed, the two of you can sleep, once you have more than SLEEP_AT love.
  if(bedNear(w)>=0||bedNear(to)>=0)opts.push({act:5,label:love>SLEEP_AT?'Sleep':'Sleep (over '+SLEEP_AT+' love)',locked:love<=SLEEP_AT,sleep:1});
+ {const ko=kidOpt(w,to);if(ko)opts.push(ko)}
+ for(const kd of G.kids)if(kd.carried&&kd.lead==to&&(w==kd.a||w==kd.b))opts.push({act:-9,label:'Hold '+kd.nm,kidI:G.kids.indexOf(kd)});
  if(G.meal>0)opts.push({act:8,label:teaParty(w,to)?'Have a tea party':picnic(w,to)?'Have a picnic':'Share a meal'});
  if(G.p[w].pose!=4)opts.push({act:-4,label:'Dance'});
  if(windy(G.p[w])||G.p[w].kite)opts.push({act:-6,label:G.p[w].kite?'Reel the kite in':'Fly a kite'});
@@ -1061,7 +1065,7 @@ let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null||pick.emo||pick.quiz){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null||pick.emo||pick.quiz||pick.kid){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
  const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
@@ -1072,6 +1076,7 @@ function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
  if(pick.emo){closePick();if(o.e>=0)emote(w,o.e);return}
  if(pick.quiz){closePick();quizLast=null;guest()?send('c',p,19,o.j):quizAnswer(w,o.j);return}
+ if(pick.kid){const i=pick.kidI;closePick();if(o.act>=0)guest()?send('c',p,22,i*4+o.act):kidAct(w,i,o.act);return}
  if(pick.palI!=null){const j=pick.palI;closePick();if(o.act==-5)openName(w,2,j);else if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
@@ -1079,8 +1084,8 @@ function choosePick(){
   if(pick.bld){const n=pick.npc;closePick();if(o.act)roomAct(p,w,o.act,n);return}
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
- if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
- closePick();if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
+ if(o.locked){beep(90,.1);hint(o.kid?(o.kid==1?'You have '+KIDS_EACH+' children already. That is a lot of little shoes.':'The island has room for '+KIDS_MAX+' children, and they are all here.'):o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
+ closePick();if(o.act==-8){openName(w,4,to);return}if(o.act==-9){guest()?send('c',p,22,o.kidI*4+1):kidAct(w,o.kidI,1);return}if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
  if(o.act<3||o.act==5||o.act==8)hint('You asked player '+(to+1)+'. Waiting for a yes...');
 }
@@ -1097,7 +1102,7 @@ function loveAct(from,act,to){
  const a=G.p[from],b=G.p[to];if(from==to||!a?.on||!b?.on)return;
  if(act==4){hands=hands.filter(h=>!(h.includes(from)&&h.includes(to)));showLove(from,to,4,0);tell('love',from,to,4,0);return}
  if(gap(from,to)>LOVE_NEAR+12)return;
- if(act==3){const n=asks.findIndex(q=>q.from==to&&q.to==from&&now-q.t<ASK_T);if(n<0)return;const kind=asks[n].kind;asks.splice(n,1);doLove(to,from,kind);return}
+ if(act==3){const n=asks.findIndex(q=>q.from==to&&q.to==from&&now-q.t<ASK_T);if(n<0)return;const q=asks[n];asks.splice(n,1);if(q.kind==10){haveKid(to,from,q.nm);return}doLove(to,from,q.kind);return}
  // A cheeky spank is not asked for: once you have the love, it just happens.
  if(act==9){if(loveOf(from,to)>SPANK_AT)doLove(from,to,9);return}
  if((act>2&&act!=5&&act!=8)||(act==2&&loveOf(from,to)<KISS_AT))return;
@@ -1268,7 +1273,7 @@ function cookHere(p,w){
  if(G.meal>=MEAL_MAX){beep(90,.1);hint('You have '+MEAL_MAX+' meals ready. Share some first.');return}
  doCozy(p,w,1)}
 // These run on the device that owns the island. a: 1 cook, 2 a fish caught, 3 a meal for townsperson b, 4 a wish, 5 pet b.
-function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}const i=facing(p);
+function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}if(a==22){kidAct(w,b>>2,b&3);return}const i=facing(p);
  // Into a vehicle, and out of it (the one getting out was in it, where they are now).
  if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
  if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
@@ -1414,18 +1419,22 @@ $('tuneclose').onclick=()=>$('tune').close();
 function boxNear(){const me=G.p[mine[0]];if(!me?.on)return -1;for(const k in G.things){const i=+k;if(G.o[i]=='j'&&G.things[k][1]&&Math.hypot(cx8(i)-me.x,cy8(i)-me.y)<72)return i}return -1}
 
 // A name for a house (on a sign) or for your pet. Anyone walking past a sign sees the name.
-function openName(w,kind,i){const sign=kind==1,cur=(sign?G.things[i]?.[1]:G.pals[i]?.nm)||'';if(!sign&&!G.pals[i])return;nameFor={w,kind,i};
+function openName(w,kind,i){
+ if(kind==4){nameFor={w,kind,i};$('namet').textContent='Name your child';$('nameabout').textContent='What shall the two of you call them? Then player '+(i+1)+' is asked.';
+  const box=$('namein');box.maxLength=KID_NAME;box.value='';$('nameclear').hidden=true;down[0]=[];down[1]=[];beep(560,.03);$('name').showModal();box.focus();return}
+const sign=kind==1,cur=(sign?G.things[i]?.[1]:G.pals[i]?.nm)||'';if(!sign&&!G.pals[i])return;nameFor={w,kind,i};
  $('namet').textContent=sign?'Name this house':'Name your pet';
  $('nameabout').textContent=sign?(cur?'This house is called "'+cur+'". Anyone walking past sees its name.':'Give this house a name. Anyone walking past sees it.'):'What is your '+FOES[G.pals[i].kind].name.toLowerCase()+' called?';
  const box=$('namein');box.maxLength=sign?NAME_MAX:PET_NAME;box.value=cur;$('nameclear').hidden=!cur;down[0]=[];down[1]=[];beep(560,.03);$('name').showModal();box.focus()}
-$('nameform').onsubmit=e=>{e.preventDefault();const f=nameFor,t=clean($('namein').value,f?.kind==1?NAME_MAX:PET_NAME);
- if(t&&f){sendText(f.kind,f.w,f.i,t);hint(f.kind==1?'The sign says "'+t+'" now.':'Your pet is called '+t+' now.')}$('name').close()};
+$('nameform').onsubmit=e=>{e.preventDefault();const f=nameFor,t=clean($('namein').value,f?.kind==1?NAME_MAX:f?.kind==4?KID_NAME:PET_NAME);
+ if(t&&f){sendText(f.kind,f.w,f.i,t);hint(f.kind==4?'You asked player '+(f.i+1)+'. Waiting for a yes...':f.kind==1?'The sign says "'+t+'" now.':'Your pet is called '+t+' now.')}$('name').close()};
 $('nameclear').onclick=()=>{const f=nameFor;if(f)sendText(f.kind,f.w,f.i,'');$('name').close()};
 $('nameclose').onclick=()=>$('name').close();
 // Text from a player: 0 a note, 1 a sign's name, 2 a pet's name, 3 a tune. Guests send it through the Room, which
 // stamps who wrote it; the device that owns the island keeps it.
 function sendText(f,w,i,t){if(guest()){if(net.ws?.readyState==1)say({k:'note',i,t,f})}else gotText(f,w,i,t)}
 function gotText(f,w,i,t){
+ if(f==4){kidAsk(w,i,t);return}
  if(f==0){writeNote(w,i,t);return}
  if(f==2){const q=G.pals[i];if(!q||q.own!=w)return;q.nm=clean(t,PET_NAME);save();return}
  if(G.o[i]!=(f==1?'N':'j'))return;
@@ -2000,6 +2009,7 @@ function drawRoom(k){const R=BLD[k],RW=R.w*T,RH=R.d*T,[ox,oy]=roomOrigin(R);
  for(const n of visitors(k))list.push([n.sit&&n.seat.o.seat!=1?n.Y+3:n.Y,()=>drawPerson(n)]);
  for(const n of R.npcs)list.push([n.lie?n.bed.Y+n.bed.Ht+1:n.sit&&n.seat.o.seat!=1?n.Y+3:n.Y,()=>drawPerson(n)]);
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||!inRoom(p)||p.bi!=k||p.rx==null)continue;const s=p.pose==1&&p.dir!=1?p.ry+3:p.pose==2?p.ry+8:p.ry;list.push([s,()=>drawRoomHero(w,R)])}
+ roomKids(k,list);
  list.sort((a,b)=>a[0]-b[0]);for(const[,f]of list)f();
  // Love, floating up over a pair who are sharing a moment.
  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b];if(A.bi!=k||Bq.bi!=k||!roomPair(A,Bq))continue;const t=calm?0:(now*.8+a)%1;heart(Math.round((A.rx+Bq.rx)/2)-3,Math.round(Math.min(A.ry,Bq.ry)-26-t*8),'#ef5d78')}
@@ -2122,7 +2132,7 @@ function showUs(){const box=$('us');if(!box)return;const keys=[...new Set([...Ob
  box.replaceChildren(...keys.map(k=>{const[a,b]=k.split('-').map(Number),u=G.us?.[k]||{d:G.day,c:{},q:0},n=G.love[k]|0,div=document.createElement('div'),h=document.createElement('b'),p=document.createElement('p');
   h.textContent='Player '+(a+1)+' and player '+(b+1)+': '+titleOf(n)+' ('+n+' love)';
   const done=US.filter(([id])=>u.c[id]).map(([id,one,many])=>u.c[id]+' '+(u.c[id]==1?one:many)),fav=BLD.map((R,j)=>[u.c['r'+j]|0,j]).sort((x,y)=>y[0]-x[0])[0],days=Math.max(1,G.day-u.d+1);
-  p.textContent='Together since day '+u.d+' ('+days+(days==1?' day':' days')+').'+(done.length?' '+done.join(', ')+'.':'')+(fav[0]?' Favourite place: the '+BLD[fav[1]].name.toLowerCase()+'.':'')+(u.q?' Best quiz: '+u.q+' of 6.':'');
+  p.textContent='Together since day '+u.d+' ('+days+(days==1?' day':' days')+').'+(done.length?' '+done.join(', ')+'.':'')+(fav[0]?' Favourite place: the '+BLD[fav[1]].name.toLowerCase()+'.':'')+(u.q?' Best quiz: '+u.q+' of 6.':'')+kidLine(a,b);
   div.append(h,p);return div}));box.hidden=!keys.length}
 
 // Holidays, by this computer's own calendar: Christmas, New Year, Valentine's Day, Halloween, and the island's birthday
@@ -2282,7 +2292,7 @@ function funTick(dt){
    moment('arm'+pairKey(g.a,g.b),'Player '+(g.a+1)+' and player '+(g.b+1)+' arm wrestled at the gym.'+(win>=0?' Player '+(win+1)+' won.':' It was a draw.'));hud();
    funOver((win>=0?'Player '+(win+1)+' wins, '+Math.max(g.ca,g.cb)+' to '+Math.min(g.ca,g.cb)+'!':'A draw! Equally strong.')+' Good sports, both of you: +2 love.','Coach Max',[g.a,g.b])}}}
 // What the island's device tells everyone about the games and emotes.
-function funEvent(e){const k=e[0];
+function funEvent(e){const k=e[0];if(k=='kidhug'){if(num(e[1],0,W*T)&&num(e[2],0,H*T))kidHeart(e[1],e[2]);return}
  if(k=='emo'&&num_(e[1],0,3)&&!mine.includes(e[1]))showEmote(e[1],e[2]|0);
  if(k=='quiz'&&e[1]==net.slot&&QUIZ[e[2]]&&num_(e[3],0,3)&&num_(e[5],0,5))quizOpen(e[1],e[2],e[3],e[4]?1:0,e[5]);
  if(k=='dance'&&num_(e[1],1,1e6)&&num_(e[2],0,15))danceBegin(e[1],[0,1,2,3].filter(j=>e[2]>>j&1));
@@ -2306,6 +2316,124 @@ function funDraw(k){const F='600 8px "Pixelify Sans",monospace',txt=(s,x,y,c)=>{
   cx.fillStyle='#fbf6ea';cx.fillRect(Math.round(x+f*BWd/2)-2,y-3,4,14);
   txt('ARM WRESTLING',x,y-6,'#f2b84b');txt('P'+(arm.a+1)+' '+ca,x+BWd/2-14,y+20,PC[arm.a]);txt('P'+(arm.b+1)+' '+cb,x-BWd/2+14,y+20,PC[arm.b]);
   txt(t<0?Math.ceil(-t)+'':t<.6?'GO! Press hit!':Math.max(0,Math.ceil(ARM_T-t))+'',x,y+20,'#fbf6ea')}}
+
+// ---------- children ----------
+// A couple with more than KID_AT love can have a child: up to three each, six on the island. The one who asks names
+// them, and the other says yes. Children grow by the island's own calendar, a year every 12 days (four seasons of
+// three): a baby, carried in a parent's arms, for the first year, a toddler to 3, a child to 13, a teenager to 20,
+// then grown up. They follow one of their parents about, a little way behind, nap by a bed or a fire at night, wait
+// outside while you are in a building or a car, and come along to every island. Every device works out where they
+// walk from the players' positions, so only who they are goes online. Grown-ups water dry crops on the way, like pets.
+const KID_AT=500,KIDS_EACH=3,KIDS_MAX=6,KID_NAME=16,KID_YEAR=SEASON_DAYS*4;
+const KID_STAGE=[[1,'baby'],[3,'toddler'],[13,'child'],[20,'teenager'],[1e9,'grown-up']];
+// Head width and height, body width and height, legs, for a toddler, a child, a teenager and a grown-up.
+const KID_DIM=[,[4,4,4,3,2],[4,5,6,3,3],[4,6,6,5,3],[4,6,6,6,4]];
+const KID_SKIN=['#f2c79b','#e0a878','#c08a5e','#8a5a3c','#f6d7b8'],KID_HAIR=['#3b2a20','#7a4a2a','#d8a54a','#1a1628','#b0482c','#e8d8a8'];
+const kidAge=k=>Math.max(0,(G.day+G.t/DAY-k.d)/KID_YEAR);
+const kidStage=k=>{const a=kidAge(k);return KID_STAGE.findIndex(s=>a<s[0])};
+const kidsOf=(a,b)=>G.kids.filter(k=>k.a==Math.min(a,b)&&k.b==Math.max(a,b));
+const kidLook=k=>({skin:KID_SKIN[k.s%5],hair:KID_HAIR[(k.s>>3)%6],shirt:PC[(k.s>>6)&1?k.b:k.a]});
+const kidAbout=k=>{const y=Math.floor(kidAge(k)),s=kidStage(k);return y?y+(y==1?' year old, ':' years old, ')+'a '+KID_STAGE[s][1]:'a baby'};
+const okKids=v=>(Array.isArray(v)?v:[]).filter(k=>k&&typeof k=='object'&&typeof k.nm=='string'&&k.nm.trim()&&[k.a,k.b].every(n=>Number.isInteger(n)&&n>=0&&n<4)&&k.a<k.b&&Number.isFinite(k.d)).slice(0,KIDS_MAX)
+ .map((k,i)=>({id:Number.isInteger(k.id)&&k.id>0?k.id:i+1,nm:clean(k.nm,KID_NAME),a:k.a,b:k.b,d:+k.d,s:(k.s|0)&1023,f:k.f==k.b?k.b:k.a,
+  st:Array.isArray(k.st)&&k.st.length==2&&k.st.every(Number.isFinite)?[+k.st[0],+k.st[1]]:null,sn:Number.isInteger(k.sn)?k.sn:null,x:Number.isFinite(k.x)?k.x:null,y:Number.isFinite(k.y)?k.y:null}));
+
+// The love menu's option, or why not yet.
+function kidOpt(w,to){if(!(loveOf(w,to)>KID_AT))return null;const n=kidsOf(w,to).length;
+ if(n>=KIDS_EACH)return{act:-8,label:'Have a child ('+KIDS_EACH+' already)',locked:1,kid:1};
+ if(G.kids.length>=KIDS_MAX)return{act:-8,label:'Have a child (the island is full)',locked:1,kid:2};
+ return{act:-8,label:n?'Have another child':'Have a child'}}
+// Asked once the name is typed: the other player says yes with the love key, like a kiss.
+function kidAsk(from,to,t){const nm=clean(t,KID_NAME);if(!nm||!Number.isInteger(to)||from==to||!G.p[from]?.on||!G.p[to]?.on)return;
+ const o=kidOpt(from,to);if(!o||o.locked)return;
+ if(gap(from,to)>LOVE_NEAR+40){talk('Player '+(to+1),'Come a bit closer and ask me again.',from);return}
+ asks=asks.filter(q=>q.from!=from);asks.push({from,to,kind:10,t:now,nm});
+ if(mine.includes(to))askIn[to]={from,kind:10,t:now};else tell('ask',from,to,10);
+ talk('Player '+(from+1),'Shall we have a child? I would love to call them '+nm+'. Press '+loveKeyFor(to)+' to say yes, or just walk away.',to);}
+function haveKid(from,to,nm){const o=kidOpt(from,to);if(!o||o.locked||!nm)return;const a=Math.min(from,to),b=Math.max(from,to),P=G.p[from];
+ const id=G.kids.reduce((m,k)=>Math.max(m,k.id),0)+1;G.kids.push({id,nm,a,b,d:G.day+G.t/DAY,s:rnd(1024),f:from,st:null,sn:0,x:P.x,y:P.y});
+ G.love[pairKey(a,b)]=loveOf(a,b)+10;showLove(a,b,3,10);tell('love',a,b,3,10);
+ tune([523,659,784,1047]);talk(nm,'(A tiny yawn.) Welcome to the island, '+nm+'! Player '+(a+1)+' and player '+(b+1)+' have a baby. +10 love.');
+ moment('kid'+id,'Player '+(a+1)+' and player '+(b+1)+' had a baby, and called them '+nm+'.');hud();save()}
+
+const KID_GROW=[,'took their first wobbly steps. A toddler now!','is a proper child now, full of questions.','is a teenager now. They still hold your hand, when nobody is looking.','is all grown up! They still come everywhere with you.'];
+function kidGrow(){for(const k of G.kids){const s=kidStage(k);if(k.sn==null||s<k.sn){k.sn=s;continue}if(s>k.sn){k.sn=s;tune([523,659,784]);talk(k.nm,k.nm+' '+KID_GROW[s]);moment('kid'+k.id+'-'+s,k.nm+' '+KID_GROW[s]);save()}}}
+
+// Who a child is with: the parent they follow, or the other one if that one is not here.
+const kidLead=k=>G.p[k.f]?.on?k.f:G.p[k.f==k.a?k.b:k.a]?.on?(k.f==k.a?k.b:k.a):-1;
+let kidT=0;
+function kidAI(dt){const order={};
+ for(const k of G.kids){const s=kidStage(k),w=kidLead(k),o=w>=0?G.p[w]:null;k.lead=w;k.hide=false;k.nap=false;k.carried=false;
+  if(k.x==null){k.x=o?o.x:TOWN_X*T+8;k.y=o?o.y:MID*T+14}
+  let tx=k.x,ty=k.y;
+  if(k.st)[tx,ty]=k.st;
+  else if(o){
+   // In a building, a car, on a bike or in the boat: they come too, out of sight.
+   if(o.bi>=0||o.pose>=6||inBoat(w)||o.inB){k.x=o.x;k.y=o.y;k.dir=o.dir;k.walk=false;k.hide=true;continue}
+   if(isNight()){if((k.napT=(k.napT||0)-dt)<=0){k.napT=2;k.spot=napSpot(o)}}else k.spot=null;
+   if(k.spot){tx=k.spot[0]+(k.id%3-1)*5;ty=k.spot[1]+2}
+   else if(s==0){k.x=o.x;k.y=o.y;k.dir=o.dir;k.walk=false;k.carried=true;continue}
+   else{const j=order[w]=(order[w]|0)+1,[ox,oy]=DIR[o.dir],back=10+j*11;tx=o.x-ox*back+(oy?(j&1?-7:7):0);ty=o.y-oy*back*.8+(ox?2:0)}}
+  // A baby does not walk: set down in a little basket.
+  if(s==0){k.x=tx;k.y=ty;k.walk=false;k.nap=!!k.spot;continue}
+  const dx=tx-k.x,dy=ty-k.y,m=Math.hypot(dx,dy);
+  if(m>260){k.x=tx;k.y=ty;k.walk=false}
+  else if(m>2){const q=Math.min(m,(m>40?70:[0,22,30,32,32][s])*dt);k.x+=dx/m*q;k.y+=dy/m*q;k.walk=true;k.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1)}
+  else{k.walk=false;if(k.spot)k.nap=true;else if(o&&!k.st)k.dir=o.dir}
+  if(s==4&&!guest()&&(k.wait=(k.wait??1)-dt)<0){k.wait=1;const i=tileOf(k);if(i>=0&&WET[G.o[i]]){G.o[i]=WET[G.o[i]];chips(i,'b')}}}
+ if(!guest()&&(kidT-=dt)<=0){kidT=1;kidGrow()}}
+
+// What they say when you talk to them (hit), and when you hug them, by age.
+const KID_TALK=[,['Up! Up!','Ba! Ball! Ball!','Mine!','(They hand you a very small stone. It is a present.)','Doggy! (It is a frog.)'],
+ ['Can we go fishing? Can we? Can we?','Why is the sea so big?','I named a crab. It is called Pinchy.','When I grow up I will build a house as big as the cinema.','Did you know frogs can not blink? I made that up.','Can I have a strawberry? Just one. Or two.'],
+ ['I am not tired. I am just resting my eyes.','Can I stay up late tonight? Everyone else is.','The club has the best lights. Can we go? Please?','I do not need help. Okay, maybe a little.','You two are so embarrassing. Love you though.'],
+ ['I watered the crops on the way. You are welcome.','Thank you for bringing the colour back. I remember the grey.','I will always come along. Someone has to keep an eye on you two.','Remember when you used to carry me? Now I could carry you.','This island is home because of you.']];
+const KID_HUG=[['(A tiny giggle, and a hand round your finger.)','(Soft baby noises.)','(They fall asleep on your shoulder.)'],['Hug! Big hug!','(They squeeze your leg very hard.)'],['Hugs are the best.','Again! Again!','Can I have a piggyback after?'],['Okay. Okay. Just one. Nobody is looking.','(A quick hug, then they look around.) Thanks.'],['I love you too.','You still give the best hugs.']];
+const KID_COME=['(They snuggle into your arms.)','Coming! Wait for me!','Okay! Race you!','Fine. Coming.','Right behind you.'],KID_STAY=['(They settle into a little basket.)','Stay? Okay. I will be good.','I will stay right here. Promise.','I will be here. Do not forget me.','I will wait here.'];
+const kidAt=p=>G.kids.find(k=>!k.hide&&!k.carried&&Math.hypot(k.x-(p.x+DIR[p.dir][0]*12),k.y-(p.y+DIR[p.dir][1]*12))<12);
+function kidTalk(k,w){const s=kidStage(k);talk(k.nm+' ('+kidAbout(k)+')',s==0?'(They blow a little bubble at you.)':KID_TALK[s][rnd(KID_TALK[s].length)],w)}
+function openKid(kk,w,k){const i=G.kids.indexOf(k),mum=w==k.a||w==k.b,opts=[{act:0,label:'Hug'}];
+ if(mum&&(k.st||k.lead!=w))opts.push({act:1,label:kidStage(k)?'Come with me':'Pick up'});if(mum&&!k.st)opts.push({act:2,label:'Stay here'});opts.push({act:-1,label:'Cancel'});
+ pick={k:kk,w,to:w,kid:1,kidI:i,opts,sel:0,title:k.nm+', '+kidAbout(k)};beep(560,.03);drawPick()}
+const kidCool={};
+// On the island's own device: a hug, come with me, or stay here.
+function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>2)return;
+ const L=G.p[k.lead],close=Math.hypot(k.x-p.x,k.y-p.y)<44||k.carried&&L&&Math.hypot(L.x-p.x,L.y-p.y)<44;if(!close)return;
+ const mum=w==k.a||w==k.b,s=kidStage(k);
+ if(act==0){talk(k.nm,KID_HUG[s][rnd(KID_HUG[s].length)],w);tell('kidhug',k.x,k.y);kidHeart(k.x,k.y);
+  if(mum&&!(kidCool[k.id]>now)){kidCool[k.id]=now+30;G.love[pairKey(k.a,k.b)]=loveOf(k.a,k.b)+1;showLove(k.a,k.b,3,1);tell('love',k.a,k.b,3,1);hud()}return}
+ if(!mum)return;
+ if(act==1){k.f=w;k.st=null;talk(k.nm,KID_COME[s],w);save();return}
+ k.st=[k.x,k.y];talk(k.nm,KID_STAY[s],w);save()}
+function kidHeart(x,y){if(!calm)bits.push({icon:'heart',x:x-4,y:y-26,vy:-16,t:1})}
+
+// Drawing: a baby in a parent's arms (or a basket), the others in a few rectangles, sized by age.
+function drawKid(k,X=k.x,Y=k.y,lead=null){const s=kidStage(k),L=kidLook(k),x=Math.round(X),y=Math.round(Y),r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(x+a,y+b,w,h)};
+ if(s==0){
+  if(k.carried||lead!=null){const d=G.p[lead??k.lead]?.dir|0,bx=d==2?-7:d==3?2:-2,by=-13;
+   r('#1a1628',bx-1,by-1,7,6);r('#fbf6ea',bx,by,5,4);r(L.shirt,bx,by+3,5,1);if(d!=1){r(L.skin,bx+1,by,3,2);r(L.hair,bx+1,by,3,1)}return}
+  r('rgba(26,22,40,.3)',-6,0,12,2);r('#1a1628',-6,-5,12,6);r('#a0735a',-5,-4,10,4);r('#fbf6ea',-4,-6,8,3);r(L.shirt,-4,-4,8,1);r(L.skin,-3,-7,3,3);r(L.hair,-3,-7,3,1);if(k.nap)hammockZs(x-6,y+6);return}
+ if(k.nap){r('rgba(26,22,40,.3)',-6,0,12,2);r('#1a1628',-6,-5,12,6);r(L.shirt,-5,-4,8,4);r(L.skin,2,-5,3,3);r(L.hair,2,-6,3,1);hammockZs(x-4,y+4);return}
+ const[hw,hh,bw,bh,lh]=KID_DIM[s],st=k.walk&&!calm?(now*8+k.id|0)&1:0,top=-lh-bh-hh-st,d=k.dir|0,hx=-(hw>>1),bx=-(bw>>1);
+ r('rgba(26,22,40,.3)',bx,-1,bw,2);
+ r('#1a1628',hx-1,top-1,hw+2,hh+1);r('#1a1628',bx-1,-lh-bh-1-st,bw+2,bh+1);r('#1a1628',bx,-lh,bw,lh);
+ const mv=k.walk&&!calm;r('#3b3456',bx+1,-lh,(bw>>1)-1,lh-(mv&&st?1:0));r('#3b3456',bx+(bw>>1),-lh,(bw>>1)-1,lh-(mv&&!st?1:0));
+ r(L.shirt,bx,-lh-bh-st,bw,bh);r(L.skin,hx,top,hw,hh);r(L.hair,hx,top-1,hw,2);
+ if(d==1)r(L.hair,hx,top,hw,hh-1);else{const sd=Math.min(3,hh-2);r(L.hair,hx,top+1,1,sd);r(L.hair,hx+hw-1,top+1,1,sd);
+  const e=d==2?-1:d==3?1:0,ey=top+hh-3;if(d!=3)r('#1a1628',hx+1+e,ey,1,1);if(d!=2)r('#1a1628',hx+hw-2+e,ey,1,1)}}
+// The name of the child nearest each player at this keyboard (not a baby in someone's arms), over their head.
+function kidTags(seen){cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';
+ const show=new Set();for(const w of mine){const p=G.p[w];if(!p?.on||inRoom(p))continue;let best=null,bd=40;for(const k of G.kids){if(k.hide||k.carried)continue;const d=Math.hypot(p.x-k.x,p.y-k.y);if(d<bd){bd=d;best=k}}if(best)show.add(best)}
+ for(const k of show){if(!seen(k.x,k.y)||underRoof(k))continue;
+  const s=kidStage(k),D=KID_DIM[s],y=Math.round(k.y)-(k.carried?30:k.nap||!s?12:D[1]+D[3]+D[4]+5);cx.fillStyle='#1a1628';cx.fillText(k.nm,Math.round(k.x)+1,y+1);cx.fillStyle=PC[k.a];cx.fillText(k.nm,Math.round(k.x),y)}
+ cx.textAlign='left'}
+// In a room: beside the parent they are with (a baby in their arms).
+function roomKids(k,list){for(const kd of G.kids){const w=kd.lead;if(!(w>=0)||kd.st)continue;const p=G.p[w];if(!p.on||p.bi!=k||p.rx==null||!inRoom(p))continue;
+ const j=G.kids.filter(q=>q.lead==w&&!q.st&&kidStage(q)).indexOf(kd),s=kidStage(kd);
+ if(!s){list.push([p.ry+.5,()=>drawKid(kd,p.rx,p.ry,w)]);continue}
+ const X=p.rx+(j&1?12:-12)+(j>1?(j&1?8:-8):0),Y=p.ry+2;list.push([Y,()=>drawKid(kd,X,Y)])}}
+// The us page: each couple's children.
+const kidLine=(a,b)=>{const ks=kidsOf(a,b);return ks.length?' Children: '+ks.map(k=>k.nm+' ('+kidAbout(k)+')').join(', ')+'.':''};
 
 // ---------- traffic lights and zebra crossings ----------
 // A traffic light stands beside a road or cycle track. It is green 6 seconds, amber 2, red 8, by the island's clock,
@@ -2869,6 +2997,7 @@ function update(dt){
  for(const k in hp)if(hp[k].shake>0)hp[k].shake-=dt;
  for(const b of bits){b.t-=dt;b.x+=(b.vx||0)*dt;b.vy+=(b.g||0)*dt;b.y+=b.vy*dt}
  if(bits.length)bits=bits.filter(b=>b.t>0);
+ kidAI(dt);
  if(guest())for(const f of[...folk,...foes,...G.pals,...town])glideTo(f,dt);
  else{
   for(const f of folk){const tx=cx8(f.home),ty=cy8(f.home),dx=tx-f.x,dy=ty-f.y,m=Math.hypot(dx,dy);
@@ -3194,6 +3323,7 @@ function draw(){
   if(wet()&&!sheltered(p))actor(n++,null,0,0,p.y,false,()=>{cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.y)-1,h[0].w-6,2);blit(cx,h[0],h[1],h[2]);umbrellaOf(p,h[1]+8,h[2]+19,PC[w])});
   else actor(n++,h[0],h[1],h[2],p.y,true)}
  for(const f of town)if(n<56&&!(f.bi>=0)&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
+ for(const k of G.kids)if(n<62&&!k.hide&&seen(k.x,k.y)&&!underRoof(k))actor(n++,null,0,0,k.carried?k.y+.5:k.y,false,()=>drawKid(k));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  for(const v of G.veh)if(v.by<0&&n<62&&seen(v.x,v.y))actor(n++,null,0,0,v.y,false,()=>drawVeh(cx,v,null));
  for(const b of G.bld)if(n<79&&bldSeen(b,cam,camy))actor(n++,null,0,0,(b.y+BLD[b.k].d)*T-1,false,()=>drawBld(cx,b));
@@ -3208,7 +3338,7 @@ function draw(){
  until(1e9);
  // Pets wear a tag in their player's colour. Fishing lines.
  for(const f of G.pals)if(f.own>=0&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x),y=Math.round(f.y);cx.fillStyle='#1a1628';cx.fillRect(x-2,y-23,5,5);cx.fillStyle=PC[f.own];cx.fillRect(x-1,y-22,3,3);if(f.nap)hammockZs(x-6,y+2)}
- askMarks(seen);kites();
+ askMarks(seen);kites();kidTags(seen);
  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.pose==3&&!p.inB&&!underRoof(p))fishLine(w)}
  // Held hands: a short line between the two of them.
  for(const[a,b]of hands){const A=G.p[a],Bq=G.p[b];if(!A.on||!Bq.on||underRoof(A)||underRoof(Bq))continue;

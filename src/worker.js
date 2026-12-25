@@ -127,14 +127,14 @@ export class Room extends DurableObject {
   }
 
   // A note a guest leaves on a table goes to the host, who keeps the island. The Room stamps who wrote it.
-  // An empty note takes the one there away. The same way go a house's name (f 1), a pet's name (2) and a tune (3).
+  // An empty note takes the one there away. The same way go a house's name (f 1), a pet's name (2), a tune (3) and a child's name (4).
   note(me, msg) {
     if (me.host || msg.length > 1024) return;
     let m;
     try { m = JSON.parse(msg); } catch { return; }
     if (!Number.isInteger(m.i) || m.i < 0 || m.i > 65535 || typeof m.t !== "string") return;
     const t = Array.from(m.t.replace(HIDDEN, " ").replace(/\s+/g, " ").trim()).slice(0, NOTE_MAX).join("").trim();
-    const f = Number.isInteger(m.f) && m.f >= 0 && m.f <= 3 ? m.f : 0;
+    const f = Number.isInteger(m.f) && m.f >= 0 && m.f <= 4 ? m.f : 0;
     this.toHost({ k: "note", s: me.slot, i: m.i, t, f });
   }
 
