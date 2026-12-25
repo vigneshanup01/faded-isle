@@ -1913,7 +1913,8 @@ addEventListener('blur',()=>{down[0]=[];down[1]=[]});
 // Mouse, for player 1: left click hits, right click places. The player first turns towards the click,
 // so the tile next to them on that side is the one used. Touch taps on the picture do nothing here:
 // phones and tablets have their own buttons, and a stray tap should not knock anything down.
-$('view').addEventListener('contextmenu',e=>e.preventDefault());
+// Right click is for placing, so the browser's own menu never opens over the game, menus included. Text boxes keep it, for pasting.
+addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,textarea'))e.preventDefault()});
 $('view').addEventListener('pointerdown',e=>{
  if(e.pointerType!='mouse'||(e.button!=0&&e.button!=2))return;
  e.preventDefault();
