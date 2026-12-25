@@ -615,8 +615,7 @@ function drawNpc(f,sy){
  if(d!=1){cx.fillStyle='#1a1628';const e=d==2?-1:d==3?1:0;if(d!=3)cx.fillRect(x+4+e,y-13,1,1);if(d!=2)cx.fillRect(x+6+e,y-13,1,1)}
  // A scarf in the cold, an umbrella in the rain.
  if(coldOut()){cx.fillStyle=['#ef5d78','#6db1f5','#f7c948','#62c462','#8a63d2'][(f.k+2)%5];cx.fillRect(x+2,y-10,6,2);cx.fillRect(x+6,y-9,2,3)}
- if(sy==null&&wet()&&!underRoof(f)){cx.fillStyle='#1a1628';cx.fillRect(x+5,y-21,1,3);cx.fillRect(x+2,y-27,6,1);cx.fillRect(x,y-26,10,1);cx.fillRect(x-2,y-25,14,1);cx.fillRect(x-3,y-24,16,3);
-  cx.fillStyle=['#ef5d78','#6db1f5','#f7c948','#62c462','#8a63d2'][f.k%5];cx.fillRect(x+2,y-26,6,1);cx.fillRect(x,y-25,10,1);cx.fillRect(x-2,y-24,14,2);cx.fillRect(x-2,y-22,2,1);cx.fillRect(x+2,y-22,2,1);cx.fillRect(x+6,y-22,2,1);cx.fillRect(x+10,y-22,2,1);cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(x,y-24,3,1)}
+ if(sy==null&&wet()&&!sheltered(f))umbrellaOf(f,x+5,y,['#ef5d78','#6db1f5','#f7c948','#62c462','#8a63d2'][f.k%5]);
 }
 
 // ---------- villagers ----------
@@ -799,6 +798,14 @@ const darkRoom=i=>houseSet.has(i)&&!revealed.has(i)&&!edgeOf(G.o[i])&&G.o[i]!='i
 const indoors=()=>revealed.size>0;
 // True if someone is hidden under a roof from the people on this device.
 // A doorway is the threshold, so whoever stands in it is not hidden.
+// Under a roof at all, whether or not you can see in: no umbrella there.
+const sheltered=f=>{const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T);return inside(X,Y)&&G.rf[at(X,Y)]>0};
+// An umbrella over someone: c is the middle of them, y their feet.
+function umbrella(c,y,col){cx.fillStyle='#1a1628';cx.fillRect(c,y-21,1,3);cx.fillRect(c-3,y-27,6,1);cx.fillRect(c-5,y-26,10,1);cx.fillRect(c-7,y-25,14,1);cx.fillRect(c-8,y-24,16,3);
+ cx.fillStyle=col;cx.fillRect(c-3,y-26,6,1);cx.fillRect(c-5,y-25,10,1);cx.fillRect(c-7,y-24,14,2);for(let k=0;k<4;k++)cx.fillRect(c-7+k*4,y-22,2,1);cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(c-5,y-24,3,1)}
+// Right in front of a roofed house the roof, drawn after everyone, would cover the umbrella: those wait and go on after it.
+const lateUmb=[];
+function umbrellaOf(f,c,y,col){const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T)-1,i=at(X,Y);if(inside(X,Y)&&G.rf[i]>0&&!revealed.has(i))lateUmb.push([c,y,col]);else umbrella(c,y,col)}
 const underRoof=f=>{const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T),i=at(X,Y);return inside(X,Y)&&G.rf[i]>0&&G.o[i]!='d'&&!revealed.has(i)};
 const changed=()=>{checkRoofs();rooms();recolour();hud();save()};
 
@@ -1397,7 +1404,7 @@ function bubbles(X,Y){if(calm)return;for(let k=0;k<3;k++){const q=(now*.7+k/3)%1
 function footprints(){if(!steps.length)return;cx.fillStyle='#1a1628';for(const s of steps){const a=1-(now-s[2])/14;if(a<=0)continue;cx.globalAlpha=a*.28;cx.fillRect(Math.round(s[0])-1,Math.round(s[1])-2,s[3]?2:3,s[3]?3:2)}cx.globalAlpha=1}
 function hammockZs(x,y){if(calm)return;for(let k=0;k<2;k++){const q=(now*.5+k/2)%1,X=x+6+Math.round(q*5),Y=y-16-Math.round(q*10);cx.fillStyle='rgba(251,246,234,'+(1-q).toFixed(2)+')';
  cx.fillRect(X,Y,3,1);cx.fillRect(X+1,Y+1,1,1);cx.fillRect(X,Y+2,3,1)}}
-function askMarks(seen){const r=reqOpen();if(!r)return;for(const f of town)if(f.k==r.k&&!(f.sit>=0)&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x)-1,y=Math.round(f.y)-(wet()?40:32)-(calm?0:Math.round(Math.abs(Math.sin(now*3))*2));
+function askMarks(seen){const r=reqOpen();if(!r)return;for(const f of town)if(f.k==r.k&&!(f.sit>=0)&&seen(f.x,f.y)&&!underRoof(f)){const x=Math.round(f.x)-1,y=Math.round(f.y)-(wet()&&!sheltered(f)?40:32)-(calm?0:Math.round(Math.abs(Math.sin(now*3))*2));
  cx.fillStyle='#1a1628';cx.fillRect(x-1,y-1,4,10);cx.fillStyle='#f7c948';cx.fillRect(x,y,2,5);cx.fillRect(x,y+6,2,2)}}
 // A rainbow after rain: six faint arcs, for about a minute.
 function rainbow(t){const a=Math.min(1,t/6,(70-t)/10)*.3;if(a<=0)return;cx.save();cx.globalAlpha=a;cx.lineWidth=3;
@@ -2286,12 +2293,15 @@ function draw(){
  for(const d of docks)if(d>=0){const X=d%W*T,Y=(d/W|0)*T,west=G.g[d-1]>0,px=west?X-2:X+6;
   cx.fillStyle='#1a1628';cx.fillRect(px,Y+4,12,7);cx.fillStyle=P.n[0];cx.fillRect(px,Y+5,12,4);cx.fillStyle=P.N[0];cx.fillRect(px,Y+7,12,1);cx.fillRect(west?X+7:X+7,Y+9,2,5)}
  footprints();puddles(x0,x1,y0,y1);
- cast.length=0;glows.length=0;let n=0;
+ cast.length=0;glows.length=0;lateUmb.length=0;let n=0;
  for(const list of[folk,G.pals])for(const f of list)if(n<44&&seen(f.x,f.y)&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm||f.nap?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p))continue;
   if(p.pose==1&&SEAT[G.o[tileOf(p)]])continue; // drawn on the seat
   if(p.pose==2){actor(n++,null,0,0,p.y,false,()=>drawLying(w));continue}
-  const h=heroAt(w);actor(n++,h[0],h[1],h[2],p.y,true)}
+  const h=heroAt(w);
+  // Out in the rain, a player opens an umbrella in their own colour.
+  if(wet()&&!sheltered(p))actor(n++,null,0,0,p.y,false,()=>{cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.y)-1,h[0].w-6,2);blit(cx,h[0],h[1],h[2]);umbrellaOf(p,h[1]+8,h[2]+19,PC[w])});
+  else actor(n++,h[0],h[1],h[2],p.y,true)}
  for(const f of town)if(n<56&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  if(planeHere()){const[px,py]=planeXY();actor(n++,S.plane,px-16,py-14,py,true)}
@@ -2313,6 +2323,7 @@ function draw(){
   cx.fillStyle='#fbf6ea';for(let k=0;k<=m;k++)cx.fillRect(Math.round(x0+(x1-x0)*k/m),Math.round(y0+(y1-y0)*k/m),1,2)}
  for(const f of fx)if(f.kind==2&&!underRoof(G.p[f.a])){const A=G.p[f.a],Bq=G.p[f.b];heart(Math.round((A.x+Bq.x)/2)-3,Math.round(Math.min(A.y,Bq.y)-25-(1.6-f.t)*4),'#ef5d78')}
  roofs();
+ for(const[c,y,col]of lateUmb)umbrella(c,y,col);
  // Inside a house, everything outside it goes dim.
  if(indoors()){cx.fillStyle='rgba(15,12,26,.5)';for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!revealed.has(at(x,y)))cx.fillRect(x*T,y*T,T,T)}
  cx.restore();
