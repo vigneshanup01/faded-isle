@@ -102,7 +102,7 @@ const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv
  fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1]),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
- ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0)});
+ ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by])});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3|(G.rf[i]?G.rs[i]|0:0)<<6;
 function setHeight(i,v){if(!num(v,0,255)||!Number.isInteger(v))return;const h=v&7,r=v>>3&7;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r;G.rs[i]=v>>6;roofVer++}}
@@ -151,7 +151,7 @@ function receive(d){
  if(m.k=='b'&&Array.isArray(m.b)){G.book=okBook(m.b);if($('book').open)showBook()}
 }
 // Everything from the network is checked before use: it is another person's data.
-function setTile(i,c){const L=CODES.length;if(!num(c,0,L*18-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
+function setTile(i,c){const L=CODES.length;if(!num(c,0,L*21-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
 function readStats(m){
  const arr=v=>Array.isArray(v)?v.slice(0,12):[],keep=(list,test,make)=>list.find(test)||make();
  RES.forEach((k,n)=>G.inv[k]=Math.max(0,m.inv?.[n]|0));G.day=m.day|0;G.won=!!m.won;G.step=Math.max(0,Math.min(4,m.step|0));G.harvest=m.hv|0;
@@ -165,6 +165,7 @@ function readStats(m){
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
  G.pals.forEach((f,n)=>{f.nm=typeof m.pn?.[n]=='string'?clean(m.pn[n],PET_NAME):'';f.nap=!!m.pz?.[n]});
+ G.veh=okVeh(m.ve,true);for(const w of mine){const p=G.p[w];if(p?.pose>=6&&G.veh[p.veh])G.veh[p.veh].by=w}parkedNow();
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.

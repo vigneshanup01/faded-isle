@@ -191,7 +191,11 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign, gift box or campfire. Place it to choose which'},
  {id:'P',name:'Road',cost:{stone:1},tip:'A cobbled road, for vehicles. Townsfolk walk around it; you can cross it. Roads side by side join up'},
  {id:'Q',name:'Footpath',cost:{stone:1},tip:'Paving for people on foot. You walk a little faster on it, and townsfolk like to stroll along it'},
- {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bikes. Townsfolk keep off it; you can cross it'}];
+ {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bikes. Townsfolk keep off it; you can cross it'},
+ {id:'M',name:'Car',cost:{wood:4,stone:4},tip:'Built on a road, and drives only on roads. Face it and press the love key to get in'},
+ {id:'O',name:'Bike',cost:{wood:2,stone:1},tip:'Built on a cycle track, and rides only on those. Face it and press the love key to get on'},
+ {id:'Z',name:'Zebra crossing',cost:{stone:1},tip:'Paint it on a road. Townsfolk cross the road there, and cars stop for anyone on it'},
+ {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'}];
 // The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
 const PATHS={P:3,Q:4,V:5};
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
@@ -302,7 +306,7 @@ const PILLOW=[
 const DAY=240,DUSK=150,NIGHT=165,DAWN=230; // seconds
 let G,tint=new Float32Array(N),goal=new Uint8Array(N),hp={},bits=[],folk=[],foes=[],mine=[0,1],B=null,
  started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1,
- hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),houseSet=new Set(),revKey='',camX=0,camY=0,camSnap=true,lamps=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
+ hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),houseSet=new Set(),revKey='',camX=0,camY=0,camSnap=true,lamps=[],signals=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
 const at=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const isNight=()=>G.t>=NIGHT&&G.t<DAWN;
 const guest=()=>net.role=='guest';
@@ -324,7 +328,7 @@ function fresh(lv=0){
  for(let n=0,tries=0;n<3&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
- return{g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
+ return{veh:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
   lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
@@ -355,7 +359,7 @@ function upgrade(s){
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  // The cosy things: meals cooked, peaceful nights, notes on tables, the memory book, and who owns which pet.
- s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);
+ s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);
  if(!s.seen||typeof s.seen!='object'||Array.isArray(s.seen))s.seen={};
  if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals){q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;q.nm=typeof q.nm=='string'?clean(q.nm,PET_NAME):''}
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
@@ -370,12 +374,12 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{}});
+const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c])});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
- if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012345'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},
+ if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
@@ -477,7 +481,7 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things'])G[k]=m[k]||(k=='notes'||k=='things'?{}:m[k]);
+ for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh'])G[k]=m[k]||(k=='notes'||k=='things'?{}:k=='veh'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
  G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
@@ -507,7 +511,9 @@ const solidObj=q=>q&&!'fdS0123xyzg'.includes(q);
 // On the beach, the tide covers the sand at midday. Floors stay dry.
 const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
-const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y));
+// Parked cars and bikes stand in the way too (see vehicles).
+const parked=new Set();
+const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y))||parked.has(at(x,y));
 // Locks. Doors have no height, so a door's height is 1 while it is locked: saved and sent online like a wall's.
 const locked=i=>G.o[i]=='d'&&G.h[i]>0,tileOf=p=>at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
 // True if p stands right beside door i, on the inside of a closed room.
@@ -518,8 +524,9 @@ const anyoneIn=i=>{const c=new Set();for(const j of roomTries(i)){const e=enclos
 const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0&&i<N&&G.g[i]==1&&!G.fl[i]&&tideUp()};
 // A player's feet are a 10x6 box centred on x, ending at y.
 // Roads and cycle tracks are for wheels. Townsfolk keep off them (players may cross).
-const wheels=i=>G.fl[i]==3||G.fl[i]==5;
-const npcBlocked=(x,y)=>blocked(x,y)||wheels(at(x,y));
+// A zebra crossing (floor 6) is road for cars, and the one place on a road townsfolk walk.
+const wheels=i=>G.fl[i]==3||G.fl[i]==5||G.fl[i]==6,carOnly=i=>G.fl[i]==3||G.fl[i]==5,laneOf=f=>f==6?3:f;
+const npcBlocked=(x,y)=>blocked(x,y)||carOnly(at(x,y));
 const npcFree=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(npcBlocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const free=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(blocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const covers=(p,i)=>{const X=i%W*T,Y=(i/W|0)*T;return p.x+5>X&&p.x-5<X+T&&p.y>Y&&p.y-6<Y+T};
@@ -533,7 +540,7 @@ const home=p=>{const i=spawnAt();p.x=cx8(i);p.y=cy8(i)};
 
 function recolour(){
  worldNo++;encVer++;settling=true;findDocks();
- lamps=[];for(let i=0;i<N;i++)if(G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K')lamps.push(i);
+ lamps=[];signals=[];for(let i=0;i<N;i++){if(G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K')lamps.push(i);if(G.o[i]=='J')signals.push(i)}
  goal.fill(0);
  const spread=(i,r)=>{const X=i%W,Y=i/W|0,R=Math.ceil(r);for(let y=Y-R;y<=Y+R;y++)for(let x=X-R;x<=X+R;x++)if(inside(x,y)&&Math.hypot(x-X,y-Y)<=r)goal[at(x,y)]=1};
  for(let i=0;i<N;i++){if(REACH[G.o[i]])spread(i,REACH[G.o[i]]);if(G.fl[i])spread(i,REACH.F)}
@@ -586,7 +593,8 @@ const inSight=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/6);for(l
 // Somewhere to stroll to: a few tiles off, in plain sight, on the coloured part of town if there is any close by.
 function stroll(f){const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T);let any=null;
  // Standing on a road (laid under them): first, the nearest spot off it.
- if(wheels(at(X,Y)))for(let r=1;r<6;r++)for(const[dx,dy]of DIR){const x=X+dx*r,y=Y+dy*r;if(inside(x,y)&&!npcBlocked(x,y)&&npcFree(cx8(at(x,y)),cy8(at(x,y))))return[cx8(at(x,y)),cy8(at(x,y))]}
+ if(carOnly(at(X,Y)))for(let r=1;r<6;r++)for(const[dx,dy]of DIR){const x=X+dx*r,y=Y+dy*r;if(inside(x,y)&&!npcBlocked(x,y)&&npcFree(cx8(at(x,y)),cy8(at(x,y))))return[cx8(at(x,y)),cy8(at(x,y))]}
+ if(Math.random()<.35){const c=crossing(f,X,Y);if(c)return c}
  for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||npcBlocked(x,y))continue;const i=at(x,y);if(!npcFree(cx8(i),cy8(i))||!inSight(f.x,f.y,cx8(i),cy8(i)))continue;
   if(G.fl[i]==4||goal[i])return[cx8(i),cy8(i)];any??=[cx8(i),cy8(i)]}return any}
 function townTick(dt){
@@ -608,6 +616,7 @@ function townTick(dt){
   if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s,ox=f.x,oy=f.y;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
    // Caught on a road (one laid under them): any free way off it will do.
    const ok=npcFree(f.x,f.y)?npcFree:free;
+   if(atKerb(f,nx,ny)){f.walk=false;if((f.kerb=(f.kerb||0)+dt)>15){f.kerb=0;f.path=null;f.tx=f.x;f.ty=f.y}continue}f.kerb=0;
    if(ok(nx,ny)){f.x=nx;f.y=ny}else if(ok(nx,f.y))f.x=nx;else if(ok(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}
    // Up against a wall, only creeping along it: give up on that spot and pick another soon.
    if(Math.hypot(f.x-ox,f.y-oy)<s*.4){if((f.stuck=(f.stuck||0)+dt)>.5){f.stuck=0;f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=.5+Math.random();f.path=null;f.goSit=-1}}else f.stuck=0}
@@ -843,11 +852,12 @@ function hit(p,who){
  if(pal){const K=FOES[pal.kind];talk(K.name,K.pal[rnd(K.pal.length)],who);return}
  p.swing=.18;
  const i=facing(p);if(i<0)return;
+ if(unbuildVeh(i,who))return;
  const o=G.o[i];
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
  if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
- if(!o){if(G.fl[i]&&!anyoneOn(i)){const k=G.fl[i];G.fl[i]=0;pop(i,k==2?'seed':k>=3?'stone':'wood',1);beep(180,.08);changed()}return}
+ if(!o){if(G.fl[i]&&!anyoneOn(i)&&!(G.fl[i]==6&&parked.has(i))){const k=G.fl[i];G.fl[i]=k==6?3:0;pop(i,k==2?'seed':k>=3?'stone':'wood',1);beep(180,.08);changed()}return}
  if(o=='e'&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
  // A locked door: from inside, it says how to unlock it; from outside it only knocks, unless nobody is in there.
  if(locked(i)){
@@ -882,7 +892,10 @@ function canPlace(p,it){
  if(isWall(it.id)&&G.rf[i]&&!edgeOf(G.o[i]))return false;
  if(G.o[i]&&G.o[i]!='S')return false;
  // Roads and cycle tracks are kept clear for wheels: nothing is built on them.
- if(wheels(i)&&!PATHS[it.id])return false;
+ if(it.id=='Z')return G.fl[i]==3&&!parked.has(i)&&!anyoneOn(i)&&!G.p.some(q=>q.on&&q.pose>=6&&covers(q,i));
+ if(wheels(i)&&!PATHS[it.id]&&VEH[it.id]==null)return false;
+ if(it.id=='J')return !G.rf[i]&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i)&&DIR.some(([dx,dy])=>inside(i%W+dx,(i/W|0)+dy)&&wheels(at(i%W+dx,(i/W|0)+dy)));
+ if(VEH[it.id]!=null)return G.fl[i]==VEH_KIND[VEH[it.id]].lane&&!anyoneOn(i)&&!parked.has(i)&&G.veh.length<VEH_MAX&&!G.p.some(q=>q.on&&q.pose>=6&&tileOf(q)==i);
  if(solidObj(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
  if(it.id=='e')return !G.o[i]&&!!enclosure(i)&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i);
@@ -906,9 +919,11 @@ function place(p,style){
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p));moment('roof'+LV,'The first roof went on, on the '+LEVELS[LV].name+'.')}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
+ else if(VEH[it.id]!=null)buildVeh(p,it,i);
+ else if(it.id=='Z'){G.fl[i]=6;moment('zebra'+LV,'The first zebra crossing was painted, on the '+LEVELS[LV].name+'.')}
  else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+['road','footpath','cycle track'][k-3]+' was laid, on the '+LEVELS[LV].name+'.')}
  else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
- delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');
+ delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');if(it.id=='J')moment('light'+LV,'The first traffic light went up, on the '+LEVELS[LV].name+'.');
  if(it.id=='G'){const w=G.p.indexOf(p);if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w];talk('Gift','Wrapped and ready. Someone else can open it: they face it and press the love key.',w)}
  changed();
 }
@@ -943,6 +958,10 @@ function usePlace(p,w,k){
   else if(poor)hint('Not enough '+poor[0]+'. '+it.name+' costs '+costText(it)+'.');else if(it.id=='0')hint('Crops grow on open grass.');
   else if(it.id=='L')hint('Grass goes on bare ground or over a floor.');
   else if(it.id=='e')hint('A bed goes inside a closed room: walls all the way round, and a door.');
+  else if(it.id=='Z')hint(i>=0&&G.fl[i]==6?'There is a crossing here already.':i>=0&&G.fl[i]==3?'Someone or something is on the road there.':'A zebra crossing is painted on a road.');
+  else if(it.id=='J'&&!poor&&i>=0&&!G.o[i]&&!wheels(i))hint(G.rf[i]?'A traffic light goes outside.':'A traffic light stands right beside a road or cycle track.');
+  else if(it.id=='J'&&!poor&&i>=0&&wheels(i))hint('Not on the road: a traffic light stands beside it.');
+  else if(VEH[it.id]!=null)hint(G.veh.length>=VEH_MAX?'That is as many vehicles as the island has room for ('+VEH_MAX+').':it.id=='M'?'A car is built on an empty road tile.':'A bike is built on an empty cycle track tile.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
   else if(isWall(it.id)&&i>=0&&G.rf[i]&&!G.o[i])hint('A wall here would bring the roof down. Use the Inner wall to divide a house into rooms.');
@@ -1166,6 +1185,7 @@ function useThing(p,w,k){
  if(p.pose==2&&star&&!star.w.includes(w)){star.w.push(w);tune([784,988,1175]);hint('You wish for '+WISHES[rnd(WISHES.length)]+'.');doCozy(p,w,4);return true}
  if(p.pose==3){reel(p,w);return true}
  if(p.pose){if(nearestPlayer(w)>=0||teaMate(w)>=0)return false;standUp(p);return true}
+ {const vi=vehAt(facing(p));if(vi>=0){getIn(p,w,vi);return true}}
  const i=facing(p),o=i>=0?G.o[i]:'';
  if(SEAT[o]){sitDown(p,w,i);return true}
  if(o=='k'){cookHere(p,w);return true}
@@ -1215,6 +1235,9 @@ function cookHere(p,w){
  doCozy(p,w,1)}
 // These run on the device that owns the island. a: 1 cook, 2 a fish caught, 3 a meal for townsperson b, 4 a wish, 5 pet b.
 function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;const i=facing(p);
+ // Into a vehicle, and out of it (the one getting out was in it, where they are now).
+ if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
+ if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
  if(a==1){if(G.o[i]!='k'||G.inv.food<2||G.meal>=MEAL_MAX)return;G.inv.food-=2;G.meal++;steam(i);tell('steam',i);
   moment('cook','The first meal was cooked, at the kitchen counter.');talk('Kitchen','A warm meal, ready to share. Press '+loveKeyFor(w)+' next to someone to eat it together, or give it to a townsperson.',w);hud();save();return}
  if(a==2){if(!fishable(i)||now-(cool['f'+w]??-9)<2)return;cool['f'+w]=now;pop(tileOf(p),'food',1);moment('fish'+w,'Player '+(w+1)+' caught a fish.');hud();save();return}
@@ -1526,6 +1549,127 @@ function kites(){for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||!p.kite||p.inB||u
  for(let k=1;k<4;k++){const s=calm?0:Math.round(Math.sin(now*4+k)*1.5);cx.fillStyle=PC[(w+k)%4];cx.fillRect(kx-1+s,ky+4+k*3,3,2)}}}
 // Townsfolk visit cosier houses more often.
 function cosyPick(seats){const w=seats.map(i=>{const e=enclosure(i);return 1+(e?cosiness(e):0)}),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t;for(let k=0;k<seats.length;k++)if((r-=w[k])<0)return seats[k];return seats[0]}
+
+// ---------- vehicles ----------
+// A car is built on a road and only drives on roads; a bike on a cycle track, and only rides on those.
+// Face one and press the love key to get in; the direction keys drive; the love key again parks it and gets you out.
+// The one driving is pose 6 (car) or 7 (bike), so the flags byte already tells everyone. Where a parked one stands,
+// and who is in which, goes in the stats. While someone drives, the vehicle is drawn where they are.
+const VEH={M:0,O:1},VEH_MAX=8,VEH_KIND=[{name:'car',lane:3,speed:150},{name:'bike',lane:5,speed:115}];
+const VEH_COL=['#ef5d78','#6db1f5','#f7c948','#62c462','#8a63d2'];
+const okVeh=(v,withBy)=>(Array.isArray(v)?v:[]).slice(0,VEH_MAX).map(e=>Array.isArray(e)?{k:e[0],x:e[1],y:e[2],d:e[3],c:e[4],by:withBy?e[5]:-1}:e&&typeof e=='object'?{...e,by:withBy?e.by:-1}:null)
+ .filter(v=>v&&(v.k===0||v.k===1)&&num_(v.x,0,W*T)&&num_(v.y,0,H*T)).map(v=>({k:v.k,x:+v.x,y:+v.y,d:v.d>=0&&v.d<=3?v.d|0:0,c:v.c>=0&&v.c<5?v.c|0:0,by:Number.isInteger(v.by)&&v.by>=0&&v.by<4?v.by:-1}));
+const vehTile=v=>at(Math.floor(v.x/T),Math.floor((v.y-3)/T));
+// Tiles with a parked vehicle on them: nobody walks or drives through those. Worked out each frame (there are at most 8).
+function parkedNow(){parked.clear();for(const v of G.veh||[])if(v.by<0)parked.add(vehTile(v))}
+const vehAt=i=>(G.veh||[]).findIndex(v=>v.by<0&&vehTile(v)==i);
+// Every corner of someone's footprint on the right kind of path, with nothing parked there.
+function lane(x,y,k){for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))return false;const i=at(tx,ty);if(laneOf(G.fl[i])!=k||parked.has(i))return false}return true}
+function getIn(p,w,vi){const v=G.veh[vi];if(!v||v.by>=0)return;
+ v.by=w;p.veh=vi;p.pose=6+v.k;p.x=p.tx=v.x;p.y=p.ty=v.y;p.dir=v.d;p.walk=false;p.kite=false;
+ doCozy(p,w,13,vi);
+ if(v.k){beep(1568,.05,0,.03,'sine');beep(1976,.08,.07,.03,'sine')}else{beep(98,.25,0,.05,'sawtooth');beep(131,.2,.2,.04,'sawtooth')}
+ hint(v.k?'You get on the bike. Ride along cycle tracks with the direction keys. Press '+loveKeyFor(w)+' to get off.':'You get in the car. Drive along roads with the direction keys. Press '+loveKeyFor(w)+' to park and get out.')}
+function getOut(p,w){const t=tileOf(p);if(G.p.some((q,o)=>o!=w&&q.on&&covers(q,t))){beep(90,.1);hint('Someone is in the way. Move along a little to park.');return}
+ if(G.fl[t]==6){beep(90,.1);hint('No parking on a zebra crossing. Move along a little.');return}const vi=G.veh.findIndex(v=>v.by==w),j=vi>=0?vi:p.veh??-1,v=G.veh[j];
+ doCozy(p,w,14,j>=0?j:0);
+ if(v){v.x=p.x;v.y=p.y;v.d=p.dir;v.by=-1}p.pose=0;p.walk=false;p.veh=null;parkedNow();
+ // Out to the side (left or right of the way it faces), off the road if there is room; failing that, anywhere close.
+ const X=Math.floor(p.x/T),Y=Math.floor((p.y-3)/T),sides=p.dir<2?[[1,0],[-1,0]]:[[0,1],[0,-1]];let s=null;
+ for(const any of[false,true])for(const[dx,dy]of sides){const x=X+dx,y=Y+dy;if(s||!inside(x,y)||blocked(x,y))continue;const j=at(x,y);if(!any&&wheels(j))continue;if(free(cx8(j),cy8(j)))s=[cx8(j),cy8(j)]}
+ s??=freeNear(p.x,p.y);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}
+ beep(330,.05);hint(v?.k?'You get off the bike.':'You park the car and get out.')}
+// Driving: like walking, quicker, and only along the vehicle's own kind of path. At a turning it lines itself up.
+function drive(p,w,d,dt){
+ if(p.zz||p.inB||!p.on){p.pose=0;return}
+ const K=VEH_KIND[p.pose-6];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
+ if(!vx&&!vy){p.walk=false;return}
+ p.walk=true;p.dir=d[0];const s=K.speed*dt/(vx&&vy?1.414:1);let why=null;const ok=(x,y,h)=>{if(!lane(x,y,K.lane))return false;const r=heldUp(p,x,y,h);if(r)why=r;return !r};
+ const line=(a,v)=>{const c=Math.floor((a=='x'?p.x:p.y-3)/T)*T+(a=='x'?8:11),dd=c-p[a];if(Math.abs(dd)<.5)return false;const n=p[a]+Math.sign(dd)*Math.min(s,Math.abs(dd));
+  if(a=='x'?ok(n,p.y,1):ok(p.x,n,0)){p[a]=n;return true}return false};
+ if(vx){if(leash(w,p.x+vx*s)&&ok(p.x+vx*s,p.y,1))p.x+=vx*s;else if(!vy&&!why)line('y')}
+ if(vy){if(leash(w,p.x,p.y+vy*s)&&ok(p.x,p.y+vy*s,0))p.y+=vy*s;else if(!vx&&!why)line('x')}
+ if(why&&!(sigHint[w+why]>now)){sigHint[w+why]=now+4;hint(why=='red'?'Red light. Wait for green.':'Someone is on the crossing. Let them cross.')}}
+// On the island's own device: the vehicle stays with whoever drives it, and is parked where they were if they stop.
+function vehTick(){parkedNow();if(guest())return;let moved=false;
+ for(const v of G.veh){if(v.by<0)continue;const p=G.p[v.by];
+  if(p?.on&&!p.zz&&p.pose==6+v.k){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.lx=p.x;v.ly=p.y;v.ld=p.dir}continue}
+  if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;moved=true}
+ if(moved){parkedNow();save()}}
+// A toot of the horn, or a ring of the bell.
+const honk=p=>p.pose==6?(beep(392,.12,0,.05,'square'),beep(330,.14,.14,.05,'square')):(beep(1568,.05,0,.03,'sine'),beep(1976,.08,.07,.03,'sine'));
+// Builder's side: a vehicle placed on its path.
+function buildVeh(p,it,i){const k=VEH[it.id];G.veh.push({k,x:cx8(i),y:cy8(i),d:p.dir,c:rnd(5),by:-1});parkedNow();
+ moment(k?'bike':'car','The first '+VEH_KIND[k].name+' was built.');tune(k?[1568,1976]:[262,330,392])}
+// Hit a parked vehicle: it is taken apart, and what it cost comes back.
+function unbuildVeh(i,who){const vi=vehAt(i);if(vi<0)return false;const v=G.veh[vi],it=ITEMS.find(t=>VEH[t.id]===v.k);
+ G.veh.splice(vi,1);for(const[k,n]of Object.entries(it.cost))pop(i,k,n);beep(180,.08);parkedNow();changed();return true}
+
+// The look: an open-top car with the driver showing, and a bike with its rider on top. Drawn with rectangles.
+function drawVeh(c,v,w){const x=Math.round(v.x),y=Math.round(v.y),col=VEH_COL[v.c||0],side=v.d>=2,r=v.d==3?1:-1,R=(a,b,wd,h,f)=>{c.fillStyle=f;c.fillRect(side&&r<0?2*x-a-wd:a,b,wd,h)};
+ const head=()=>{if(w==null)return;const h=HERO[w][v.d][0];c.drawImage(sheet,h.x,h.y,16,12,x-8,y-(v.k?23:20),16,12)};
+ c.fillStyle='rgba(26,22,40,.3)';c.fillRect(x-(v.k?7:11),y-1,v.k?14:22,2);
+ if(v.k==0){
+  head();
+  if(side){R(x-12,y-11,24,8,'#1a1628');R(x-11,y-10,22,6,col);R(x-11,y-10,22,1,'rgba(255,255,255,.4)');R(x+3,y-15,2,5,'#1a1628');R(x+4,y-14,1,4,'#bfe3ff');
+   R(x-9,y-5,6,5,'#1a1628');R(x+3,y-5,6,5,'#1a1628');R(x-7,y-3,2,1,'#8d8a96');R(x+5,y-3,2,1,'#8d8a96');R(x+11,y-9,1,2,'#f7c948');R(x-12,y-9,1,2,'#ef5d78')}
+  else{R(x-9,y-11,18,8,'#1a1628');R(x-8,y-10,16,6,col);R(x-8,y-10,16,1,'rgba(255,255,255,.4)');
+   if(v.d==0){c.globalAlpha=.55;R(x-7,y-14,14,3,'#bfe3ff');c.globalAlpha=1;R(x-7,y-15,14,1,'#1a1628')}
+   R(x-9,y-4,3,4,'#1a1628');R(x+6,y-4,3,4,'#1a1628');const L=v.d==0?'#f7c948':'#ef5d78';R(x-7,y-8,2,2,L);R(x+5,y-8,2,2,L)}}
+ else{
+  if(side){const ring=cx0=>{R(cx0-2,y-5,5,1,'#1a1628');R(cx0-2,y-1,5,1,'#1a1628');R(cx0-3,y-4,1,3,'#1a1628');R(cx0+3,y-4,1,3,'#1a1628')};ring(x-5);ring(x+6);
+   R(x-5,y-4,11,1,col);R(x-1,y-8,1,5,col);R(x+5,y-8,1,5,col);R(x-3,y-9,4,1,'#1a1628');R(x+4,y-9,3,1,'#1a1628')}
+  else{R(x-1,y-6,2,6,'#1a1628');R(x-5,y-9,10,1,'#1a1628');R(x-1,y-9,2,4,col)}
+  if(w!=null){const h=HERO[w][v.d][p_step(w)];blit(c,h,x-8,y-23)}}}
+const p_step=w=>{const p=G.p[w];return p.walk?((p.step||0)*7&1):0};
+
+// ---------- traffic lights and zebra crossings ----------
+// A traffic light stands beside a road or cycle track. It is green 6 seconds, amber 2, red 8, by the island's clock,
+// so everyone online sees the same colour. A light above or below the road is for traffic going left and right;
+// one to its side is for traffic going up and down. The two kinds take turns, so round a crossroads only one way is green.
+// On red, nothing drives onto the road beside the light. A zebra crossing is road with stripes: cars stop for anyone
+// on it, and it is the one place on a road townsfolk walk; where a light stands by it, they wait for its red.
+const SIG_CYCLE=16,SIG_GREEN=6,SIG_AMBER=2,sigHint={};
+const sigOf=a=>{const c=(G.t+a*8)%SIG_CYCLE;return c<SIG_GREEN?0:c<SIG_GREEN+SIG_AMBER?1:2};
+function lightAxis(i){const X=i%W,Y=i/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(inside(x,y)&&wheels(at(x,y)))return dy?0:1}return 0}
+const lightAxisAt=lightAxis;
+// The road tiles beside a light (and a crossing next to one), and which way the traffic it holds goes. Worked out again when the island changes.
+let stopKey=-1,stops=new Map();
+function stopsNow(){if(stopKey==worldNo)return stops;stopKey=worldNo;stops=new Map();
+ for(const i of signals){if(G.o[i]!='J')continue;const X=i%W,Y=i/W|0,a=lightAxis(i);
+  for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||!wheels(at(x,y))||!(a==0?dy:dx))continue;stops.set(at(x,y),a);
+   // A crossing just along the road from it is held too, so the light can stand at the kerb beside the crossing.
+   for(const s of[-1,1]){const u=a==0?x+s:x,v=a==0?y:y+s;if(inside(u,v)&&G.fl[at(u,v)]==6)stops.set(at(u,v),a)}}}return stops}
+// Anyone on foot on tile i: players not driving, townsfolk and pets.
+// True if one of the corners of f's footprint is on tile i (the same corners movement checks).
+const footOn=(f,i)=>{for(const X of[f.x-5,f.x+4.9])for(const Y of[f.y-6,f.y-.1])if(at(Math.floor(X/T),Math.floor(Y/T))==i)return true;return false};
+const onFoot=(i,but)=>G.p.some(q=>q!=but&&q.on&&q.pose<6&&!q.inB&&covers(q,i))||town.some(f=>covers(f,i))||G.pals.some(f=>covers(f,i));
+// Why a vehicle may not move to (x,y): 'red' or 'zebra', or null. h is 1 going left or right, 0 going up or down.
+// Only a tile it is not on yet counts, so one already on a crossing or past the light carries on.
+function heldUp(p,x,y,h){const st=stopsNow();
+ for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))continue;const i=at(tx,ty);if(footOn(p,i))continue;
+  const a=st.get(i);if(a!=null&&a==(h?0:1)&&sigOf(a)==2)return 'red';
+  if(G.fl[i]==6&&onFoot(i,p))return 'zebra'}
+ return null}
+// Townsfolk about to step onto a crossing: they wait while a car is on it, or while the light by it is not red.
+function atKerb(f,x,y){const st=stopsNow();
+ for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))continue;const i=at(tx,ty);if(G.fl[i]!=6||footOn(f,i))continue;
+  if(G.p.some(q=>q.on&&q.pose>=6&&covers(q,i)))return true;const a=st.get(i);if(a!=null&&sigOf(a)!=2)return true}
+ return false}
+// A crossing close by: the way over it to the far side, found a tile at a time.
+function crossing(f,X,Y){const zs=[];for(let y=Y-5;y<=Y+5;y++)for(let x=X-7;x<=X+7;x++)if(inside(x,y)&&G.fl[at(x,y)]==6)zs.push(at(x,y));if(!zs.length)return null;
+ const z=zs[rnd(zs.length)],zx=z%W,zy=z/W|0,road=(a,b)=>inside(a,b)&&laneOf(G.fl[at(a,b)])==3,h=road(zx-1,zy)||road(zx+1,zy)||!(road(zx,zy-1)||road(zx,zy+1));
+ // Walk across the road (up and down if it runs left and right), to a free tile just off it on the side away from them.
+ const[dx,dy]=h?[0,Math.sign(zy-Y)||1]:[Math.sign(zx-X)||1,0];let x=zx,y=zy;while(inside(x,y)&&wheels(at(x,y)))x+=dx,y+=dy;
+ if(!inside(x,y)||x>=SEA0-2)return null;const far=h?j=>(j/W|0)==y&&Math.abs(j%W-zx)<=1:j=>j%W==x&&Math.abs((j/W|0)-zy)<=1,p=pathFind(tileOf(f),j=>far(j)&&!wheels(j));
+ if(!p||!p.includes(z)||p.length>24)return null;follow(f,p);return[f.tx,f.ty]}
+// The look: a dark head with three lamps on a pole. The lit one is bright; the others are dim.
+const SIG_ON=['#5bf08a','#ffc23d','#ff4f5e'],SIG_OFF=['#1f3a2a','#3d3220','#3d1f24'];
+function drawLight(c,X,Y,m,on){const r=(k,x,y,w,h)=>{c.fillStyle=k;c.fillRect(X+x,Y+y,w,h)};
+ r(P.k[m],5,21,6,3);r(P.s[m],6,21,4,2);r(P.k[m],7,9,2,13);r(P.s[m],7,10,1,11);
+ r(P.k[m],5,0,6,12);r('#2b2738',6,1,4,10);
+ for(let k=0;k<3;k++){const n=2-k;r(on==n?SIG_ON[n]:SIG_OFF[n],7,2+k*3,2,2)}
+ if(on!=null){r('rgba(255,255,255,.55)',7,2+(2-on)*3,1,1)}}
 
 // ---------- cosy drawing ----------
 // Someone on a couch or chair: the top half of them, then the front of the seat over their legs.
@@ -1858,7 +2002,7 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -1940,6 +2084,8 @@ function press(code){
    if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
    else if(pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
    return}
+  // In a car or on a bike: the love key gets out, hit sounds the horn or the bell, nothing gets built.
+  if(p.pose>=6&&!B){if(code==LOVE_KEY[k]){getOut(p,w);return}if(code in ACT[k]){if(ACT[k][code]==useHit)honk(p);return}}
   // At the piano, the direction keys play notes.
   if(p.pose==5&&!B&&code in MOVE[k]){pianoKey(p,w,MOVE[k][code]);return}
   if(code==LOVE_KEY[k]){if(!B)useLove(p,w,k);return}
@@ -2013,6 +2159,7 @@ function update(dt){
   if(!mine.includes(w)){glideTo(p,dt);return}
   const d=B||asleep(w)?[]:heldBy(w);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
+  if(p.pose>=6){drive(p,w,d,dt);return}
   if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||d.length&&p.pose)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
   if(inBoat(w)){p.walk=false;if(G.boat.by[0]!=w||!d.length)return;p.dir=d[0];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
@@ -2064,7 +2211,7 @@ function update(dt){
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
  if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
- music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);
+ music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
 function slide(p,ax,s,v){
@@ -2094,13 +2241,15 @@ function ring(cam,camy){const RW=GW_*T,RH=GH_*T,sx=cam%RW,sy=camy%RH,w1=Math.min
 // Paths (road, footpath, cycle track): drawn in code, in colour or grey, with a kerb on the sides that do not join the same kind.
 // Half coloured, the colour comes in square by square, the same way as the sprites.
 const pathAt=(x,y)=>inside(x,y)?G.fl[at(x,y)]:0,onFootpath=p=>pathAt(Math.floor(p.x/T),Math.floor((p.y-3)/T))==4;
-function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>pathAt(a,b)==kind){const[mo,st,hi,ed]=PATHC[kind][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);
- if(kind==3)for(let r=0;r<4;r++){const off=(r+(x^y)&1)*3;for(let k=-1;k<3;k++){const a=Math.max(0,k*6+off+1),b=Math.min(16,k*6+off+6);if(b<=a)continue;c.fillStyle=st;c.fillRect(X+a,Y+r*4+1,b-a,3);c.fillStyle=hi;c.fillRect(X+a,Y+r*4+1,Math.min(2,b-a),1)}}
+function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind)){const[mo,st,hi,ed]=PATHC[laneOf(kind)][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);
+ if(kind==3||kind==6)for(let r=0;r<4;r++){const off=(r+(x^y)&1)*3;for(let k=-1;k<3;k++){const a=Math.max(0,k*6+off+1),b=Math.min(16,k*6+off+6);if(b<=a)continue;c.fillStyle=st;c.fillRect(X+a,Y+r*4+1,b-a,3);c.fillStyle=hi;c.fillRect(X+a,Y+r*4+1,Math.min(2,b-a),1)}}
  // Footpath: four square slabs.
  if(kind==4)for(const[a,b]of[[1,1],[9,1],[1,9],[9,9]]){c.fillStyle=st;c.fillRect(X+a,Y+b,6,6);c.fillStyle=hi;c.fillRect(X+a,Y+b,6,1);c.fillRect(X+a,Y+b,1,6)}
  // Cycle track: red, with a dashed white line the way it runs.
  if(kind==5){c.fillStyle=st;c.fillRect(X+1,Y+1,14,14);const h=join(x-1,y)||join(x+1,y),v=join(x,y-1)||join(x,y+1);c.fillStyle=hi;
   if(h||!v){c.fillRect(X+1,Y+7,5,2);c.fillRect(X+10,Y+7,5,2)}if(v){c.fillRect(X+7,Y+1,2,5);c.fillRect(X+7,Y+10,2,5)}}
+ // Zebra crossing: white bars along the way the cars go, so you step across them.
+ if(kind==6){c.fillStyle=PATHC[5][m][2];const h=join(x-1,y)||join(x+1,y)||!(join(x,y-1)||join(x,y+1));for(let k=0;k<5;k++)h?c.fillRect(X+2,Y+1+k*3,12,2):c.fillRect(X+1+k*3,Y+2,2,12)}
  c.fillStyle=ed;if(!join(x,y-1))c.fillRect(X,Y,16,1);if(!join(x,y+1))c.fillRect(X,Y+15,16,1);if(!join(x-1,y))c.fillRect(X,Y,1,16);if(!join(x+1,y))c.fillRect(X+15,Y,1,16)}
 function pathTile(c,X,Y,x,y,t,kind){if(t>=1){pathArt(c,X,Y,x,y,0,kind);return}pathArt(c,X,Y,x,y,1,kind);if(t<=0)return;
  c.save();c.beginPath();for(let k=0;k<16;k++)if(ORDER[k]<t*16)c.rect(X+k%4*4,Y+(k>>2)*4,4,4);c.clip();pathArt(c,X,Y,x,y,0,kind);c.restore()}
@@ -2128,7 +2277,7 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYK';
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -2153,6 +2302,7 @@ function darkness(){
   const glow=(x,y,r)=>{sx.fillStyle='rgba(0,0,0,.35)';disc(x,y,r);sx.fillStyle='rgba(0,0,0,.45)';disc(x,y,r*.75);sx.fillStyle='rgba(0,0,0,.7)';disc(x,y,r*.5)};
   for(const i of lamps)if(G.o[i]=='l'&&seen(cx8(i)/4-ox,cy8(i)/4-oy))glow(cx8(i)/4-ox,cy8(i)/4-2-oy,12);
   for(const p of G.p)if(p.on)glow(p.x/4-ox,p.y/4-2-oy,5.5);
+  for(const i of signals)if(seen(cx8(i)/4-ox,cy8(i)/4-oy))glow(cx8(i)/4-ox,cy8(i)/4-4-oy,2.5);
   // Fires flicker; a TV that is on, and lit windows, give a little light.
   for(const g of glows){const x=g[0]/4-ox,y=g[1]/4-oy;if(!seen(x,y))continue;glow(x,y,g[2]=='f'?13+(calm?0:Math.sin(now*9+g[0])*.7):g[2]=='t'?5:4)}
   sx.globalCompositeOperation='source-over';sx.fillStyle='rgba(247,190,72,'+(.13*a).toFixed(3)+')';
@@ -2182,6 +2332,7 @@ function object(i,x,y){
   if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m'||o=='K')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);
   else if(o=='t'&&G.notes[i]){cx.fillStyle=P.w[m];cx.fillRect(X+2,Y+13,5,3);cx.fillStyle=P.s[m];cx.fillRect(X+3,Y+14,3,1)}return}
  else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
+ else if(o=='J'){drawLight(cx,X,y*T-8,tint[i]>=.5?0:1,sigOf(lightAxis(i)));return}
  else s=S[o=='x'?'0':o=='y'?'1':o=='z'?'2':o];
  put(cx,s,X,y*T-8,tint[i]);
 }
@@ -2345,12 +2496,14 @@ function draw(){
  for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p))continue;
   if(p.pose==1&&SEAT[G.o[tileOf(p)]])continue; // drawn on the seat
   if(p.pose==2){actor(n++,null,0,0,p.y,false,()=>drawLying(w));continue}
+  if(p.pose>=6){const vv=G.veh.find(v=>v.by==w);actor(n++,null,0,0,p.y,false,()=>drawVeh(cx,{k:p.pose-6,x:p.x,y:p.y,d:p.dir,c:vv?vv.c:w},w));continue}
   const h=heroAt(w);
   // Out in the rain, a player opens an umbrella in their own colour.
   if(wet()&&!sheltered(p))actor(n++,null,0,0,p.y,false,()=>{cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.y)-1,h[0].w-6,2);blit(cx,h[0],h[1],h[2]);umbrellaOf(p,h[1]+8,h[2]+19,PC[w])});
   else actor(n++,h[0],h[1],h[2],p.y,true)}
  for(const f of town)if(n<56&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
+ for(const v of G.veh)if(v.by<0&&n<62&&seen(v.x,v.y))actor(n++,null,0,0,v.y,false,()=>drawVeh(cx,v,null));
  if(planeHere()){const[px,py]=planeXY();actor(n++,S.plane,px-16,py-14,py,true)}
  cast.sort(byY);
  // Walk down the rows, slotting people in between the things they stand behind and in front of.
@@ -2395,6 +2548,9 @@ function draw(){
    else if(id=='u')drawFurn(cx,piece(p).id,X,Y-8,0);
    else if(id=='i')drawInner(cx,X,Y-8,0,0);
    else if(PATHS[id])pathArt(cx,X,Y,i%W,i/W|0,0,PATHS[id]);
+   else if(id=='Z')pathArt(cx,X,Y,i%W,i/W|0,0,6);
+   else if(id=='J')drawLight(cx,X,Y-8,0,sigOf(lightAxisAt(i)));
+   else if(VEH[id]!=null)drawVeh(cx,{k:VEH[id],x:X+8,y:Y+14,d:p.dir,c:VEH[id]},null);
    else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);
