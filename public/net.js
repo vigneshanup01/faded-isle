@@ -147,7 +147,7 @@ function receive(d){
   if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,16))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
-  if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,15))pianoNote(e[1],e[2]|0)}
+  if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,27))pianoNote(e[1],e[2]|0)}
  if(m.k=='b'&&Array.isArray(m.b)){G.book=okBook(m.b);if($('book').open)showBook()}
 }
 // Everything from the network is checked before use: it is another person's data.

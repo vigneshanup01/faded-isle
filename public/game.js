@@ -1292,9 +1292,13 @@ const picnic=(a,b)=>[a,b].every(w=>{const p=G.p[w],i=tileOf(p);return G.o[i]=='g
 
 // The piano: sit at it, and the four direction keys play.
 function sitPiano(p,w,i){for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==5&&facing(G.p[o])==i){beep(90,.1);hint('Someone is playing it.');return}
- p.pose=5;p.walk=false;beep(392,.05);hint('Play with the direction keys: every key is a note that fits. Press '+loveKeyFor(w)+' to stop.')}
+ p.pose=5;p.walk=false;beep(392,.05);hint('Play with 1 to 7 (C D E F G A B), and Shift for the sharps. The direction keys play notes that fit the music. Press '+loveKeyFor(w)+' to stop.')}
 function pianoKey(p,w,d){const n=((now/2|0)%4)*4+[0,2,1,3][d];pianoNote(w,n);doCozy(p,w,8,n)}
-function pianoNote(w,n){const p=G.p[w],me=G.p[mine[0]],f=CHORDS[n>>2]?.[n&3];if(!f||!p?.on||!me?.on||Math.hypot(p.x-me.x,p.y-me.y)>220)return;
+// The number keys are a real keyboard, from middle C: notes 16 to 27 are the twelve semitones.
+const PIANO_KEYS={Digit1:0,Digit2:2,Digit3:4,Digit4:5,Digit5:7,Digit6:9,Digit7:11};
+function pianoDigit(code,shift){const w=mine.find(w=>G.p[w]?.on&&G.p[w].pose==5);if(w==null)return false;
+ const n=16+PIANO_KEYS[code]+(shift&&code!='Digit3'&&code!='Digit7'?1:0);pianoNote(w,n);doCozy(G.p[w],w,8,n);return true}
+function pianoNote(w,n){const p=G.p[w],me=G.p[mine[0]],f=n>=16&&n<28?261.63*2**((n-16)/12):CHORDS[n>>2]?.[n&3];if(!f||!p?.on||!me?.on||Math.hypot(p.x-me.x,p.y-me.y)>220)return;
  beep(f,.5,0,.035,'triangle');beep(f*2,.2,0,.008,'sine');if(!calm&&!underRoof(p))bits.push({icon:'note',x:p.x-6+(n&3)*3,y:p.y-30,vy:-18,t:.8})}
 
 // The music box: write a tune of 16 notes. It plays, softly, to anyone close by.
@@ -1357,7 +1361,7 @@ function cozy2(w,a,b,p,i){
   if(from>=0){const key=pairKey(from,w);G.love[key]=loveOf(from,w)+3;if(G.p[from].on){showLove(from,w,14,3);tell('love',from,w,14,3)}}
   talk(from>=0?'A gift from player '+(from+1):'A gift','Inside: '+thing+', and 3 '+r+'.',w);
   moment(from>=0?'gift'+pairKey(from,w):'gift','Player '+(w+1)+' opened a gift'+(from>=0?' from player '+(from+1):'')+': '+thing+'.');changed();return}
- if(a==8){if(p.pose!=5||!(b<16)||now-(cool['pn'+w]??-9)<.06)return;cool['pn'+w]=now;if(!mine.includes(w))pianoNote(w,b);tell('piano',w,b);moment('piano','Someone played the piano for the first time.');return}
+ if(a==8){if(p.pose!=5||!(b<28)||now-(cool['pn'+w]??-9)<.06)return;cool['pn'+w]=now;if(!mine.includes(w))pianoNote(w,b);tell('piano',w,b);moment('piano','Someone played the piano for the first time.');return}
  if(a==9){if(G.o[i]!='q')return;if(G.mail==G.day){talk('Mailbox','Empty. The post comes every morning.',w);return}
   G.mail=G.day;const f=TOWNSFOLK[(G.day*3+i)%TOWNSFOLK.length];pop(i,'seed',2);beep(880,.05);
   talk('A letter from '+f.name,LETTERS[(G.day+f.name.length)%LETTERS.length]+' (Two seeds fall out of the envelope.)',w);moment('mail','The first letter came, from '+f.name+'.');save();return}
@@ -1907,6 +1911,7 @@ const release=code=>{for(const k of[0,1])if(code in MOVE[k])down[k]=down[k].filt
 const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input'))return;
  if(e.key=='Escape'&&pick){e.preventDefault();closePick();return}
+ if(e.code in PIANO_KEYS&&!pick&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){e.preventDefault();if(!e.repeat)pianoDigit(e.code,e.shiftKey);return}
  if(isKey(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}});
 addEventListener('keyup',e=>release(e.code));
 addEventListener('blur',()=>{down[0]=[];down[1]=[]});
