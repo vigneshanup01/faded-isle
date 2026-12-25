@@ -1716,7 +1716,7 @@ const BLD=[
  {name:'Party club',w:11,d:7,fh:52,cost:{wood:55,stone:40},floor:'dark',inWall:'#1d1530',night:1,dim:1,
   look:{wall:'#3a2a5a',trim:'#ff5fd2',roof:'#2a2040',edge:'#171126',win:'#5fe4ff',door:'#1a1628',sign:'#ff5fd2'},
   wall:[['spk',.2,-1.9,1.3,1.8],['spk',9.5,-1.9,1.3,1.8],['neon',3.5,-1.75,4,1.1,{t:'CLUB'}]],
-  props:[['dj',3.8,.5,3.4,1.1,{use:'dj'}],['dance',2.4,2.2,6.2,3,{use:'dance'}],['bar',.2,2.2,1.6,.8],['stool',.3,3.3,.6,.5,{seat:1}],['stool',1.1,3.3,.6,.5,{seat:1}],['sofa',9,5.6,1.8,.8,{seat:0}]],
+  props:[['dj',3.8,.5,3.4,1.1,{use:'dj'}],['dance',2.4,2.2,6.2,3,{use:'dance'}],['bar',.2,2.2,1.6,.8],['stool',.3,3.3,.6,.5,{seat:1}],['stool',1.1,3.3,.6,.5,{seat:1}],['sofa',9,5.6,1.8,.8,{seat:0}],['band',7.7,.3,3,1.3,{use:'band',kit:'club'}]],
   npcs:[{n:'DJ Vee',x:5.5,y:.45,groove:1,hair:'#62c462',shirt:'#1a1628',acts:[['Start a dance-off','danceoff'],['Play another song','dj'],['Let me dance','dance']],say:['This next one is for the two of you.','Louder? LOUDER.']},
    {n:'Kit',x:1,y:2.15,hair:'#fbf6ea',shirt:'#8a63d2',acts:[['A fizzy drink','fizz']],say:['Fizzy pop only. House rules.','Dance with someone you like. It counts for a lot.']},
    {n:'Zed',x:3.5,y:3.1,groove:1,hair:'#f7c948',shirt:'#ef5d78',say:['Best night of my life! Again!']},
@@ -1726,11 +1726,11 @@ const BLD=[
  {name:'Restaurant',tiles:1,w:11,d:6,fh:48,cost:{wood:50,stone:30},floor:'check',inWall:'#f3e3c3',
   look:{wall:'#b5563b',trim:'#f3dc9c',roof:'#7a4a3a',edge:'#55332a',win:'#f7c948',door:'#74402f',sign:'#ef4d5e'},
   wall:[['win',.4,-1.7,1.8,1.2],['win',2.6,-1.7,1.8,1.2],['menu',4.9,-1.75,1.4,1.3],['hood',7.2,-1.3,3.4,.8]],
-  props:[['kitchen',7,.5,3.8,1],['table',1.1,1.8,1.5,.9],['chair',.3,1.9,.7,.7,{seat:3}],['chair',2.7,1.9,.7,.7,{seat:2}],['table',4.6,1.8,1.5,.9],['chair',3.8,1.9,.7,.7,{seat:3}],['chair',6.2,1.9,.7,.7,{seat:2}],
+  props:[['kitchen',7,.5,3.8,1],['band',.3,.4,3.6,1.1,{use:'band',kit:'rest'}],['table',4.6,1.8,1.5,.9],['chair',3.8,1.9,.7,.7,{seat:3}],['chair',6.2,1.9,.7,.7,{seat:2}],
    ['table',1.1,3.9,1.5,.9],['chair',.3,4,.7,.7,{seat:3}],['chair',2.7,4,.7,.7,{seat:2}],['table',7.6,3.6,1.5,.9],['chair',6.8,3.7,.7,.7,{seat:3}],['chair',9.2,3.7,.7,.7,{seat:2}],['plant',10.1,5.1,.8,.8]],
   npcs:[{n:'Leo the waiter',x:8.3,y:2.7,dir:2,hair:'#3b3456',shirt:'#fbf6ea',acts:[['Order dinner','meal']],say:['A table for two? Right this way.','The special today is fish. The special every day is fish.']},
    {n:'Chef Rosa',x:8.9,y:.45,hair:'#7a4a2a',shirt:'#fbf6ea',hat:'#fbf6ea',say:['Out of my kitchen! ...Unless you are hungry.','Crops from your fields, cooked my way.']},
-   {n:'Bea',x:.65,y:2.6,sit:1,hair:'#c9c6cf',shirt:'#ef5d78',say:['The soup is grey, but the taste is all there.']},
+   {n:'Bea',x:.65,y:4.6,sit:1,hair:'#c9c6cf',shirt:'#ef5d78',say:['The soup is grey, but the taste is all there.']},
    {n:'Tom',x:3.05,y:4.7,sit:1,hair:'#f2b84b',shirt:'#3b5ba5',say:['We come every week. It is our place.']}]},
  {name:'Library',tiles:1,w:11,d:6,fh:52,cost:{wood:45,stone:35},floor:'wood',inWall:'#d8c8a8',
   look:{wall:'#9aa7c0',trim:'#e8e2d0',roof:'#5c6a86',edge:'#3e4860',win:'#f3dc9c',door:'#74402f',sign:'#3b5ba5'},
@@ -1757,7 +1757,7 @@ const BLD=[
  {name:'Café',tiles:1,w:7,d:5,fh:44,cost:{wood:30,stone:20},floor:'cafe',inWall:'#f0e0c8',
   look:{wall:'#f1e2c4',trim:'#a0735a',roof:'#a0735a',edge:'#6b4a38',win:'#f7c948',door:'#74402f',sign:'#74402f'},
   wall:[['win',.3,-1.7,1.6,1.2],['menu',2.8,-1.75,1.4,1.3],['win',5.1,-1.7,1.6,1.2]],
-  props:[['counter',.2,.9,3.4,.8],['tablet',5,1.2,.9,.8],['chair',4.25,1.25,.65,.65,{seat:3}],['chair',5.95,1.25,.65,.65,{seat:2}],
+  props:[['counter',.2,.9,3.4,.8],['band',4,.2,2.2,1.1,{use:'band',kit:'cafe'}],
    ['tablet',1.1,3,.9,.8],['chair',.35,3.05,.65,.65,{seat:3}],['chair',2.05,3.05,.65,.65,{seat:2}],['tablet',5,3.2,.9,.8],['chair',4.25,3.25,.65,.65,{seat:3}],['chair',5.95,3.25,.65,.65,{seat:2}],['plant',6.3,.1,.6,.6]],
   npcs:[{n:'Fern the barista',x:1.9,y:.85,hair:'#e07a30',shirt:'#a0735a',acts:[['A hot cocoa','cocoa'],['A coffee','coffee']],say:['Cocoa warms you right through. Coffee gets you going.','Sit with someone. Coffee tastes better shared.']},
    {n:'Ray',x:6.3,y:3.9,sit:1,hair:'#3b3456',shirt:'#f2b84b',say:['This is my third coffee. I can hear colours.']}]}];
@@ -1833,6 +1833,7 @@ function bldCozy(w,a,b){const p=G.p[w];
  if(a==17)bldServe(w,b)}
 // What the people inside do that changes the island: rest, a meal, a swap at the shop.
 function bldServe(w,c){const p=G.p[w];
+ if(c>=40&&c<=49){bandSet(w,c==49?-1:c-40);return}
  if(c==0){if(p.bi!=0)return;G.tired=G.tired.filter(x=>x!=w);return}
  if(c==1){const b=bldOf(4);if(p.bi!=4||!b)return;if(b.d==G.day){talk('Leo the waiter','That was today\'s dinner on the house. Come back tomorrow!',w);return}
   b.d=G.day;G.inv.food+=2;talk('Leo the waiter','On the house! Two crops\' worth to take home. Enjoy.',w);moment('dine'+w,'Player '+(w+1)+' had dinner at the restaurant.');hud();return}
@@ -1887,6 +1888,8 @@ function sitIn(p,w,R,q){if(seatTaken(R,q,w)){beep(90,.1);hint('Someone is sittin
  hint(p.bi==2?'You settle in for the film. With someone in the seat beside you, it is a date.':p.bi==4||p.bi==8?'You sit down. Sit with someone at the same table and love grows.':'You sit down. Move to get up.')}
 function roomAct(p,w,act,n,q){const R=BLD[p.bi],nm=n?.n||R.name;
  if(act=='talk'){talk(nm,n.say[rnd(n.say.length)],w);return}
+ if(act=='band'){openBand(p,w);return}
+ if(act=='bandoff'||/^band\d$/.test(act||'')){doCozy(p,w,17,act=='bandoff'?49:40+(+act[4]));return}
  if(act=='checkup'){p.cold=0;const t=G.tired.includes(w);doCozy(p,w,17,0);tune([659,784]);talk(nm,t?'All patched up. You are fit to face the guardian again tonight.':'Heart strong, hands warm. You are the picture of health!',w);return}
  if(act=='rest'){if(q.npc||G.p.some((o,j)=>j!=w&&o.on&&o.bi==p.bi&&o.pose==2&&Math.abs(o.rx-(q.X+q.Wd/2))<4)){beep(90,.1);hint('Someone is in that bed.');return}
   p.rx=q.X+q.Wd/2;p.ry=q.Y+q.Ht-6;p.pose=2;p.dir=0;p.cold=0;doCozy(p,w,17,0);beep(330,.1);hint('You lie down a while. You feel rested, and fit to face the guardian again. Move to get up.');return}
@@ -1927,7 +1930,7 @@ function roomTick(dt){if((roomT+=dt)<1)return;roomT=0;
   moment('rm'+A.bi+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+' '+why+'.');hud()}}
 // The club's music, on this device, while you are in there.
 const CLUB_SONGS=[[0,0,7,0,5,0,3,0],[0,3,5,7,5,3,0,-2],[0,0,0,12,0,0,10,7],[0,7,12,7,0,7,10,5]];let clubSong=0,clubBeat=0,clubT=0;
-function clubMusic(dt){if(roomHere()!=3||!loud)return;if((clubT-=dt)>0)return;clubT=.25;const s=clubBeat++%16,n=CLUB_SONGS[clubSong][s>>1];
+function clubMusic(dt){if(roomHere()!=3||!loud||bandOn(3)>=0)return;if((clubT-=dt)>0)return;clubT=.25;const s=clubBeat++%16,n=CLUB_SONGS[clubSong][s>>1];
  if(s%4==0)beep(55,.12,0,.06,'sine');if(s%2==1)beep(5200,.015,0,.012,'square');if(s%2==0)beep(110*2**(n/12),.18,0,.03,'sawtooth')}
 
 // ---------- town buildings: drawing ----------
@@ -2042,6 +2045,7 @@ function drawPerson(n){const g=n.groove&&!calm?(now*4+n.x*3|0)&1:0,talking=n.fac
 // The room's things, each a handful of rectangles in its box (and above it, for tall things).
 function drawProp(q,R){const X=Math.round(q.X),Y=Math.round(q.Y),Wd=Math.round(q.Wd),Ht=Math.round(q.Ht),r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(X+a,Y+b,w,h)},t=q[0],o=q.o,K='#1a1628';
  switch(t){
+ case'band':drawBand(q,R,X,Y,Wd,Ht);break;
  case'win':r('#9a8f80',-1,-1,Wd+2,Ht+2);r('#9fd8f2',0,0,Wd,Ht);r('#c9ecfb',1,1,Wd/2-1,Ht-2);r('#9a8f80',Wd/2-.5,0,1,Ht);break;
  case'cross':r('#fbf6ea',0,0,Wd,Ht);r('#ef4d5e',Wd/3,3,Wd/3,Ht-6);r('#ef4d5e',3,Ht/3,Wd-6,Ht/3);break;
  case'xray':r(K,0,0,Wd,Ht);r('#cfe6f5',2,2,Wd-4,Ht-4);r('#6e8fb3',Wd/2-3,4,2,Ht-8);r('#6e8fb3',Wd/2+1,5,2,Ht-10);break;
@@ -2281,7 +2285,7 @@ function funTick(dt){
  if(arm&&(armT-=dt)<=0){armT=.15;for(const w of[arm.a,arm.b])if(mine.includes(w)&&arm.c[w]!==arm.last[w]){arm.last[w]=arm.c[w];guest()?send('c',G.p[w],21,arm.c[w]&255):funScore(w,arm.c[w])}}
  if(quizLast&&!pick&&now-quizLastT>2)quizOpen(...quizLast);
  if(guest())return;
- if((funT+=dt)>=1){funT=0;holidayHello()}
+ if((funT+=dt)>=1){funT=0;holidayHello();for(const k in band)if(!G.p.some(p=>p.on&&p.bi==+k))delete band[k]}
  const g=game;if(!g)return;
  if(g.kind==0){const A=G.p[g.a],Bq=G.p[g.b];if(!A.on||!Bq.on||A.bi!=2||Bq.bi!=2){funOver('The quiz is off: someone left the cinema.','Rex the usher',[g.a,g.b]);return}if(g.wait>0&&(g.wait-=dt)<=0){if(g.i>=6)funOver('Final score: '+g.end,'Rex the usher',[g.a,g.b]);else quizAsk()}}
  if(g.kind==1&&(g.ps.every(w=>g.sc[w]!=null||!G.p[w].on||G.p[w].bi!=3)||now>g.end))danceResults();
@@ -2434,6 +2438,92 @@ function roomKids(k,list){for(const kd of G.kids){const w=kd.lead;if(!(w>=0)||kd
  const X=p.rx+(j&1?12:-12)+(j>1?(j&1?8:-8):0),Y=p.ry+2;list.push([Y,()=>drawKid(kd,X,Y)])}}
 // The us page: each couple's children.
 const kidLine=(a,b)=>{const ks=kidsOf(a,b);return ks.length?' Children: '+ks.map(k=>k.nm+' ('+kidAbout(k)+')').join(', ')+'.':''};
+
+// ---------- music in the buildings ----------
+// Each town building has its own little theme, played instead of the island's tune while you are inside (the club
+// keeps DJ Vee's beat). The café, the restaurant and the club have a band stage: face it and press the love key to
+// pick a genre (jazz, blues, rock, R&B, country or reggae). It plays for everyone in that building until someone
+// stops it or picks another, or the last player leaves. Some nights, at home under a roof, the lullaby is slow jazz.
+// Every tune is a few notes in a loop, played with the same tiny beeps as the rest of the game: no sound files.
+// A tune: t seconds a step (an eighth note), sw swing (.5 is straight), r the root note in Hz, m the melody and b the
+// bass in semitones from the root ('.' rests, '|' only marks bars), d the drums, one letter a step: k kick, s snare,
+// b both, h hi-hat, c a chord stab on the last bass note. hat: a hi-hat every other step. v: volume.
+const parseL=s=>Array.isArray(s)?s:(s||'').trim().split(/\s+/).filter(t=>t!='|').map(t=>t=='.'?null:+t);
+const tuneOf=o=>({sw:.5,r:262,v:1,mw:'triangle',bw:'triangle',...o,m:parseL(o.m),b:parseL(o.b),d:(o.d||'').replace(/\s/g,'')});
+const blues12=[0,0,0,0,5,5,0,0,7,5,0,7].flatMap(r=>[0,4,7,9,10,9,7,4].map(n=>n+r));
+const GENRES=[
+ {n:'Jazz',hi:'A little jazz, nice and easy. Snap your fingers on two and four.',t:.2,sw:.64,
+  m:'5 . 9 . 12 . 9 . | 11 . . . 9 . 7 . | 4 . 7 . 11 . . . | 1 . 4 . 7 . . . | 5 . 4 . 2 . 5 . | 3 . 4 . 7 . 5 . | 4 . . . . . 9 . | 0 . . . . . . .',
+  b:'2 . 5 . 9 . 5 . | 7 . 11 . 14 . 11 . | 0 . 4 . 7 . 4 . | -3 . 1 . 4 . 7 . | 2 . 5 . 9 . 5 . | 7 . 11 . 14 . 11 . | 0 . 4 . 7 . 9 . | 0 . 7 . 4 . -5 .',d:'h.hhh.hh'},
+ {n:'Blues',hi:'Some blues, for all the grey days we left behind.',t:.19,sw:.66,mw:'square',
+  m:'12 . 15 . 12 10 . . | 12 . . . . . . . | 7 . 10 . 7 6 5 . | 3 . 0 . . . . .',b:blues12,d:'k.h.s.h.'},
+ {n:'Rock',hi:'Turn it up! This one is loud.',t:.14,mw:'sawtooth',bw:'sawtooth',hat:1,
+  m:'12 . 12 15 . 12 10 . | 7 . . . . . . . | 10 . 10 12 . 10 7 . | 5 . 3 . 0 . . .',b:'0 0 0 0 0 0 0 0 | -2 -2 -2 -2 -2 -2 -2 -2 | 5 5 5 5 5 5 5 5 | 0 0 0 0 0 0 0 0',d:'k.s.kks.'},
+ {n:'R&B',hi:'Something smooth and slow. Find someone to sway with.',t:.22,sw:.56,mw:'sine',
+  m:'16 . 14 12 . . 14 . | 12 . 9 . . . 7 . | 9 . . 12 . 14 . 12 | 9 . . . . . . .',b:'0 . . 0 . 7 . 10 | 5 . . 5 . 12 . 9 | 9 . . 9 . 16 . 14 | 7 . . 5 . 4 . 2',d:'k..ks.k.'},
+ {n:'Country',hi:'A country tune, straight from the farm. Yee-haw, quietly.',t:.16,
+  m:'4 . 7 . 9 7 4 . | 5 . 9 . 12 . 9 . | 7 . 11 . 14 12 11 . | 12 . . . 7 . . .',b:'0 . 7 . 0 . 7 . | 5 . 12 . 5 . 12 . | 7 . 14 . 7 . 14 . | 0 . 7 . 0 . . .',d:'.c.c.c.c'},
+ {n:'Reggae',hi:'Easy now. Reggae, for island people.',t:.21,
+  m:'12 . . 9 . 7 . . | . . . . . . . . | 9 . . 7 . 5 . 4 | . . . . . . . .',b:'0 . . 7 . 5 . 3 | 0 . . . . . . . | 5 . . 12 . 10 . 9 | 5 . . . 7 . . .',d:'.c.cbc.c'}].map(tuneOf);
+// The buildings' own themes, by building (the club has none: DJ Vee's beat is its theme).
+const THEMES=[
+ {t:.42,mw:'sine',v:.8,m:'12 . . . 7 . . . 9 . . . 7 . . . | 5 . . . 4 . . . 2 . . . . . . .',b:'0 . . . . . . . 5 . . . . . . . | 7 . . . . . . . 0 . . . . . . .'},
+ {t:.36,v:.8,m:'0 . 4 . 7 . 12 . | 11 . 7 . 4 . 2 . | 5 . 9 . 12 . 9 . | 7 . . . . . . .',b:'0 . . . . . . . | -1 . . . . . . . | 5 . . . . . . . | 7 . . . . . . .'},
+ {t:.4,r:220,v:.9,m:'0 . 3 . 7 . . . | 8 . 7 . 3 . 2 . | 0 . . . -2 . . . | 0 . . . . . . .',b:'0 . . . . . . . | -4 . . . . . . . | -2 . . . . . . . | -5 . . . . . . .'},
+ null,
+ {t:.24,m:'7 . 9 . 7 . | 4 . . . 0 . | 5 . 7 . 5 . | 2 . . . . . | 4 . 5 . 7 . | 12 . . . 9 . | 7 . 5 . 2 . | 0 . . . . .',
+  b:'0 . . . . . | 0 . . . . . | 5 . . . . . | 7 . . . . . | 0 . . . . . | 9 . . . . . | 7 . . . . . | 0 . . . . .',d:'..c.c.'},
+ {t:.5,mw:'sine',v:.6,m:'12 . . . 16 . . . | 19 . . . 16 . . . | 14 . . . 17 . . . | 21 . . . . . . .'},
+ {t:.14,mw:'square',v:.8,hat:1,m:'0 . 0 4 . 7 . 4 | 5 . 5 9 . 12 . 9 | 7 . 7 11 . 14 . 11 | 12 . . . 7 . . .',b:'0 . 0 . 0 . 0 . | 5 . 5 . 5 . 5 . | 7 . 7 . 7 . 7 . | 0 . 0 . 7 . 0 .',d:'k.s.k.s.'},
+ {t:.2,mw:'square',v:.7,m:'7 9 7 4 . 0 . . | 2 4 5 7 . . . . | 9 7 5 4 . 2 . . | 0 . . . . . . .',b:'0 . 7 . 0 . 7 . | 7 . 2 . 7 . 2 . | 5 . 0 . 7 . 2 . | 0 . 7 . 0 . . .',d:'k...s...'},
+ {t:.2,m:'4 . . 7 . . 9 . | 7 . . . . . . . | 5 . . 9 . . 12 . | 11 . . . . . . .',b:'0 . . 7 0 . . 7 | 0 . . 7 0 . . 7 | 5 . . 12 5 . . 12 | 7 . . 14 7 . . 14',d:'h.ch.hc.'}].map(o=>o&&tuneOf(o));
+const HOUSE_JAZZ=tuneOf({...GENRES[0],t:.3,v:.6,d:'h...h...'});
+// About one night in three, picked by the day, so it stays the same all night.
+const jazzNight=()=>((G.day*1103515245+12345)>>>16)%3==0;
+let songNow=null,songStep=0,songT=0,songBass=0;
+function playSong(S,dt){if(S!=songNow){songNow=S;songStep=0;songT=0}if((songT-=dt)>0)return;
+ const i=songStep++;songT+=S.t*2*(i&1?1-S.sw:S.sw);if(songT<0)songT=0;const v=S.v,mv=(S.mw=='square'||S.mw=='sawtooth'?.009:.018)*v;
+ const m=S.m.length?S.m[i%S.m.length]:null;if(m!=null)beep(S.r*2**(m/12),S.t*1.6,0,mv,S.mw);
+ const b=S.b.length?S.b[i%S.b.length]:null;if(b!=null){songBass=b;beep(S.r/4*2**(b/12),S.t*1.8,0,(S.bw=='sawtooth'?.012:.03)*v,S.bw)}
+ const d=S.d?S.d[i%S.d.length]:'';
+ if(d=='k'||d=='b')beep(55,.12,0,.06*v,'sine');
+ if(d=='s'||d=='b'){beep(190,.05,0,.022*v,'square');beep(3100,.03,0,.008*v,'square')}
+ if(d=='h'||S.hat&&!(i&1))beep(5200,.015,0,.008*v,'square');
+ if(d=='c')for(const q of[0,4,7])beep(S.r/2*2**((songBass+q)/12),.09,0,.008*v,'square')}
+// Plays a building's theme or band, or jazz at home. Says whether it did, so the island's tune rests.
+function roomMusic(dt){if(B)return false;const rk=roomHere();let S=null;
+ if(rk>=0){const g=bandOn(rk);S=g>=0?GENRES[g]:THEMES[rk];if(!S){songNow=null;return true}}
+ else if(isNight()&&indoors()&&!inHammock()&&jazzNight()&&boxNear()<0&&!mine.some(w=>G.p[w]?.on&&G.p[w].pose==5))S=HOUSE_JAZZ;
+ if(!S){songNow=null;return false}
+ playSong(S,dt);return true}
+
+// The band: which genre is playing in which building, kept on the island's own device and sent with the stats.
+let band={};
+const bandOn=k=>band[k]??-1;
+const hasBand=k=>!!BLD[k]?.props.some(q=>q[0]=='band');
+function openBand(p,w){const on=bandOn(p.bi),opts=GENRES.map((s,j)=>({label:s.n+(on==j?' (playing)':''),act:'band'+j}));
+ if(on>=0)opts.push({label:'Stop the band',act:'bandoff'});opts.push({label:'Bye',act:''});
+ pick={k:mine.indexOf(w),w,roof:1,bld:1,npc:null,opts,sel:Math.max(0,on),title:'The band: what shall we play?'};beep(560,.03);drawPick()}
+function bandSet(w,g){const p=G.p[w],k=p?.bi;if(!(k>=0)||!hasBand(k))return;const R=BLD[k],ps=[0,1,2,3].filter(j=>G.p[j].on&&G.p[j].bi==k);
+ if(g<0){if(!(k in band))return;delete band[k];funSay('The band','And that is the end of our set. Thank you!',ps);return}
+ if(!GENRES[g])return;band[k]=g;funSay('The band',GENRES[g].hi,ps);
+ moment('band'+g,'Player '+(w+1)+' asked the band at the '+R.name.toLowerCase()+' for '+GENRES[g].n+', and they played it for the first time.')}
+// The stage: a wooden platform with the instruments on it, which bob along while the band plays.
+function drawBand(q,R,X,Y,Wd,Ht){const r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(X+a,Y+b,w,h)},K='#1a1628',on=bandOn(R.bld)>=0,bob=on&&!calm?(now*4|0)&1:0,H=Ht;
+ r(K,-1,H-5,Wd+2,6);r('#74402f',0,H-4,Wd,4);r('rgba(255,255,255,.2)',0,H-4,Wd,1);
+ const drums=x=>{r(K,x-1,H-15,12,11);r('#ef5d78',x,H-14,10,9);r('#fbf6ea',x+2,H-12,6,5);r(K,x-6,H-12,6,6);r('#c9c6cf',x-5,H-11,4,4);r('#5c5966',x+12,H-22,1,17);r('#f2b84b',x+9,H-23-bob,7,1)};
+ const guitar=(x,c)=>{r('#5c3a28',x+3,H-27+bob,1,13);r(K,x+2,H-29+bob,3,2);r(K,x-1,H-16+bob,9,9);r(c,x,H-15+bob,7,7);r(K,x+3,H-13+bob,1,1);r('#5c5966',x+1,H-6,5,1)};
+ const mic=x=>{r('#5c5966',x,H-22,1,17);r(K,x-1,H-25,3,3);r('#5c5966',x-2,H-6,5,1)};
+ const keys=(x,w)=>{r('#5c5966',x+1,H-10,1,5);r('#5c5966',x+w-2,H-10,1,5);r(K,x-1,H-15,w+2,6);r('#fbf6ea',x,H-14,w,3);for(let i=1;i<w-1;i+=3)r(K,x+i,H-14,1,2)};
+ const amp=x=>{r(K,x-1,H-14,10,10);r('#3b3456',x,H-13,8,8);r('#5c5966',x+2,H-11,4,4)};
+ const bass=x=>{r('#5c3a28',x+3,H-32+bob,1,12);r(K,x-1,H-21+bob,9,16);r('#a5633f',x,H-20+bob,7,14);r(K,x+3,H-15+bob,1,4)};
+ const piano=(x,w)=>{r(K,x-1,H-24,w+2,20);r('#3b2a20',x,H-23,w,18);r('#fbf6ea',x+1,H-12,w-2,2);r('rgba(255,255,255,.15)',x,H-23,w,1)};
+ const sax=x=>{r('#5c5966',x+1,H-6,4,1);r('#f2b84b',x+2,H-22+bob,2,14);r('#f2b84b',x+2,H-9+bob,5,2);r('#f2b84b',x+5,H-13+bob,2,4);r(K,x+1,H-23+bob,2,1)};
+ if(q.o.kit=='club'){drums(6);guitar(21,'#ef5d78');amp(31);mic(Wd-5)}
+ else if(q.o.kit=='rest'){piano(2,16);bass(23);mic(36);drums(Wd-14)}
+ else{guitar(3,'#a5633f');mic(Wd/2|0);sax(Wd-9)}
+ // Notes, floating up, while it plays.
+ if(on&&!calm)for(let j=0;j<2;j++){const t=(now*.6+j*.5)%1,x=Math.round(Wd/2-8+j*14+Math.sin(now*2+j)*3),y=Math.round(-6-t*16);r('#fbf6ea',x,y,2,2);r('#fbf6ea',x+1,y-4,1,4)}}
 
 // ---------- traffic lights and zebra crossings ----------
 // A traffic light stands beside a road or cycle track. It is green 6 seconds, amber 2, red 8, by the island's clock,
@@ -2776,7 +2866,7 @@ const tune=a=>a.forEach((f,k)=>beep(f,.12,k*.1));
 // Short loops: day, night, creature, and a soft lullaby for nights indoors. 0 is a rest.
 const LOOPS={lull:[262,0,0,330,0,0,392,0,0,330,0,0,294,0,0,0,247,0,0,294,0,0,349,0,0,294,0,0,262,0,0,0],day:[262,0,330,392,0,330,440,0,392,0,330,294,0,330,262,0],night:[165,0,0,196,0,0,220,0,196,0,0,147,0,0,0,0],foe:[147,147,0,175,147,0,196,175,147,147,0,220,196,0,175,0]};
 let beat=0,beatN=0;
-function music(dt){if((beat-=dt)>0)return;
+function music(dt){if(roomMusic(dt))return;if((beat-=dt)>0)return;
  // At the piano the music rests. Close to a music box with a tune, it plays that instead.
  if(!B&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){beat=.3;return}
  const box=B?-1:boxNear();if(box>=0){beat=.3;const v=+G.things[box][1][beatN++%16];if(v)beep(TUNE[v],.45,0,.02,'triangle');return}
