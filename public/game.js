@@ -195,7 +195,8 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'M',name:'Car',cost:{wood:4,stone:4},tip:'Built on a road, and drives only on roads. Face it and press the love key to get in'},
  {id:'O',name:'Bike',cost:{wood:2,stone:1},tip:'Built on a cycle track, and rides only on those. Face it and press the love key to get on'},
  {id:'Z',name:'Zebra crossing',cost:{stone:1},tip:'Paint it on a road. Townsfolk cross the road there, and cars stop for anyone on it'},
- {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'}];
+ {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'},
+ {id:'W',name:'Town building',cost:{},tip:'A hospital, museum, cinema, party club, restaurant, library, gym, shop or café, built whole. One of each per island. Place it to choose which; its door goes on the square you face'}];
 // The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
 const PATHS={P:3,Q:4,V:5};
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
@@ -206,7 +207,7 @@ const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:
  {id:'n',name:'Piano',cost:{wood:4,stone:1}},{id:'j',name:'Music box',cost:{wood:1,stone:1}},{id:'a',name:'Clock',cost:{wood:2,stone:1}},
  {id:'q',name:'Mailbox',cost:{wood:2}},{id:'A',name:'Bathtub',cost:{stone:3}},{id:'H',name:'Hammock',cost:{wood:2,seed:1}},
  {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}},{id:'K',name:'Campfire',cost:{wood:2,stone:2}}];
-const piece=p=>FURN[p.fu]||FURN[0],itemOf=p=>ITEMS[p.it]?.id=='u'?piece(p):ITEMS[p.it];
+const piece=p=>FURN[p.fu]||FURN[0],itemOf=p=>ITEMS[p.it]?.id=='u'?piece(p):ITEMS[p.it]?.id=='W'?BLD[p.bk|0]:ITEMS[p.it];
 const COST=Object.fromEntries([...ITEMS,...FURN].map(i=>[i.id,i.cost]));COST.X=COST.Y={}; // snowmen and sandcastles are free
 // The furniture, drawn as a few rectangles in the island's colours (colour, or grey where the colour has not come back),
 // so the pieces take no room on the sprite sheet. Each fits the 16 x 24 box a thing stands in: the tile, and 8 pixels above it.
@@ -328,7 +329,7 @@ function fresh(lv=0){
  for(let n=0,tries=0;n<3&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
- return{veh:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
+ return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:{wood:0,stone:0,seed:0,food:0},won:false,step:0,p:[{on:true},{}],
   lvl:lv,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
@@ -359,7 +360,7 @@ function upgrade(s){
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
  // The cosy things: meals cooked, peaceful nights, notes on tables, the memory book, and who owns which pet.
- s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);
+ s.meal=Number.isInteger(s.meal)&&s.meal>=0?Math.min(MEAL_MAX,s.meal):0;s.peace=!!s.peace;s.notes=okNotes(s.notes);s.book=okBook(s.book);s.things=okThings(s.things);s.mail=Number.isInteger(s.mail)?s.mail:0;s.req=okReq(s.req);s.veh=okVeh(s.veh);s.bld=okBld(s.bld);
  if(!s.seen||typeof s.seen!='object'||Array.isArray(s.seen))s.seen={};
  if(!Array.isArray(s.pals))s.pals=[];s.pals=s.pals.filter(q=>q&&typeof q=='object'&&FOES[q.kind]);for(const q of s.pals){q.own=Number.isInteger(q.own)&&q.own>=0&&q.own<4?q.own:-1;q.nm=typeof q.nm=='string'?clean(q.nm,PET_NAME):''}
  s.lvl=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;
@@ -367,19 +368,19 @@ function upgrade(s){
  s.top=Number.isInteger(s.top)&&s.top>=0&&s.top<=LAST?s.top:s.won?1:0;
  if(!s.maps||typeof s.maps!='object')s.maps={};for(const k in s.maps)if(!(k>=0&&k<=LAST&&k!=s.lvl&&unpack(s.maps[k],+k)))delete s.maps[k];
  s.beat=slots(s.beat);s.tired=slots(s.tired);s.boat=okBoat(s.boat);s.sleep=[];
- for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=TOWN_X*T+8+i*16;p.y??=MID*T+14;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.inB=false;p.zz=false;p.pose=0;p.kite=false}
+ for(let i=0;i<4;i++){const p=s.p[i]??={};p.x??=TOWN_X*T+8+i*16;p.y??=MID*T+14;p.dir??=0;p.it=(p.it|0)%ITEMS.length;p.on=i<2&&!!p.on;p.walk=false;p.swing=0;p.no=0;p.cold=0;p.bi=-1;p.rin=false;p.work=0;p.buzz=0;p.inB=false;p.zz=false;p.pose=0;p.kite=false}
  s.sleep=[];
  return s;
 }
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c])});
+const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
  if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
@@ -481,13 +482,13 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const m=unpack(G.maps[lv],lv)||fresh(lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh'])G[k]=m[k]||(k=='notes'||k=='things'?{}:k=='veh'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
+ for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld'])G[k]=m[k]||(k=='notes'||k=='things'?{}:k=='veh'||k=='bld'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
  G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
  // Everyone steps out next to the plane.
  const[px,py]=planeXY();
- G.p.forEach((p,i)=>{if(!p.on)return;p.cold=0;p.inB=false;const x=px-12+i*8,y=py+16;if(free(x,y)){p.x=x;p.y=y}else home(p);p.tx=p.x;p.ty=p.y;p.jump=true});
+ G.p.forEach((p,i)=>{if(!p.on)return;p.cold=0;p.inB=false;p.bi=-1;p.rin=false;const x=px-12+i*8,y=py+16;if(free(x,y)){p.x=x;p.y=y}else home(p);p.tx=p.x;p.ty=p.y;p.jump=true});
  camSnap=true;if(typeof net!='undefined')net.tiles=null;
  tune([392,523,659,784]);talk(LEVELS[lv].name,(m.won?'Back again. ':'Level '+(lv+1)+'. ')+LEVELS[lv].hi);hud();save();
 }
@@ -513,7 +514,7 @@ const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
 // Parked cars and bikes stand in the way too (see vehicles).
 const parked=new Set();
-const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y))||parked.has(at(x,y));
+const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y))||parked.has(at(x,y))||(bldNow(),bldMap[at(x,y)]>0);
 // Locks. Doors have no height, so a door's height is 1 while it is locked: saved and sent online like a wall's.
 const locked=i=>G.o[i]=='d'&&G.h[i]>0,tileOf=p=>at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
 // True if p stands right beside door i, on the inside of a closed room.
@@ -585,7 +586,7 @@ function townTalk(f,who){
  const p=G.p[who],dx=p.x-f.x,dy=p.y-f.y;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
  f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=Math.max(f.wait,4);const r=reqOpen(),ask=r&&r.k==f.k&&(f.asked=!f.asked);talk(TOWNSFOLK[f.k].name,ask?askLine(r,who):townLine(f),who);
 }
-const townWant=()=>(G.t>=DUSK||isNight())&&!(festDay()&&G.t<NIGHT+40)?(campAt>=0?Math.min(2,homes):0):Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5));
+const townWant=()=>(G.t>=DUSK||isNight())&&!(festDay()&&G.t<NIGHT+40)?(campAt>=0?Math.min(2,homes):0):Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5)+(bldOf(1)?BLD[1].tourists:0));
 // A free spot just outside a door, not inside the room.
 function outside(d){const X=d%W,Y=d/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||npcBlocked(x,y))continue;const j=at(x,y);if(!enclosure(j)&&npcFree(cx8(j),cy8(j)))return[cx8(j),cy8(j)]}return null}
 // True if someone can walk in a straight line from (x0,y0) to (x1,y1): nothing in the way, every few pixels.
@@ -852,7 +853,7 @@ function hit(p,who){
  if(pal){const K=FOES[pal.kind];talk(K.name,K.pal[rnd(K.pal.length)],who);return}
  p.swing=.18;
  const i=facing(p);if(i<0)return;
- if(unbuildVeh(i,who))return;
+ if(unbuildVeh(i,who)||hitBld(i,who))return;
  const o=G.o[i];
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
@@ -886,6 +887,7 @@ function canPlace(p,it){
  // A door on a door, from inside: locks or unlocks it. It costs nothing.
  if(it.id=='d'&&G.o[i]=='d')return insideOf(p,i)&&!anyoneOn(i);
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
+ if(it.bld!=null)return !bldWhy(p,it.bld);
  if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
  if(it.id=='r')return !!roofSpot(i);
  if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
@@ -909,6 +911,7 @@ function place(p,style){
  let it=ITEMS[p.it];const i=facing(p);
  // Furniture: the piece chosen in the menu, or the last one if none was given.
  if(it.id=='u'){if(Number.isInteger(style))p.fu=style%FURN.length;it=piece(p)}
+ if(it.id=='W'){if(Number.isInteger(style))p.bk=style%BLD.length;it=BLD[p.bk|0]}
  // The roof again, on a house that has one: a new style, for free.
  if(it.id=='r'&&style!=null&&!roofSpot(i)){const t=roofTrouble(i);if(t?.roofed){for(const c of[...t.e.cells,...t.e.edge])if(G.rf[c])G.rs[c]=style&3;tune([523,659]);changed();return}}
  if(!canPlace(p,it))return;
@@ -919,6 +922,7 @@ function place(p,style){
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p));moment('roof'+LV,'The first roof went on, on the '+LEVELS[LV].name+'.')}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
+ else if(it.bld!=null)buildBld(p,it.bld);
  else if(VEH[it.id]!=null)buildVeh(p,it,i);
  else if(it.id=='Z'){G.fl[i]=6;moment('zebra'+LV,'The first zebra crossing was painted, on the '+LEVELS[LV].name+'.')}
  else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+['road','footpath','cycle track'][k-3]+' was laid, on the '+LEVELS[LV].name+'.')}
@@ -929,6 +933,7 @@ function place(p,style){
 }
 // What a key press does: act here, or ask the host to.
 function useHit(p,w,k){
+ if(p.bi>=0){roomUse(p,w);return}
  const f=near(foes,p,f=>f.kind=='boss'?22:16);
  if(f){
   if(f.kind=='boss'){
@@ -945,6 +950,9 @@ function useHit(p,w,k){
  if(guest()){p.swing=.18;beep(240,.03);send('h',p)}else hit(p,w);
 }
 function usePlace(p,w,k){
+ if(p.bi>=0){beep(90,.1);hint('Nothing can be built indoors.');return}
+ // A town building: first choose which.
+ if(k!=null&&ITEMS[p.it]?.id=='W'&&!B&&!inBoat(w)){openBld(k,w);return}
  // Furniture: first choose which piece, if there is room for one here.
  if(k!=null&&ITEMS[p.it]?.id=='u'&&!B&&!inBoat(w)&&canPlace(p,{id:piece(p).id,cost:{}})){openFurn(k,w);return}
  // A roof: first choose its style. On a house that already has a roof, the same menu changes the style.
@@ -961,6 +969,7 @@ function usePlace(p,w,k){
   else if(it.id=='Z')hint(i>=0&&G.fl[i]==6?'There is a crossing here already.':i>=0&&G.fl[i]==3?'Someone or something is on the road there.':'A zebra crossing is painted on a road.');
   else if(it.id=='J'&&!poor&&i>=0&&!G.o[i]&&!wheels(i))hint(G.rf[i]?'A traffic light goes outside.':'A traffic light stands right beside a road or cycle track.');
   else if(it.id=='J'&&!poor&&i>=0&&wheels(i))hint('Not on the road: a traffic light stands beside it.');
+  else if(it.bld!=null){const why=bldWhy(p,it.bld);hint(why=='built'?'This island has a '+it.name.toLowerCase()+' already. One of each.':why=='face'?'Face up, towards where it should stand: its front door goes on the square you face.':'The '+it.name.toLowerCase()+' needs clear land '+it.w+' wide and '+it.d+' deep beyond the square you face: no trees, walls, paths, water or people.')}
   else if(VEH[it.id]!=null)hint(G.veh.length>=VEH_MAX?'That is as many vehicles as the island has room for ('+VEH_MAX+').':it.id=='M'?'A car is built on an empty road tile.':'A bike is built on an empty cycle track tile.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
@@ -969,7 +978,7 @@ function usePlace(p,w,k){
   else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');
   else if(FURN.includes(it))hint(it.name+' needs an empty spot of ground or floor, with nobody standing on it.');return}
- beep(520,.06);guest()?send('p',p,p.it,ITEMS[p.it].id=='u'?FURN.indexOf(it):0):place(p);
+ beep(520,.06);guest()?send('p',p,p.it,ITEMS[p.it].id=='u'?FURN.indexOf(it):ITEMS[p.it].id=='W'?it.bld:0):place(p);
 }
 const useNext=(p,n)=>{p.it=(typeof n=='number'?n:p.it+1)%ITEMS.length;beep(700,.03);hud();save()};
 
@@ -978,12 +987,13 @@ const useNext=(p,n)=>{p.it=(typeof n=='number'?n:p.it+1)%ITEMS.length;beep(700,.
 // Love points are kept for each pair of players. Kissing opens up at KISS_AT points.
 const pairKey=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
 const loveOf=(a,b)=>G.love[pairKey(a,b)]|0;
-const gap=(a,b)=>Math.hypot(G.p[a].x-G.p[b].x,G.p[a].y-G.p[b].y);
+const gap=(a,b)=>inRoom(G.p[a])||inRoom(G.p[b])?1e9:Math.hypot(G.p[a].x-G.p[b].x,G.p[a].y-G.p[b].y);
 const holding=(a,b)=>hands.some(h=>h.includes(a)&&h.includes(b));
 const loveKeyFor=w=>!net.role&&mine.length>1&&w==mine[1]?'L':'E';
 function nearestPlayer(w){let best=-1,d=LOVE_NEAR;for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&gap(w,o)<=d){d=gap(w,o);best=o}return best}
 // Love key: say yes to a question, or ask the nearest player something.
 function useLove(p,w,k){
+ if(p.bi>=0){roomUse(p,w);return}
  if(inBoat(w)){beep(90,.1);hint('Get off the boat first.');return}
  const q=askIn[w];
  if(q&&now-q.t<ASK_T&&G.p[q.from]?.on){delete askIn[w];beep(660,.05);guest()?send('a',p,3,q.from):loveAct(w,3,q.from);return}
@@ -1046,6 +1056,8 @@ function choosePick(){
  if(pick.palI!=null){const j=pick.palI;closePick();if(o.act==-5)openName(w,2,j);else if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
+  if(pick.bldm){closePick();if(o.st>=0){if(o.locked){beep(90,.1);hint('This island has a '+BLD[o.st].name.toLowerCase()+' already. One of each.');return}p.it=ITEMS.findIndex(t=>t.id=='W');p.bk=o.st;hud();usePlace(p,w,null)}return}
+  if(pick.bld){const n=pick.npc;closePick();if(o.act)roomAct(p,w,o.act,n);return}
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
@@ -1186,6 +1198,7 @@ function useThing(p,w,k){
  if(p.pose==3){reel(p,w);return true}
  if(p.pose){if(nearestPlayer(w)>=0||teaMate(w)>=0)return false;standUp(p);return true}
  {const vi=vehAt(facing(p));if(vi>=0){getIn(p,w,vi);return true}}
+ {const b=bldDoor(facing(p));if(b){enterBld(p,w,b);return true}}
  const i=facing(p),o=i>=0?G.o[i]:'';
  if(SEAT[o]){sitDown(p,w,i);return true}
  if(o=='k'){cookHere(p,w);return true}
@@ -1234,7 +1247,7 @@ function cookHere(p,w){
  if(G.meal>=MEAL_MAX){beep(90,.1);hint('You have '+MEAL_MAX+' meals ready. Share some first.');return}
  doCozy(p,w,1)}
 // These run on the device that owns the island. a: 1 cook, 2 a fish caught, 3 a meal for townsperson b, 4 a wish, 5 pet b.
-function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;const i=facing(p);
+function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}const i=facing(p);
  // Into a vehicle, and out of it (the one getting out was in it, where they are now).
  if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
  if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
@@ -1441,7 +1454,7 @@ function cozy2(w,a,b,p,i){
 // Things only this device needs: footprints, a sign's name as you walk past, and shapes in the stars.
 const printable=i=>i>=0&&!G.fl[i]&&!G.o[i]&&(G.g[i]==1||G.g[i]==2&&(LV==3||LV==5));
 function localTick(dt){
- for(const p of G.p)if(p.on&&p.walk&&!p.inB&&!calm){const i=tileOf(p);if(!printable(i))continue;
+ for(const p of G.p)if(p.on&&p.walk&&!p.inB&&!inRoom(p)&&!calm){const i=tileOf(p);if(!printable(i))continue;
   if(Math.hypot(p.x-(p.px??-99),p.y-(p.py??-99))>=7){p.px=p.x;p.py=p.y;p.foot=!p.foot;const v=DIR[p.dir][1]!=0,s=p.foot?-2:2;steps.push([p.x+(v?s:0),p.y+(v?0:s/2),now,v]);if(steps.length>40)steps.shift()}}
  while(steps.length&&now-steps[0][2]>14)steps.shift();
  if((localT-=dt)>0)return;localT=.3;const me=G.p[mine[0]];if(!me?.on)return;
@@ -1622,6 +1635,419 @@ function drawVeh(c,v,w){const x=Math.round(v.x),y=Math.round(v.y),col=VEH_COL[v.
   else{R(x-1,y-6,2,6,'#1a1628');R(x-5,y-9,10,1,'#1a1628');R(x-1,y-9,2,4,col)}
   if(w!=null){const h=HERO[w][v.d][p_step(w)];blit(c,h,x-8,y-23)}}}
 const p_step=w=>{const p=G.p[w];return p.walk?((p.step||0)*7&1):0};
+
+// ---------- town buildings ----------
+// Big buildings for a town: a hospital, museum, cinema, party club, restaurant, library, gym, shop and café, one of each
+// per island. Each is built whole from the Town building item (a menu picks which), and drawn in code like the furniture,
+// so they take no room on the sprite sheet. Face the front door and press the love key to go in. Inside is a room you
+// walk round, Undertale style, with people to talk to and things to do. A room's floor is the building's own size, so the
+// hospital is far roomier than the café. Walk out through the door at the bottom to leave.
+// G.bld: [{k,x,y,d}]: which building, its top-left tile, and the last day its daily treat was handed out.
+// A player inside has p.bi (which building) and p.rx, p.ry (where they stand in the room, feet, in pixels). Their x and y
+// stay where they went in, just outside the door, so nothing outside mistakes them for being somewhere else.
+// Online, a y of ROOM_Y or more is a room position: the position itself says whether someone is in a room.
+const ROOM_Y=1200,BLD_HITS=10;
+// Each room: its wall pictures (y below 0 is the back wall), its things [type,x,y,w,h,{seat: the way a sitter faces,
+// use: what the love key does, t: words}], all in tiles, and its people. A person with sit sits on the seat nearest them.
+const BLD=[
+ {name:'Hospital',w:15,d:8,fh:72,cost:{wood:80,stone:60},floor:'tile',inWall:'#dbe8ee',
+  look:{wall:'#eef1f4',trim:'#7fa6c4',roof:'#c3ccd4',edge:'#8f9cab',win:'#8fd0f0',door:'#bfe6f7',sign:'#ef4d5e'},
+  wall:[['win',.6,-1.7,2,1.2],['win',3.2,-1.7,2,1.2],['cross',6.8,-1.9,1.4,1.4],['win',9.4,-1.7,2,1.2],['xray',12.2,-1.6,2.2,1.1,{use:'ex',t:'An X-ray of a hand holding a fish. Someone here has a sense of humour.'}]],
+  props:[['cabinet',.2,0,1.8,.9],['cabinet',2.2,0,1.8,.9],['desk',5,2.4,5,1],
+   ['bed',10.6,.1,1.25,2.2,{use:'rest'}],['curtain',11.9,.1,.15,2.2],['bed',12.1,.1,1.25,2.2,{use:'rest'}],['curtain',13.4,.1,.15,2.2],['bed',13.6,.1,1.25,2.2,{use:'rest'}],
+   ['chair',.5,4.4,.8,.8,{seat:0}],['chair',1.4,4.4,.8,.8,{seat:0}],['chair',2.3,4.4,.8,.8,{seat:0}],['chair',3.2,4.4,.8,.8,{seat:0}],
+   ['rug',5.5,5.3,4,1.4],['plant',.1,7.1,.8,.8],['plant',14.1,7.1,.8,.8],['vend',13.8,4.2,1,1.2,{use:'snack'}]],
+  npcs:[{n:'Nurse Ada',x:7.5,y:2.3,hair:'#3b3456',shirt:'#7fd1c7',hat:'#fbf6ea',acts:[['Get a check-up','checkup']],
+    say:['Welcome! Take a seat, the doctor will not be long.','Wash your hands after the night creatures. Trust me.','We keep three beds made up. A lie-down does wonders.']},
+   {n:'Dr. Lin',x:11.2,y:3.4,dir:2,hair:'#1a1628',shirt:'#fbf6ea',say:['Cold through? A check-up at the desk sorts that out.','Worn out from facing the guardian? Rest in one of the beds.','I trained for nine years. Mostly on this island.']},
+   {n:'Gus',x:12.7,y:1,lie:1,hair:'#c9c6cf',shirt:'#6db1f5',say:['I fell off a roof. Only a small one.','The pudding here is grey. Bring the colour back, please.']},
+   {n:'Tilly',x:1.8,y:5,sit:1,hair:'#e07a30',shirt:'#f7c948',say:['I swallowed a seed. Will a tree grow in me?','The nurse gave me a sticker!']}]},
+ {name:'Museum',w:13,d:7,fh:60,cost:{wood:70,stone:55},floor:'marble',inWall:'#efe6d2',tourists:2,
+  look:{wall:'#e8d9b0',trim:'#fbf6ea',roof:'#b8a272',edge:'#8f7b4f',win:'#6e8fb3',door:'#74402f',sign:'#3b3456'},
+  wall:[['paint',.6,-1.75,1.5,1.2,{c:'#3f8fe0',use:'ex',t:'"Blue Morning", by an islander nobody remembers. The sea was this blue once.'}],['paint',2.7,-1.75,1.5,1.2,{c:'#ef5d78',use:'ex',t:'"Lantern Night". Painted at the very first festival.'}],
+   ['sign',4.8,-1.9,3.4,.9,{t:'MUSEUM'}],['paint',8.8,-1.75,1.5,1.2,{c:'#62c462',use:'ex',t:'"The Meadow, Before". Every blade of grass is painted by hand.'}],['paint',10.9,-1.75,1.5,1.2,{c:'#f7c948',use:'ex',t:'"Sunrise over the Pier". The frame is older than the pier.'}]],
+  props:[['dino',4,.6,5,2.2,{use:'ex',t:'A sky-lizard, dug up under the pier. It had feathers once, and no manners.'}],['rope',3.6,3.25,5.8,.2],
+   ['plinth',.8,3.6,.8,.8,{c:'#6db1f5',use:'ex',t:'A blue vase from the first island. Nobody knows who painted it.'}],['plinth',2.4,3.6,.8,.8,{c:'#f7c948',use:'ex',t:'A golden shell. The tide brought it in on the longest day.'}],
+   ['plinth',9.8,3.6,.8,.8,{c:'#ef5d78',use:'ex',t:'A red lantern from the first festival. It still smells of candle.'}],['plinth',11.4,3.6,.8,.8,{c:'#62c462',use:'ex',t:'A green glass float, from the fishing nets of long ago.'}],
+   ['globe',.2,.2,1,1,{use:'ex',t:'A globe of the islands. There are more out there than you have been to.'}],['bench',4.2,5.3,1.6,.6,{seat:0}],['bench',7.2,5.3,1.6,.6,{seat:0}],['plant',12.1,.1,.8,.8]],
+  npcs:[{n:'Mira the guide',x:6.5,y:4.4,hair:'#8a63d2',shirt:'#3b5ba5',acts:[['Tell me about this island','memory']],say:['Welcome to the museum! Do not touch the lizard.','Every island has a story. Ask me for yours.','Tourists come from all over now. The town is on the map!']},
+   {n:'Ben',x:3.4,y:1,dir:1,hair:'#f2b84b',shirt:'#62c462',say:['I came all this way for the sky-lizard. Worth it.','Is this painting upside down? It looks better upside down.']},
+   {n:'Ola',x:10.2,y:2.6,dir:1,hair:'#3b3456',shirt:'#f6a5c0',say:['That red lantern makes me want to dance. Is that strange?','I am taking a picture with my eyes.']},
+   {n:'Remy',x:8,y:3.9,dir:1,hair:'#e07a30',shirt:'#6db1f5',say:['When I grow up I want to be a sky-lizard.','Did it eat people? I hope it ate people.']}]},
+ {name:'Cinema',w:13,d:7,fh:56,cost:{wood:60,stone:45},floor:'carpet',inWall:'#2a1b2e',dim:1,
+  look:{wall:'#8a2b3b',trim:'#f7c948',roof:'#5a3a44',edge:'#3e2730',win:'#f7c948',door:'#1a1628',sign:'#1a1628'},
+  wall:[['screen',1,-1.95,11,1.85]],
+  props:[['popcorn',10.4,5.8,2.4,.8]],seats:{x:2,n:9,rows:[1.4,2.8,4.2]},
+  npcs:[{n:'Rex the usher',x:1,y:5.9,hair:'#1a1628',shirt:'#ef4d5e',hat:'#ef4d5e',acts:[['Watch a film','film']],say:['Phones off, please. Not that you have phones.','The film is about a boat. It is always about a boat.']},
+   {n:'Dot',x:11.6,y:5.75,hair:'#f7c948',shirt:'#fbf6ea',acts:[['Popcorn, please','popcorn']],say:['Salted or sweet? Both? Both.','I have seen this film forty times. The boat makes it.']},
+   {n:'Ivo',x:4.45,y:2.2,sit:1,hair:'#7a4a2a',shirt:'#3b5ba5',say:['Shh! This is the good part.']},
+   {n:'Pia',x:8.45,y:3.6,sit:1,hair:'#ef5d78',shirt:'#fbf6ea',say:['I always cry at the boat.']},
+   {n:'Sam',x:5.45,y:5,sit:1,hair:'#1a1628',shirt:'#62c462',say:['Can you see over my hair? Sorry.']}]},
+ {name:'Party club',w:11,d:7,fh:52,cost:{wood:55,stone:40},floor:'dark',inWall:'#1d1530',night:1,dim:1,
+  look:{wall:'#3a2a5a',trim:'#ff5fd2',roof:'#2a2040',edge:'#171126',win:'#5fe4ff',door:'#1a1628',sign:'#ff5fd2'},
+  wall:[['spk',.2,-1.9,1.3,1.8],['spk',9.5,-1.9,1.3,1.8],['neon',3.5,-1.75,4,1.1,{t:'CLUB'}]],
+  props:[['dj',3.8,.5,3.4,1.1,{use:'dj'}],['dance',2.4,2.2,6.2,3,{use:'dance'}],['bar',.2,2.2,1.6,.8],['stool',.3,3.3,.6,.5,{seat:1}],['stool',1.1,3.3,.6,.5,{seat:1}],['sofa',9,5.6,1.8,.8,{seat:0}]],
+  npcs:[{n:'DJ Vee',x:5.5,y:.45,groove:1,hair:'#62c462',shirt:'#1a1628',acts:[['Play another song','dj'],['Let me dance','dance']],say:['This next one is for the two of you.','Louder? LOUDER.']},
+   {n:'Kit',x:1,y:2.15,hair:'#fbf6ea',shirt:'#8a63d2',acts:[['A fizzy drink','fizz']],say:['Fizzy pop only. House rules.','Dance with someone you like. It counts for a lot.']},
+   {n:'Zed',x:3.5,y:3.1,groove:1,hair:'#f7c948',shirt:'#ef5d78',say:['Best night of my life! Again!']},
+   {n:'Lu',x:7.4,y:2.8,groove:1,hair:'#3b3456',shirt:'#5fe4ff',say:['Dance with me! ...Not like that.']},
+   {n:'Ana',x:5,y:4.6,groove:1,hair:'#c9562b',shirt:'#f7c948',say:['I came for one song. That was hours ago.']},
+   {n:'Moe',x:3.9,y:6.4,hair:'#1a1628',shirt:'#1a1628',say:['Looking sharp. In you go.','Open from dusk till the sun comes up.']}]},
+ {name:'Restaurant',tiles:1,w:11,d:6,fh:48,cost:{wood:50,stone:30},floor:'check',inWall:'#f3e3c3',
+  look:{wall:'#b5563b',trim:'#f3dc9c',roof:'#7a4a3a',edge:'#55332a',win:'#f7c948',door:'#74402f',sign:'#ef4d5e'},
+  wall:[['win',.4,-1.7,1.8,1.2],['win',2.6,-1.7,1.8,1.2],['menu',4.9,-1.75,1.4,1.3],['hood',7.2,-1.3,3.4,.8]],
+  props:[['kitchen',7,.5,3.8,1],['table',1.1,1.8,1.5,.9],['chair',.3,1.9,.7,.7,{seat:3}],['chair',2.7,1.9,.7,.7,{seat:2}],['table',4.6,1.8,1.5,.9],['chair',3.8,1.9,.7,.7,{seat:3}],['chair',6.2,1.9,.7,.7,{seat:2}],
+   ['table',1.1,3.9,1.5,.9],['chair',.3,4,.7,.7,{seat:3}],['chair',2.7,4,.7,.7,{seat:2}],['table',7.6,3.6,1.5,.9],['chair',6.8,3.7,.7,.7,{seat:3}],['chair',9.2,3.7,.7,.7,{seat:2}],['plant',10.1,5.1,.8,.8]],
+  npcs:[{n:'Leo the waiter',x:8.3,y:2.7,dir:2,hair:'#3b3456',shirt:'#fbf6ea',acts:[['Order dinner','meal']],say:['A table for two? Right this way.','The special today is fish. The special every day is fish.']},
+   {n:'Chef Rosa',x:8.9,y:.45,hair:'#7a4a2a',shirt:'#fbf6ea',hat:'#fbf6ea',say:['Out of my kitchen! ...Unless you are hungry.','Crops from your fields, cooked my way.']},
+   {n:'Bea',x:.65,y:2.6,sit:1,hair:'#c9c6cf',shirt:'#ef5d78',say:['The soup is grey, but the taste is all there.']},
+   {n:'Tom',x:3.05,y:4.7,sit:1,hair:'#f2b84b',shirt:'#3b5ba5',say:['We come every week. It is our place.']}]},
+ {name:'Library',tiles:1,w:11,d:6,fh:52,cost:{wood:45,stone:35},floor:'wood',inWall:'#d8c8a8',
+  look:{wall:'#9aa7c0',trim:'#e8e2d0',roof:'#5c6a86',edge:'#3e4860',win:'#f3dc9c',door:'#74402f',sign:'#3b5ba5'},
+  wall:[['clock',5.25,-1.5,.5,.5]],
+  props:[['books',.2,0,2.4,.9,{use:'book'}],['books',2.8,0,2.4,.9,{use:'book'}],['books',5.8,0,2.4,.9,{use:'book'}],['books',8.4,0,2.4,.9,{use:'book'}],
+   ['table',.9,2.5,2.8,.9],['chair',1.2,1.65,.7,.7,{seat:0}],['chair',2.6,1.65,.7,.7,{seat:0}],['chair',1.2,3.5,.7,.7,{seat:1}],['chair',2.6,3.5,.7,.7,{seat:1}],
+   ['desk',7.4,3.4,2.6,.8],['globe',10,1.3,.7,.9,{use:'ex',t:'The islands, all of them. Some are still grey on the globe too.'}],['rug',4.3,1.6,2.4,3.4],['plant',.1,5.1,.8,.8]],
+  npcs:[{n:'Pell the librarian',x:8.7,y:3.35,hair:'#c9c6cf',shirt:'#8a63d2',acts:[['Recommend a book','tip']],say:['Shh. Welcome. Shh.','Every book here was grey once. Reading brings them back.']},
+   {n:'Nim',x:2.95,y:2.3,sit:1,hair:'#3b3456',shirt:'#f6a5c0',say:['Shh. ...Sorry. Hello. Shh.']},
+   {n:'Kip',x:6.9,y:1.2,dir:1,hair:'#e07a30',shirt:'#62c462',say:['I am looking for a book about boats. A big book.']}]},
+ {name:'Gym',w:9,d:6,fh:48,cost:{wood:45,stone:30},floor:'rubber',inWall:'#cfd5dc',
+  look:{wall:'#b9bec7',trim:'#f2b84b',roof:'#8a909a',edge:'#5f646d',win:'#8fd0f0',door:'#5f646d',sign:'#f2b84b'},
+  wall:[['banner',.3,-1.8,2,.8,{t:'GYM'}],['mirror',2.6,-1.8,4,1.5],['clock',7.6,-1.5,.5,.5]],
+  props:[['tread',.3,.3,1.2,1.7,{use:'tread'}],['tread',1.7,.3,1.2,1.7,{use:'tread'}],['bench',3.6,1.3,2.2,.6],['rack',6.3,.1,2.5,.7],['bag',7.9,2.5,.8,.9,{use:'bag'}],['mat',3.2,3.4,2.8,1.5],['water',.2,4.8,.7,1,{use:'water'}]],
+  npcs:[{n:'Coach Max',x:1.9,y:3.6,hair:'#f7c948',shirt:'#ef4d5e',acts:[['Work out','workout']],say:['Feel the burn! Or the warmth. Warmth is fine.','A good workout, and you walk quicker all day.']},
+   {n:'Bo',x:4.7,y:1.25,groove:1,hair:'#7a4a2a',shirt:'#6db1f5',say:['Ninety-eight... ninety-nine... I lost count.']},
+   {n:'Kai',x:4.2,y:4.4,groove:1,hair:'#1a1628',shirt:'#62c462',say:['Stretch first. Always stretch first.']}]},
+ {name:'Shop',tiles:1,w:9,d:5,fh:44,cost:{wood:35,stone:25},floor:'shop',inWall:'#e4efe9',
+  look:{wall:'#5fb3a8',trim:'#fbf6ea',roof:'#4a7a74',edge:'#2f5450',win:'#e8f7f4',door:'#2f5450',sign:'#62c462'},
+  wall:[['sign',3,-1.85,3,.8,{t:'SHOP'}]],
+  props:[['shelf',.2,0,2.6,.8],['shelf',3.2,0,2.4,.8],['fridge',7.5,0,1.3,1.1],['shelf',.4,2.1,2.6,.7],['till',5.2,2.3,2.4,.8],['basket',.2,3.9,.7,.6]],
+  npcs:[{n:'Hal the shopkeeper',x:6.4,y:2.25,hair:'#7a4a2a',shirt:'#62c462',acts:'trade',say:['Fair swaps, every day.','Wood for stone, stone for wood. Seeds for the gardeners.']},
+   {n:'Meg',x:1.8,y:3.5,dir:1,hair:'#c9562b',shirt:'#f7c948',say:['They never have the thing I want. I come anyway.']}]},
+ {name:'Café',tiles:1,w:7,d:5,fh:44,cost:{wood:30,stone:20},floor:'cafe',inWall:'#f0e0c8',
+  look:{wall:'#f1e2c4',trim:'#a0735a',roof:'#a0735a',edge:'#6b4a38',win:'#f7c948',door:'#74402f',sign:'#74402f'},
+  wall:[['win',.3,-1.7,1.6,1.2],['menu',2.8,-1.75,1.4,1.3],['win',5.1,-1.7,1.6,1.2]],
+  props:[['counter',.2,.9,3.4,.8],['tablet',5,1.2,.9,.8],['chair',4.25,1.25,.65,.65,{seat:3}],['chair',5.95,1.25,.65,.65,{seat:2}],
+   ['tablet',1.1,3,.9,.8],['chair',.35,3.05,.65,.65,{seat:3}],['chair',2.05,3.05,.65,.65,{seat:2}],['tablet',5,3.2,.9,.8],['chair',4.25,3.25,.65,.65,{seat:3}],['chair',5.95,3.25,.65,.65,{seat:2}],['plant',6.3,.1,.6,.6]],
+  npcs:[{n:'Fern the barista',x:1.9,y:.85,hair:'#e07a30',shirt:'#a0735a',acts:[['A hot cocoa','cocoa'],['A coffee','coffee']],say:['Cocoa warms you right through. Coffee gets you going.','Sit with someone. Coffee tastes better shared.']},
+   {n:'Ray',x:6.3,y:3.9,sit:1,hair:'#3b3456',shirt:'#f2b84b',say:['This is my third coffee. I can hear colours.']}]}];
+BLD.forEach((b,k)=>{b.id='W';b.bld=k;b.tip='One of each per island';
+ // Cinema rows: a seat a tile wide, facing the screen.
+ if(b.seats)for(const y of b.seats.rows)for(let j=0;j<b.seats.n;j++)b.props.push(['seat',b.seats.x+j,y,.9,.8,{seat:1}]);
+ b.L=[b.look,Object.fromEntries(Object.entries(b.look).map(([n,c])=>[n,greyOf(c)]))];
+ // Everything in pixels, once: [x,y,w,h] boxes, and seat spots where a sitter's feet go.
+ for(const q of[...b.wall,...b.props]){q.X=q[1]*T;q.Y=q[2]*T;q.Wd=q[3]*T;q.Ht=q[4]*T;q.o=q[5]||{};
+  if(q.o.seat!=null){q.sx=q.X+q.Wd/2;q.sy=q.Y+q.Ht-2}}
+ for(const n of b.npcs){n.X=n.x*T;n.Y=n.y*T;if(n.sit){let best=null,d=1e9;for(const q of b.props)if(q.sx!=null&&Math.hypot(q.sx-n.X,q.sy-n.Y)<d){d=Math.hypot(q.sx-n.X,q.sy-n.Y);best=q}
+  if(best){n.X=best.sx;n.Y=best.sy;n.seat=best;best.npc=n}}if(n.lie){const q=b.props.find(q=>q[0]=='bed'&&n.X>=q.X&&n.X<=q.X+q.Wd);if(q){q.npc=n;n.bed=q}}}});
+// Things you can walk over; everything else is in the way.
+const FLATP={rug:1,dance:1,mat:1};
+// The shop's swaps: what you give, what you get.
+const TRADES=[[{wood:3},{stone:2}],[{stone:3},{wood:2}],[{wood:2},{seed:2}],[{seed:3},{food:1}]];
+const TIPS=['A wall four high can take a roof. Close the room with a door first.','Lamps keep the night creatures off your crops.','Holding hands and hugging build love. Kissing opens up at more.',
+ 'The tide comes in at midday on the beach island. Wade slowly, or wait.','Footpaths make you walk a little quicker. Townsfolk love a stroll along them.','A traffic light by a zebra crossing makes townsfolk wait for the red.',
+ 'Two of you sitting together, dancing, or flying kites: it all counts as love.','A cosy room has a lamp, a seat and something growing. Townsfolk notice.','Fish count as crops. Cook two into a meal at a kitchen counter.',
+ 'Face a guardian with words, not fists. Say something new each time.'];
+const BLD_NAMES=BLD.map(b=>b.name);
+const bldMap=new Uint8Array(N);let bldKey='',bldArr=null,bldLen=-1;
+// Which tiles the buildings stand on, worked out again whenever the list changes (there are at most nine).
+function bldNow(){if(G.bld===bldArr&&G.bld.length===bldLen)return;bldArr=G.bld;bldLen=G.bld?.length;const key=(G.bld||[]).map(b=>b.k+','+b.x+','+b.y).join(';');if(key==bldKey)return;bldKey=key;bldMap.fill(0);
+ for(const b of G.bld||[]){const R=BLD[b.k];for(let y=b.y;y<b.y+R.d;y++)for(let x=b.x;x<b.x+R.w;x++)if(inside(x,y))bldMap[at(x,y)]=b.k+1}}
+const okBld=v=>{const seen=new Set();return(Array.isArray(v)?v:[]).map(e=>Array.isArray(e)?{k:e[0],x:e[1],y:e[2],d:e[3]}:e).filter(b=>b&&Number.isInteger(b.k)&&BLD[b.k]&&!seen.has(b.k)&&seen.add(b.k)
+ &&Number.isInteger(b.x)&&Number.isInteger(b.y)&&b.x>=0&&b.y>=0&&b.x+BLD[b.k].w<=W&&b.y+BLD[b.k].d<=H).map(b=>({k:b.k,x:b.x,y:b.y,d:Number.isInteger(b.d)?b.d:0}))};
+const bldOf=k=>(G.bld||[]).find(b=>b.k==k);
+const doorOf_=b=>at(b.x+(BLD[b.k].w>>1),b.y+BLD[b.k].d-1);
+const bldDoor=i=>i>=0?(G.bld||[]).find(b=>doorOf_(b)==i)||null:null;
+const inRoom=p=>p.bi>=0||!!p.rin;
+const roomHere=()=>{for(const w of mine){const p=G.p[w];if(p?.on&&p.bi>=0)return p.bi}return -1};
+const clubOpen=()=>G.t>=DUSK||isNight();
+// Where a building would go: its door on the square you face, the rest of it beyond.
+function bldSpot(p,k){const i=facing(p);if(i<0)return null;const R=BLD[k];return{x:i%W-(R.w>>1),y:(i/W|0)-R.d+1}}
+function bldWhy(p,k){bldNow();const R=BLD[k];if(bldOf(k))return'built';if(p.dir!=1)return'face';const s=bldSpot(p,k);if(!s)return'room';
+ if(s.x<1||s.y<1||s.x+R.w>SEA0-1||s.y+R.d>H-2)return'room';
+ for(let y=s.y;y<s.y+R.d;y++)for(let x=s.x;x<s.x+R.w;x++){const i=at(x,y),o=G.o[i];
+  if(!G.g[i]||G.fl[i]&&G.fl[i]!=2||o&&o!='S'&&o!='f'||G.rf[i]||bldMap[i]||parked.has(i)||docks.includes(i)||anyoneOn(i)||town.some(f=>covers(f,i)))return'room'}
+ return null}
+function buildBld(p,k){const s=bldSpot(p,k),R=BLD[k];
+ for(let y=s.y;y<s.y+R.d;y++)for(let x=s.x;x<s.x+R.w;x++){const i=at(x,y);G.o[i]='';G.fl[i]=0}
+ G.bld.push({k,x:s.x,y:s.y,d:0});bldNow();tune([392,523,659,784]);
+ moment('bld'+k+LV,'The '+R.name.toLowerCase()+' opened, on the '+LEVELS[LV].name+'.');
+ talk(R.name,'Open! Face the door and press the love key to go in.',G.p.indexOf(p))}
+// Hit a building: it takes a good few hits to come down, and then everything it cost comes back.
+function hitBld(i,who){bldNow();const k=bldMap[i]-1;if(k<0)return false;const b=bldOf(k);if(!b)return false;
+ if(now-(b.hitT||0)>4)b.hits=0;b.hitT=now;b.hits=(b.hits||0)+1;beep(150,.06);
+ if(b.hits==1){hint('Hit it '+BLD_HITS+' times in a row to take the '+BLD[k].name.toLowerCase()+' down. Everything it cost comes back.');if(who>=0&&!mine.includes(who))talk(BLD[k].name,'Hit it '+BLD_HITS+' times in a row to take it down. Everything it cost comes back.',who)}
+ if(b.hits<BLD_HITS)return true;
+ G.bld=G.bld.filter(q=>q!=b);bldNow();const d=doorOf_(b);for(const[r,n]of Object.entries(BLD[k].cost))pop(d+W,r,n);
+ for(const p of G.p)if(p.bi==k)p.bi=-1;tune([523,392,262]);changed();return true}
+// The Town building item: first, which one.
+function openBld(k,w){const opts=BLD.map((b,st)=>({st,label:b.name+' ('+costText(b)+')'+(bldOf(st)?', built':''),locked:!!bldOf(st)}));opts.push({st:-1,label:'Cancel'});
+ pick={k,w,roof:1,bldm:1,opts,sel:Math.max(0,BLD.findIndex((b,st)=>!bldOf(st))),title:'Which building?'};beep(560,.03);drawPick()}
+
+// Going in and out. Players on one keyboard share one view, so they go in and come out together.
+function enterBld(p,w,b){const R=BLD[b.k];
+ if(R.night&&!clubOpen()){beep(90,.1);hint('Closed. The party club opens at dusk.');return}
+ const crew=mine.filter(m=>G.p[m]?.on);for(const m of crew){const q=G.p[m];if(q.pose>=6||q.inB||q.zz){beep(90,.1);hint('Player '+(m+1)+' needs to come along too. Everyone on this keyboard goes in together.');return}}
+ crew.forEach((m,j)=>joinRoom(G.p[m],m,b.k,j));tune([523,659]);
+ hint('The '+R.name.toLowerCase()+'. Walk out through the door at the bottom to leave.')}
+function joinRoom(q,m,k,j=0){const R=BLD[k];if(q.pose)standUp(q);q.kite=false;q.walk=false;hands=hands.filter(h=>h[0]!=m&&h[1]!=m);
+ q.bi=k;q.rin=true;q.rx=R.w*T/2+(j?7:-7);q.ry=R.d*T-4;q.dir=1;q.pose=0;q.work=0;doCozy(q,m,15,k)}
+function leaveBld(w,quiet){const R=BLD[G.p[w].bi];for(const m of mine){const q=G.p[m];if(!q?.on||q.bi<0)continue;
+ q.bi=-1;q.rin=false;q.pose=0;q.work=0;q.walk=false;q.dir=0;doCozy(q,m,16,0);if(!free(q.x,q.y)){const s=freeNear(q.x,q.y);if(s){q.x=q.tx=s[0];q.y=q.ty=s[1]}}}
+ camSnap=true;if(!quiet&&R)beep(330,.05)}
+// On the island's own device: who is in which building.
+function bldCozy(w,a,b){const p=G.p[w];
+ if(a==15){const bd=bldOf(b);if(!bd||BLD[b].night&&!clubOpen())return;const d=doorOf_(bd);if(Math.hypot(p.x-cx8(d),p.y-cy8(d))>48)return;p.bi=b;
+  moment('in'+b+LV,'Someone went into the '+BLD[b].name.toLowerCase()+' for the first time.');return}
+ if(a==16){p.bi=-1;return}
+ if(a==17)bldServe(w,b)}
+// What the people inside do that changes the island: rest, a meal, a swap at the shop.
+function bldServe(w,c){const p=G.p[w];
+ if(c==0){if(p.bi!=0)return;G.tired=G.tired.filter(x=>x!=w);return}
+ if(c==1){const b=bldOf(4);if(p.bi!=4||!b)return;if(b.d==G.day){talk('Leo the waiter','That was today\'s dinner on the house. Come back tomorrow!',w);return}
+  b.d=G.day;G.inv.food+=2;talk('Leo the waiter','On the house! Two crops\' worth to take home. Enjoy.',w);moment('dine'+w,'Player '+(w+1)+' had dinner at the restaurant.');hud();return}
+ if(c>=10&&c<10+TRADES.length){const[give,get]=TRADES[c-10];if(p.bi!=7)return;
+  if(Object.entries(give).some(([k,n])=>G.inv[k]<n)){talk('Hal the shopkeeper','You need '+costText({cost:give})+' for that one.',w);return}
+  for(const[k,n]of Object.entries(give))G.inv[k]-=n;for(const[k,n]of Object.entries(get))G.inv[k]+=n;talk('Hal the shopkeeper','A fair swap: '+costText({cost:get})+' for you.',w);hud()}}
+
+// Moving about in a room.
+function roomBox(R,x,y,me){if(x<5||x>R.w*T-5||y<9||y>R.d*T)return false;
+ for(const q of R.props)if(!FLATP[q[0]]&&x+5>q.X&&x-5<q.X+q.Wd&&y>q.Y&&y-6<q.Y+q.Ht)return false;
+ for(const n of R.npcs)if(!n.sit&&!n.lie&&Math.abs(n.X-x)<9&&y>n.Y-5&&y-6<n.Y)return false;return true}
+function roomMove(p,w,d,dt){const R=BLD[p.bi];if(!R||!bldOf(p.bi)){leaveBld(w,true);return}
+ if(R.night&&!clubOpen()){hint('The sun is up, and the club is closing. Out you go!');leaveBld(w);return}
+ if(p.work>0){p.walk=true;if((p.work-=dt)<=0){p.work=0;p.walk=false;p.fit=G.day;stepOff(p,R);tune([523,659,784]);hint('Done! You feel strong. You walk quicker for the rest of the day.')}return}
+ if(p.pose){p.walk=false;if(!d.length)return;p.pose=0;stepOff(p,R);return}
+ p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
+ let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
+ const s=72*dt/(vx&&vy?1.414:1)*(quick(p)?1.2:1);
+ if(vx&&roomBox(R,p.rx+vx*s,p.ry))p.rx+=vx*s;
+ if(vy){const ny=p.ry+vy*s;if(vy>0&&ny>R.d*T-1&&Math.abs(p.rx-R.w*T/2)<12){leaveBld(w);return}if(roomBox(R,p.rx,ny))p.ry=ny}}
+const quick=p=>p.fit==G.day||p.buzz>now;
+// Off a seat, a bed or a treadmill: onto the nearest free spot beside it.
+function stepOff(p,R){if(roomBox(R,p.rx,p.ry))return;for(let r=8;r<40;r+=4)for(const[dx,dy]of[[0,1],[0,-1],[-1,0],[1,0]])if(roomBox(R,p.rx+dx*r,p.ry+dy*r)){p.rx+=dx*r;p.ry+=dy*r;return}}
+// Others online: glide towards where they were last seen in the room.
+function roomGlide(p,dt){if(p.trx==null)return;if(p.rx==null||Math.hypot(p.trx-p.rx,p.try_-p.ry)>48){p.rx=p.trx;p.ry=p.try_;return}const k=Math.min(1,dt*12);p.rx+=(p.trx-p.rx)*k;p.ry+=(p.try_-p.ry)*k}
+const toNet=p=>p.rin&&p.rx!=null?[p.rx,ROOM_Y+p.ry]:[p.x,p.y];
+function fromNet(p,x,y,snap){if(y>=ROOM_Y-1){p.rin=true;p.trx=x;p.try_=y-ROOM_Y;if(snap||p.rx==null){p.rx=p.trx;p.ry=p.try_}}
+ else{p.rin=false;p.tx=Math.min(W*T,x);p.ty=Math.min(H*T,y);if(snap){p.x=p.tx;p.y=p.ty}}}
+
+// The love key (or hit) in a room: whoever or whatever is just in front of you.
+function roomUse(p,w){const R=BLD[p.bi];if(!R)return;if(p.work>0)return;if(p.pose){p.pose=0;stepOff(p,R);return}
+ const fx_=p.rx+DIR[p.dir][0]*11,fy_=p.ry-4+DIR[p.dir][1]*11;
+ // People can be reached across a desk or counter, a little further off.
+ const n=R.npcs.find(n=>[11,22].some(r=>Math.hypot(n.X-(p.rx+DIR[p.dir][0]*r),n.Y-5-(p.ry-4+DIR[p.dir][1]*r))<10));
+ if(n){n.face=p.dir^1;n.faceT=now+4;if(n.acts){openStaff(w,R,n);return}talk(n.n,n.say[rnd(n.say.length)],w);return}
+ const q=[...R.props,...R.wall].find(q=>(q.o.use||q.o.seat!=null)&&!FLATP[q[0]]&&fx_>=q.X-3&&fx_<=q.X+q.Wd+3&&fy_>=q.Y-3&&fy_<=q.Y+q.Ht+3);
+ if(q){if(q.o.seat!=null){sitIn(p,w,R,q);return}roomAct(p,w,q.o.use,null,q);return}
+ const on=R.props.find(q=>FLATP[q[0]]&&q.o.use&&p.rx>q.X&&p.rx<q.X+q.Wd&&p.ry>q.Y&&p.ry<q.Y+q.Ht+6);
+ if(on){roomAct(p,w,on.o.use,null,on);return}
+ beep(90,.1);hint('Face someone to talk to them, or a seat, a bed or a machine to use it. The door at the bottom takes you out.')}
+function openStaff(w,R,n){const acts=n.acts=='trade'?TRADES.map(([g,t],j)=>[costText({cost:g})+' for '+costText({cost:t}),'trade'+j]):n.acts;
+ const opts=acts.map(([label,act])=>({label,act}));opts.push({label:'Talk',act:'talk'},{label:'Bye',act:''});
+ pick={k:mine.indexOf(w),w,roof:1,bld:1,npc:n,opts,sel:0,title:n.n};beep(560,.03);drawPick()}
+const seatTaken=(R,q,w)=>!!q.npc||G.p.some((o,j)=>j!=w&&o.on&&inRoom(o)&&o.bi==G.p[w].bi&&o.pose&&Math.hypot(o.rx-q.sx,o.ry-q.sy)<6);
+function sitIn(p,w,R,q){if(seatTaken(R,q,w)){beep(90,.1);hint('Someone is sitting there.');return}
+ p.rx=q.sx;p.ry=q.sy;p.dir=q.o.seat;p.pose=1;p.walk=false;beep(392,.04);
+ hint(p.bi==2?'You settle in for the film. With someone in the seat beside you, it is a date.':p.bi==4||p.bi==8?'You sit down. Sit with someone at the same table and love grows.':'You sit down. Move to get up.')}
+function roomAct(p,w,act,n,q){const R=BLD[p.bi],nm=n?.n||R.name;
+ if(act=='talk'){talk(nm,n.say[rnd(n.say.length)],w);return}
+ if(act=='checkup'){p.cold=0;const t=G.tired.includes(w);doCozy(p,w,17,0);tune([659,784]);talk(nm,t?'All patched up. You are fit to face the guardian again tonight.':'Heart strong, hands warm. You are the picture of health!',w);return}
+ if(act=='rest'){if(q.npc||G.p.some((o,j)=>j!=w&&o.on&&o.bi==p.bi&&o.pose==2&&Math.abs(o.rx-(q.X+q.Wd/2))<4)){beep(90,.1);hint('Someone is in that bed.');return}
+  p.rx=q.X+q.Wd/2;p.ry=q.Y+q.Ht-6;p.pose=2;p.dir=0;p.cold=0;doCozy(p,w,17,0);beep(330,.1);hint('You lie down a while. You feel rested, and fit to face the guardian again. Move to get up.');return}
+ if(act=='snack'){beep(180,.05);beep(120,.08,.08);hint('Clunk. A grey biscuit. It tastes better than it looks.');return}
+ if(act=='ex'){talk(R.name=='Museum'?'The plaque':'A note',q.o.t,w);return}
+ if(act=='memory'){const e=G.book.filter(e=>!/^Someone went into/.test(e[2]));const m=e.length?e[rnd(e.length)]:null;
+  talk(nm,m?'On day '+m[0]+': '+m[2]+' I tell that one to every visitor.':'This island\'s story is only beginning. Go and make some memories, and I will tell them here.',w);return}
+ if(act=='film'){talk(nm,'Pick any free seat and sit down. The film is on all day. Bring someone: two in the seats side by side is a date.',w);return}
+ if(act=='popcorn'){for(let j=0;j<4;j++)beep(900+rnd(500),.02,j*.07,.02,'square');hint('Crunch. Salty and sweet, both at once.');return}
+ if(act=='dj'){clubSong=(clubSong+1)%CLUB_SONGS.length;talk(nm,['This one is called "Colour Comes Back".','A slow one. Grab someone.','Hands up for the night watch!','Old song, new island.'][clubSong%4],w);return}
+ if(act=='dance'){p.pose=4;p.walk=false;tune([523,659]);hint('You dance! Dance near someone you love and it grows. Move to stop.');return}
+ if(act=='fizz'){beep(1500,.03);beep(1800,.03,.05);beep(2100,.04,.1);hint('Fizz! Straight up your nose.');return}
+ if(act=='meal'){doCozy(p,w,17,1);return}
+ if(act=='book'){talk('A book',STORIES[rnd(STORIES.length)],w);return}
+ if(act=='tip'){talk(nm,'Try this one: "'+TIPS[rnd(TIPS.length)]+'"',w);return}
+ if(act=='workout'){p.work=5;p.dir=0;p.pose=0;tune([392,523]);hint('One, two, one, two! Keep it up...');return}
+ if(act=='tread'){p.rx=q.X+q.Wd/2;p.ry=q.Y+q.Ht-4;p.dir=1;p.work=5;hint('You run and run, and get nowhere. Brilliant.');return}
+ if(act=='bag'){q.hitT=now;beep(110,.08);hint('Thump!');return}
+ if(act=='water'){beep(700,.03);beep(500,.04,.05);hint('Cold water. Lovely.');return}
+ if(act=='cocoa'){p.cold=0;tune([523,659]);talk(nm,'One hot cocoa. You are warm right through.',w);return}
+ if(act=='coffee'){p.buzz=now+90;tune([659,784,988]);talk(nm,'One coffee. You will be zooming about for a while.',w);return}
+ if(act&&act.startsWith('trade')){doCozy(p,w,17,10+(+act.slice(5)));return}}
+// Love in the rooms, on the island's own device: dancing together at the club, side by side at the cinema,
+// at the same table in the restaurant or café.
+const roomPair=(A,Bq)=>{if(!A.on||!Bq.on||A.bi<0||A.bi!=Bq.bi||A.rx==null||Bq.rx==null)return null;const d=Math.hypot(A.rx-Bq.rx,A.ry-Bq.ry);
+ if(A.bi==3&&A.pose==4&&Bq.pose==4&&d<=48)return'danced at the club';if(A.bi==2&&A.pose==1&&Bq.pose==1&&d<=20)return'watched a film together';
+ if((A.bi==4||A.bi==8)&&A.pose==1&&Bq.pose==1&&d<=44)return A.bi==4?'had dinner together':'had a coffee together';return null};
+let roomT=0;
+function roomTick(dt){if((roomT+=dt)<1)return;roomT=0;
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b],key='r'+pairKey(a,b),why=roomPair(A,Bq);if(!why){cool[key]=0;continue}
+  if((cool[key]=(cool[key]||0)+1)<8)continue;cool[key]=0;G.love[pairKey(a,b)]=loveOf(a,b)+1;
+  moment('rm'+A.bi+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+' '+why+'.');hud()}}
+// The club's music, on this device, while you are in there.
+const CLUB_SONGS=[[0,0,7,0,5,0,3,0],[0,3,5,7,5,3,0,-2],[0,0,0,12,0,0,10,7],[0,7,12,7,0,7,10,5]];let clubSong=0,clubBeat=0,clubT=0;
+function clubMusic(dt){if(roomHere()!=3||!loud)return;if((clubT-=dt)>0)return;clubT=.25;const s=clubBeat++%16,n=CLUB_SONGS[clubSong][s>>1];
+ if(s%4==0)beep(55,.12,0,.06,'sine');if(s%2==1)beep(5200,.015,0,.012,'square');if(s%2==0)beep(110*2**(n/12),.18,0,.03,'sawtooth')}
+
+// ---------- town buildings: drawing ----------
+// Outside: a roof seen from above, then the front wall with windows, a door and a sign, all in the island's colour or grey.
+function drawBld(c,b,ghost){const R=BLD[b.k],L=R.L[ghost||tint[doorOf_(b)]>=.5?0:1],X=b.x*T,Wp=R.w*T,Yb=(b.y+R.d)*T,fh=R.fh,top=b.y*T-(fh-16),fy=Yb-fh,dx=X+Wp/2;
+ const r=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))},night=isNight()||G.t>=DUSK+8;
+ if(!ghost)r('rgba(26,22,40,.3)',X+2,Yb-1,Wp-4,3);
+ // The roof.
+ r(L.edge,X,top,Wp,fy-top);r(L.roof,X+2,top+2,Wp-4,fy-top-5);r(L.trim,X,fy-3,Wp,3);
+ // Shingles on the smaller, homelier ones; a parapet and the odd vent on the big flat roofs.
+ if(R.tiles)for(let y=top+6;y<fy-6;y+=6){r(L.edge,X+2,y,Wp-4,1);for(let x=X+4+((y-top)/6&1)*6;x<X+Wp-4;x+=12)r(L.edge,x,y-5,1,5)}
+ else{r(L.edge,X+5,top+5,Wp-10,1);r(L.edge,X+5,fy-9,Wp-10,1);r(L.edge,X+5,top+5,1,fy-top-14);r(L.edge,X+Wp-6,top+5,1,fy-top-14)}
+ if(b.k==0){const hx=X+Wp-40,hy=top+(fy-top)/2;r(L.edge,hx-14,hy-14,28,28);r('#62c462',hx-12,hy-12,24,24);r(L.wall,hx-5,hy-8,3,16);r(L.wall,hx+2,hy-8,3,16);r(L.wall,hx-2,hy-1,4,3);
+  for(let j=0;j<3;j++)r(L.edge,X+12+j*20,top+10,12,8)}
+ else if(b.k==1){for(let j=0;j<3;j++)r('#bfe6f7',X+16+j*(Wp-48)/2,top+8,16,fy-top-20);r(L.wall,X,fy-14,Wp,4)}
+ else if(b.k==5){r(L.edge,X+2,top+(fy-top)/2-1,Wp-4,2)}
+ else if(b.k==3){r('#1a1628',X+10,top+8,16,10);r('#1a1628',X+Wp-26,top+8,16,10)}
+ else if(b.k==4){r(L.edge,X+Wp-28,top-8,10,16);r('#5c5966',X+Wp-27,top-12,8,4)}
+ else for(let j=0;j<2;j++)r(L.edge,X+10+j*24,top+8,14,8);
+ // The front wall.
+ r(L.wall,X,fy,Wp,fh);r(L.trim,X,fy,Wp,3);r(L.edge,X,Yb-3,Wp,3);
+ const floors=Math.max(1,Math.round((fh-26)/22)),dw=R.w>=13?22:16;
+ for(let f=0;f<floors;f++){const wy=fy+8+f*22;if(f)r(L.trim,X,wy-5,Wp,1);
+  for(let x=X+6;x+12<X+Wp-4;x+=20){if(f==floors-1&&Math.abs(x+6-dx)<dw/2+10)continue;r(L.edge,x-1,wy-1,14,12);r(night?'#ffd98a':L.win,x,wy,12,10);r('rgba(255,255,255,.35)',x+1,wy+1,3,8)}}
+ // Extras: columns, awnings, a marquee, neon.
+ if(b.k==1)for(let x=X+6;x<X+Wp-4;x+=Wp/7){r(L.trim,x,fy+4,6,fh-7);r(L.edge,x+5,fy+4,1,fh-7)}
+ if(b.k==4||b.k==7||b.k==8){const a=b.k==4?['#ef4d5e','#fbf6ea']:b.k==7?['#62c462','#fbf6ea']:['#74402f','#f3dc9c'];for(let x=X+2,j=0;x<X+Wp-2;x+=8,j++)r(ghost||tint[doorOf_(b)]>=.5?a[j&1]:greyOf(a[j&1]),x,Yb-30,8,7)}
+ if(b.k==2){r('#1a1628',dx-40,fy+4,80,14);for(let j=0;j<12;j++)r((now*4+j|0)%3?'#f7c948':'#7a6a2a',dx-38+j*6.8,fy+5,2,2);for(let j=0;j<12;j++)r((now*4+j+1|0)%3?'#f7c948':'#7a6a2a',dx-38+j*6.8,fy+15,2,2)}
+ // The sign, and the door.
+ const sw=Math.min(Wp-20,R.name.length*6+14),sy=b.k==2?fy+6:Yb-dw-14;
+ r(L.edge,dx-sw/2-1,sy-1,sw+2,11);r(L.sign,dx-sw/2,sy,sw,9);
+ if(b.k==0){r('#fbf6ea',dx-sw/2+2,sy+1,7,7);r('#ef4d5e',dx-sw/2+4,sy+2,3,5);r('#ef4d5e',dx-sw/2+3,sy+3,5,3)}
+ c.fillStyle=b.k==3?(calm||(now*3|0)%4?'#ff9ee6':'#5fe4ff'):'#fbf6ea';c.font='600 8px "Pixelify Sans",monospace';c.textAlign='center';c.textBaseline='middle';
+ c.fillText(R.name.toUpperCase(),dx+(b.k==0?4:0),sy+5);c.textAlign='left';c.textBaseline='alphabetic';
+ r(L.edge,dx-dw/2-2,Yb-dw-1,dw+4,dw-2);r(L.door,dx-dw/2,Yb-dw+1,dw,dw-4);r(L.edge,dx-.5,Yb-dw+1,1,dw-4);r('rgba(255,255,255,.3)',dx-dw/2+2,Yb-dw+3,2,dw-8);
+ if(R.night&&!clubOpen()&&!ghost){r('#ef4d5e',dx-8,Yb-dw/2-6,16,7);c.fillStyle='#fbf6ea';c.font='600 8px "Pixelify Sans",monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('SHUT',dx,Yb-dw/2-2.5);c.textAlign='left';c.textBaseline='alphabetic'}
+}
+// After dark, most of a building's windows glow, drawn over the night so they stand out. Same grid as drawBld.
+function bldLights(cam,camy,a){if(a<.25)return;cx.save();cx.translate(-cam,-camy);cx.globalAlpha=Math.min(1,a*1.2);
+ for(const b of G.bld){if(!bldSeen(b,cam,camy))continue;const R=BLD[b.k],X=b.x*T,Wp=R.w*T,Yb=(b.y+R.d)*T,fy=Yb-R.fh,dx=X+Wp/2,floors=Math.max(1,Math.round((R.fh-26)/22)),dw=R.w>=13?22:16;
+  for(let f=0;f<floors;f++){const wy=fy+8+f*22;for(let x=X+6,j=0;x+12<X+Wp-4;x+=20,j++){if(f==floors-1&&Math.abs(x+6-dx)<dw/2+10)continue;if((j*7+f*3+b.k)%5==0)continue;
+   cx.fillStyle='#ffd98a';cx.fillRect(x,wy,12,10);cx.fillStyle='rgba(255,217,138,.25)';cx.fillRect(x-2,wy-2,16,14)}}
+  if(!R.night||clubOpen()){cx.fillStyle='rgba(255,217,138,.8)';cx.fillRect(dx-dw/2,Yb-dw+1,dw,dw-4)}}
+ cx.restore()}
+const bldSeen=(b,cam,camy)=>{const R=BLD[b.k],X=b.x*T,Yb=(b.y+R.d)*T;return X+R.w*T>cam-8&&X<cam+VW+8&&Yb>camy-8&&Yb-R.d*T-R.fh<camy+VH+8};
+// Holding the item: where it would go, see-through, or red where it will not fit.
+function bldGhost(p,w){const k=p.bk|0,s=bldSpot(p,k);if(!s||p.dir!=1)return;const R=BLD[k],why=bldWhy(p,k);
+ if(!why){cx.globalAlpha=.5;drawBld(cx,{k,x:s.x,y:s.y},1);cx.globalAlpha=1;return}
+ cx.fillStyle='rgba(239,93,120,.25)';cx.fillRect(s.x*T,s.y*T,R.w*T,R.d*T);cx.fillStyle='#ef5d78';const X=s.x*T,Y=s.y*T,Wp=R.w*T,Hp=R.d*T;
+ cx.fillRect(X,Y,Wp,1);cx.fillRect(X,Y+Hp-1,Wp,1);cx.fillRect(X,Y,1,Hp);cx.fillRect(X+Wp-1,Y,1,Hp)}
+function bldIcon(x){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};r('#c3ccd4',1,3,14,3);r('#eef1f4',1,6,14,9);r('#7fa6c4',1,6,14,1);
+ for(const a of[3,6,10])r('#8fd0f0',a,8,2,2);r('#ef4d5e',6,11,4,4);r('#fbf6ea',7,1,2,4);r('#ef4d5e',7,2,2,2)}
+
+// Inside: the back wall, the floor, the room's things and people, sorted top to bottom. Rooms are fully coloured:
+// whatever the island looks like, the people inside have kept the lights on.
+const floorPats={};
+function floorPat(kind){if(floorPats[kind])return floorPats[kind];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d'),r=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ const F={tile:()=>{r('#e9f0f2',0,0,16,16);r('#c6d4da',15,0,1,16);r('#c6d4da',0,15,16,1)},marble:()=>{r('#efe9dc',0,0,16,16);r('#d9cfba',15,0,1,16);r('#d9cfba',0,15,16,1);for(let k=0;k<6;k++)r('#e2d9c5',2+k*2,3+k,2,1)},
+  carpet:()=>{r('#6e2233',0,0,16,16);for(const[a,b]of[[2,2],[10,6],[5,11],[13,13]])r('#86304a',a,b,2,2)},dark:()=>{r('#221838',0,0,16,16);r('#2c2046',15,0,1,16);r('#2c2046',0,15,16,1)},
+  check:()=>{r('#f4ecdc',0,0,16,16);r('#2b2738',0,0,8,8);r('#2b2738',8,8,8,8)},wood:()=>{r('#b07a4c',0,0,16,16);for(let k=0;k<4;k++){r('#93623a',0,k*4+3,16,1);r('#93623a',(k*7)%16,k*4,1,3)}},
+  rubber:()=>{r('#5a5f6b',0,0,16,16);for(const[a,b]of[[3,4],[11,2],[7,10],[13,12],[1,13]])r('#686d7a',a,b,1,1)},shop:()=>{r('#e3ebe6',0,0,16,16);r('#c3d0c8',15,0,1,16);r('#c3d0c8',0,15,16,1)},
+  cafe:()=>{r('#c99a6a',0,0,16,16);for(let k=0;k<4;k++){r('#b0814f',0,k*4+3,16,1);r('#b0814f',(k*5+3)%16,k*4,1,3)}}};
+ (F[kind]||F.tile)();return floorPats[kind]=cx.createPattern(c,'repeat')}
+function roomOrigin(R){return[Math.round((VW-R.w*T)/2),Math.round((VH-R.d*T-32)/2)+32]}
+function drawRoom(k){const R=BLD[k],RW=R.w*T,RH=R.d*T,[ox,oy]=roomOrigin(R);
+ cx.imageSmoothingEnabled=false;cx.fillStyle='#0b0914';cx.fillRect(0,0,VW,VH);cx.save();cx.translate(ox,oy);
+ const r=(col,x,y,w,h)=>{cx.fillStyle=col;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ // Walls and floor.
+ r('#14101f',-6,-36,RW+12,RH+42);r(R.inWall,-2,-32,RW+4,32);r('rgba(0,0,0,.12)',-2,-32,RW+4,3);r('rgba(0,0,0,.25)',-2,-4,RW+4,4);
+ cx.fillStyle=floorPat(R.floor);cx.fillRect(0,0,RW,RH);r('rgba(0,0,0,.18)',0,0,RW,3);
+ const dx=RW/2;r('#0b0914',dx-12,RH,24,6);r('#a0735a',dx-11,RH-3,22,3);
+ for(const q of R.wall)drawProp(q,R);
+ for(const q of R.props)if(FLATP[q[0]])drawProp(q,R);
+ // Things, people and players, top to bottom.
+ const list=[];for(const q of R.props)if(!FLATP[q[0]])list.push([q.Y+q.Ht+(q.o.seat==1?1:0),()=>drawProp(q,R)]);
+ for(const n of R.npcs)list.push([n.lie?n.bed.Y+n.bed.Ht+1:n.sit&&n.seat.o.seat!=1?n.Y+3:n.Y,()=>drawPerson(n)]);
+ for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||!inRoom(p)||p.bi!=k||p.rx==null)continue;const s=p.pose==1&&p.dir!=1?p.ry+3:p.pose==2?p.ry+8:p.ry;list.push([s,()=>drawRoomHero(w,R)])}
+ list.sort((a,b)=>a[0]-b[0]);for(const[,f]of list)f();
+ // Love, floating up over a pair who are sharing a moment.
+ for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b];if(A.bi!=k||Bq.bi!=k||!roomPair(A,Bq))continue;const t=calm?0:(now*.8+a)%1;heart(Math.round((A.rx+Bq.rx)/2)-3,Math.round(Math.min(A.ry,Bq.ry)-26-t*8),'#ef5d78')}
+ // Club lights, and the cinema dark (but the screen).
+ if(k==3){r('rgba(12,4,30,.35)',0,0,RW,RH);if(!calm)for(let j=0;j<4;j++){const t=now*.7+j*1.7,x=dx+Math.sin(t)*RW*.3,y=RH*.5+Math.cos(t*1.3)*RH*.25;cx.fillStyle=['rgba(255,95,210,.22)','rgba(95,228,255,.22)','rgba(247,201,72,.2)','rgba(98,196,98,.2)'][j];cx.beginPath();cx.ellipse(x,y,18,10,0,0,7);cx.fill()}
+  const bx=dx,by=-8;r('#5c5966',bx-.5,-32,1,by+28);r('#c9c6cf',bx-4,by-4,8,8);for(let j=0;j<4;j++)r((now*6+j|0)%2?'#fbf6ea':'#8d8a96',bx-3+(j&1)*4,by-3+(j>>1)*4,2,2)}
+ if(k==2)r('rgba(10,6,20,.42)',0,0,RW,RH);
+ for(const w of mine){const p=G.p[w];if(p?.on&&p.bi==k&&p.work>0){const t=Math.ceil(p.work);cx.fillStyle='#fbf6ea';cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';cx.fillText(t+'',Math.round(p.rx),Math.round(p.ry-24));cx.textAlign='left'}}
+ cx.restore();
+ cx.fillStyle='#fbf6ea';cx.font='600 8px "Pixelify Sans",monospace';cx.fillText(R.name.toUpperCase(),6,12)}
+// A player in a room: walking, dancing, sitting (legs hidden), lying in a hospital bed, or working out.
+function drawRoomHero(w,R){const p=G.p[w];
+ if(p.pose==2){const h=HERO[w][0][0],X=Math.round(p.rx-8),Y=Math.round(p.ry-24);cx.drawImage(sheet,h.x,h.y,16,12,X,Y,16,12);cx.fillStyle=PC[w];cx.fillRect(X+1,Y+11,14,14);cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(X+1,Y+11,14,2);return}
+ const onT=p.work>0&&R.props.some(q=>q[0]=='tread'&&Math.abs(q.X+q.Wd/2-p.rx)<3),x=p.x,y=p.y;p.x=p.rx;p.y=p.ry;const h=heroAt(w);p.x=x;p.y=y;
+ const hop=p.work>0&&!onT&&!calm?Math.abs(Math.sin(now*8))*3:0;
+ if(p.pose==1){cx.drawImage(sheet,h[0].x,h[0].y,16,15,h[1],h[2]+3,16,15);return}
+ cx.fillStyle='rgba(26,22,40,.3)';cx.fillRect(h[1]+3,Math.round(p.ry)-1,h[0].w-6,2);blit(cx,h[0],h[1],Math.round(h[2]-hop))}
+// The people inside: like townsfolk, drawn with a few rectangles. Sitting, lying in bed, dancing, or turned to talk.
+function drawPerson(n){const g=n.groove&&!calm?(now*4+n.x*3|0)&1:0,talking=n.faceT>now,sit=!!n.sit;
+ const d=talking?n.face:n.groove&&!calm?[0,3,0,2][(now*2+n.x|0)%4]:sit?n.seat.o.seat==1?1:0:n.dir|0,x=Math.round(n.X-5),y=Math.round(n.Y)+(sit?3:0)-g,r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(x+a,y+b,w,h)};
+ if(n.lie){const bx=Math.round(n.bed.X+n.bed.Wd/2-5),by=Math.round(n.bed.Y+5);cx.fillStyle='#f2c79b';cx.fillRect(bx+3,by,4,5);cx.fillStyle=n.hair;cx.fillRect(bx+2,by-1,6,2);cx.fillStyle=n.shirt;cx.fillRect(bx,by+6,10,14);cx.fillStyle='rgba(255,255,255,.3)';cx.fillRect(bx,by+6,10,2);return}
+ if(!sit)r('rgba(26,22,40,.3)',1,1-(y-Math.round(n.Y))+g,8,2);
+ r('#1a1628',2,-18,6,9);r('#1a1628',1,-10,8,sit?5:7);
+ if(!sit){r('#1a1628',2,-4,6,4);r('#3b3456',3,-4,2,4);r('#3b3456',5,-4,2,4)}
+ r(n.shirt,2,-9,6,sit?4:5);r('#f2c79b',3,-16,4,6);r(n.hair,2,-17,6,2);if(d==1)r(n.hair,3,-15,4,4);else{r(n.hair,2,-15,1,3);r(n.hair,7,-15,1,3)}
+ if(n.hat){r(n.hat,2,-19,6,2);r(n.hat,3,-20,4,1)}
+ if(d!=1){const e=d==2?-1:d==3?1:0;if(d!=3)r('#1a1628',4+e,-13,1,1);if(d!=2)r('#1a1628',6+e,-13,1,1)}}
+// The room's things, each a handful of rectangles in its box (and above it, for tall things).
+function drawProp(q,R){const X=Math.round(q.X),Y=Math.round(q.Y),Wd=Math.round(q.Wd),Ht=Math.round(q.Ht),r=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(X+a,Y+b,w,h)},t=q[0],o=q.o,K='#1a1628';
+ switch(t){
+ case'win':r('#9a8f80',-1,-1,Wd+2,Ht+2);r('#9fd8f2',0,0,Wd,Ht);r('#c9ecfb',1,1,Wd/2-1,Ht-2);r('#9a8f80',Wd/2-.5,0,1,Ht);break;
+ case'cross':r('#fbf6ea',0,0,Wd,Ht);r('#ef4d5e',Wd/3,3,Wd/3,Ht-6);r('#ef4d5e',3,Ht/3,Wd-6,Ht/3);break;
+ case'xray':r(K,0,0,Wd,Ht);r('#cfe6f5',2,2,Wd-4,Ht-4);r('#6e8fb3',Wd/2-3,4,2,Ht-8);r('#6e8fb3',Wd/2+1,5,2,Ht-10);break;
+ case'paint':r('#a5633f',-1,-1,Wd+2,Ht+2);r('#f3dc9c',0,0,Wd,Ht);r(o.c,2,Ht/2,Wd-4,Ht/2-2);r('#fbf6ea',3,3,4,3);break;
+ case'sign':case'banner':case'neon':{r(t=='neon'?'#0b0914':K,0,0,Wd,Ht);if(t!='neon')r(t=='banner'?'#f2b84b':'#3b3456',1,1,Wd-2,Ht-2);cx.fillStyle=t=='neon'?(calm||(now*3|0)%5?'#ff7fe0':'#5fe4ff'):'#fbf6ea';cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(o.t,X+Wd/2,Y+Ht/2+.5);cx.textAlign='left';cx.textBaseline='alphabetic';break}
+ case'screen':{r(K,-2,-2,Wd+4,Ht+4);const sc=(now/6|0)%4,ph=now%6/6;r(['#6db1f5','#1d1a40','#f6a5c0','#f2b84b'][sc],0,0,Wd,Ht);
+  if(sc==0){r('#3f6fb0',0,Ht*.65,Wd,Ht*.35);const bx=ph*(Wd+30)-20;r('#a5633f',bx,Ht*.55,18,5);r('#fbf6ea',bx+8,Ht*.2,1,Ht*.35);r('#fbf6ea',bx+9,Ht*.22,7,8)}
+  else if(sc==1){r('#fbf6ea',Wd*.7,4,8,8);r('#1d1a40',Wd*.7+3,3,8,7);for(let j=0;j<8;j++)r('#fbf6ea',(j*37)%Wd,(j*13)%(Ht-6)+2,1,1)}
+  else if(sc==2){for(let j=0;j<2;j++)heart(Math.round(Wd*(.35+j*.25)+X),Math.round(Y+Ht/2-4+Math.sin(now*3+j*2)*4),'#ef5d78')}
+  else{r('#5c5966',0,Ht*.7,Wd,Ht*.3);r('#fbf6ea',0,Ht*.84,Wd,1);const cx_=ph*(Wd+30)-20;r('#ef4d5e',cx_,Ht*.62,16,6);r(K,cx_+2,Ht*.62+5,3,3);r(K,cx_+11,Ht*.62+5,3,3)}
+  r('rgba(255,255,255,.08)',0,0,Wd,3);break}
+ case'spk':r(K,0,0,Wd,Ht);r('#3b3456',1,1,Wd-2,Ht-2);{const b=calm?0:(now*8|0)&1;r('#5c5966',Wd/2-5-b,6-b,10+b*2,10+b*2);r(K,Wd/2-2,9,4,4);r('#5c5966',Wd/2-3,Ht-9,6,6)}break;
+ case'menu':r('#74402f',-1,-1,Wd+2,Ht+2);r('#2b3a2f',0,0,Wd,Ht);for(let j=0;j<4;j++)r('#e8e2d0',3,3+j*4,Wd-6-(j%2)*5,1);break;
+ case'hood':r('#9aa0aa',0,0,Wd,Ht);r('#7a808a',2,Ht-3,Wd-4,3);break;
+ case'mirror':r('#9aa0aa',-1,-1,Wd+2,Ht+2);r('#cfe6f5',0,0,Wd,Ht);r('rgba(255,255,255,.6)',6,3,3,Ht-6);r('rgba(255,255,255,.6)',Wd-14,3,2,Ht-6);break;
+ case'clock':r(K,0,0,Wd,Ht);r('#fbf6ea',1,1,Wd-2,Ht-2);r(K,Wd/2-.5,2,1,Ht/2-1);r(K,Wd/2,Ht/2,Wd/2-2,1);break;
+ case'cabinet':r(K,0,-14,Wd,Ht+14);r('#dfe6ea',1,-13,Wd-2,Ht+12);r('#b7c4cc',1,-4,Wd-2,1);r('#b7c4cc',Wd/2,-13,1,Ht+12);break;
+ case'desk':case'till':case'counter':case'kitchen':case'bar':case'popcorn':case'dj':{const top={desk:'#fbf6ea',till:'#e8e2d0',counter:'#a0735a',kitchen:'#c9ced6',bar:'#74402f',popcorn:'#ef4d5e',dj:'#2b2738'}[t],face={desk:'#7fa6c4',till:'#5fb3a8',counter:'#74402f',kitchen:'#9aa0aa',bar:'#4a2a20',popcorn:'#fbf6ea',dj:'#3b3456'}[t];
+  r(K,-1,-6,Wd+2,Ht+6);r(top,0,-5,Wd,7);r(face,0,2,Wd,Ht-2);r('rgba(255,255,255,.25)',0,-5,Wd,1);
+  if(t=='kitchen'){r(K,4,-4,8,4);r('#ef4d5e',5,-3,2,2);r('#ef4d5e',9,-3,2,2);r('#5c5966',Wd-14,-9,7,5)}
+  if(t=='till'){r('#3b3456',Wd-12,-10,9,6);r('#9fd8f2',Wd-11,-9,7,3)}
+  if(t=='counter'){r('#5c5966',4,-12,9,8);r('#c9c6cf',5,-11,7,3);r('#fbf6ea',Wd-10,-8,4,4)}
+  if(t=='popcorn'){for(let j=0;j<3;j++){r('#ef4d5e',4+j*10,-11,7,7);r('#fbf6ea',5+j*10,-13,5,3)}}
+  if(t=='dj'){const b=calm?0:(now*4|0)&1;r('#5c5966',4,-4,9,4);r('#5c5966',Wd-13,-4,9,4);r(b?'#5fe4ff':'#ff5fd2',Wd/2-6,-3,12,2)}
+  if(t=='bar'){r('#5fe4ff',3,-9,2,4);r('#ff5fd2',8,-10,2,5);r('#f7c948',13,-9,2,4)}
+  if(t=='desk'){r('#c9c6cf',6,-10,7,5);r('#5c5966',7,-9,5,3)}break}
+ case'bed':{r(K,0,-3,Wd,Ht+3);r('#c9ced6',1,-2,Wd-2,Ht+1);r('#fbf6ea',2,0,Wd-4,6);r(q.npc?q.npc.shirt:'#9fd8f2',1,7,Wd-2,Ht-8);r('#5c5966',1,Ht-2,2,3);r('#5c5966',Wd-3,Ht-2,2,3);break}
+ case'curtain':r('#9fd8f2',0,-8,Wd,Ht+8);break;
+ case'chair':case'stool':case'seat':{const col=t=='seat'?'#a3243a':t=='stool'?'#ff5fd2':R.floor=='cafe'?'#5c3a28':R.floor=='check'?'#ef4d5e':'#6e8fb3',s=o.seat;
+  r(K,0,0,Wd,Ht);r(col,1,1,Wd-2,Ht-2);if(t=='stool'){r('#5c5966',Wd/2-1,Ht-1,2,3);break}
+  if(s==1)r(col,0,Ht-6,Wd,6);if(s==0)r(K,0,-8,Wd,9),r(col,1,-7,Wd-2,7);if(s==2)r(K,Wd-3,-7,3,Ht+7),r(col,Wd-2,-6,2,Ht+5);if(s==3)r(K,0,-7,3,Ht+7),r(col,0,-6,2,Ht+5);
+  if(t=='seat')r('rgba(255,255,255,.18)',1,Ht-6,Wd-2,1);break}
+ case'bench':case'sofa':{const col=t=='sofa'?'#8a63d2':'#a5633f';r(K,0,-6,Wd,Ht+6);r(col,1,-5,Wd-2,4);r(col,1,0,Wd-2,Ht-1);r('rgba(255,255,255,.2)',1,0,Wd-2,1);break}
+ case'table':case'tablet':{const cl=R.floor=='check'?'#fbf6ea':R.floor=='cafe'?'#e8d2b0':'#a5633f';r(K,0,-4,Wd,Ht+4);r(cl,1,-3,Wd-2,Ht-1);r('rgba(0,0,0,.15)',1,Ht-4,Wd-2,2);
+  if(R.floor=='check'){r('#ef4d5e',Wd/2-1,-5,2,4);r('#f7c948',Wd/2-.5,-7,1,2)}else if(R.floor=='cafe'){r('#fbf6ea',Wd/2-2,-2,4,3)}else{r('#3f8fe0',4,-1,5,2);r('#ef4d5e',Wd-10,0,5,2)}break}
+ case'plant':r('#a5633f',Wd/2-3,Ht-6,6,6);r('#2c8a56',Wd/2-6,-6,12,Ht);r('#62c462',Wd/2-4,-5,5,5);break;
+ case'vend':r(K,0,-14,Wd,Ht+14);r('#ef4d5e',1,-13,Wd-2,Ht+12);r('#9fd8f2',2,-11,Wd-6,10);for(let j=0;j<3;j++)r('#f7c948',3,-9+j*3,Wd-8,1);r(K,2,Ht-6,Wd-6,3);break;
+ case'rug':r('#3f8fe0',0,0,Wd,Ht);r('#9fd8f2',2,2,Wd-4,1);r('#9fd8f2',2,Ht-3,Wd-4,1);break;
+ case'dino':{const c1='#e8e2d0',c2='#a39b86';r('#5c5966',8,Ht-6,Wd-16,6);r('#8d8a96',8,Ht-6,Wd-16,1);for(let j=0;j<7;j++)r(c1,14+j*7,6,2,12);r(c1,12,4,Wd-30,4);r(c1,Wd-20,-14,4,20);r(c1,Wd-26,-20,14,7);r(K,Wd-22,-18,2,2);
+  r(c1,4,8,10,3);r(c1,0,10,6,2);r(c2,18,18,3,Ht-22);r(c2,Wd-30,18,3,Ht-22);r(c1,16,Ht-8,7,2);r(c1,Wd-32,Ht-8,7,2);break}
+ case'rope':r('#a5633f',0,-6,2,8);r('#a5633f',Wd-2,-6,2,8);r('#a5633f',Wd/2-1,-6,2,8);r('#ef4d5e',0,-5,Wd,2);break;
+ case'plinth':r(K,0,-6,Wd,Ht+6);r('#fbf6ea',1,-5,Wd-2,Ht+4);r('#d9d6de',1,Ht-3,Wd-2,2);r(o.c,Wd/2-3,-13,6,8);r(o.c,Wd/2-2,-15,4,2);r('rgba(255,255,255,.4)',Wd/2-2,-12,1,5);break;
+ case'globe':r('#a5633f',Wd/2-1,Ht-6,2,6);r('#a5633f',Wd/2-4,Ht-2,8,2);r('#3f8fe0',Wd/2-6,-4,12,12);r('#62c462',Wd/2-4,-2,4,3);r('#62c462',Wd/2+1,2,3,4);break;
+ case'dance':for(let j=0;j*8<Wd;j++)for(let i=0;i*8<Ht;i++){const on=!calm&&(((now*4|0)+i*3+j*5)%7<2);r(on?['#ff5fd2','#5fe4ff','#f7c948'][(i+j)%3]:(i+j)%2?'#3a2a5a':'#2b2045',j*8,i*8,8,8)}break;
+ case'books':{r(K,0,-22,Wd,Ht+22);r('#74402f',1,-21,Wd-2,Ht+20);const cols=['#ef4d5e','#3f8fe0','#62c462','#f7c948','#8a63d2','#e07a30'];for(let s=0;s<3;s++){r('#4a2a20',1,-21+s*10+8,Wd-2,2);for(let b=0;b*3<Wd-4;b++)r(cols[(b*7+s*3)%6],2+b*3,-21+s*10+1,2,7-(b%3==0?1:0))}break}
+ case'mat':r('#2aa198',0,0,Wd,Ht);r('#5fc9bf',1,1,Wd-2,1);break;
+ case'tread':{r(K,0,-6,Wd,Ht+6);r('#5c5966',1,-5,Wd-2,5);r('#2b2738',2,2,Wd-4,Ht-4);const m=calm?0:(now*30|0)%4;for(let j=m;j<Ht-4;j+=4)r('#3b3456',2,2+j,Wd-4,1);r('#ef4d5e',Wd/2-3,-4,6,2);break}
+ case'rack':{r(K,0,-6,Wd,Ht+6);r('#9aa0aa',1,-5,Wd-2,Ht+4);for(let j=0;j*7<Wd-6;j++){r(K,3+j*7,-6,5,3);r('#5c5966',4+j*7,-5,3,1)}break}
+ case'bag':{const sw=q.hitT&&now-q.hitT<.6&&!calm?Math.round(Math.sin((now-q.hitT)*20)*3*(1-(now-q.hitT)/.6)):0;r('#5c5966',Wd/2-.5,-28,1,14);r(K,Wd/2-5+sw,-15,10,Ht+13);r('#ef4d5e',Wd/2-4+sw,-14,8,Ht+11);r('rgba(255,255,255,.25)',Wd/2-4+sw,-14,2,Ht+11);break}
+ case'water':r(K,0,-10,Wd,Ht+10);r('#d9d6de',1,-2,Wd-2,Ht);r('#9fd8f2',1,-9,Wd-2,7);r('#c9ecfb',2,-8,2,5);break;
+ case'shelf':{r(K,0,-14,Wd,Ht+14);r('#a5633f',1,-13,Wd-2,Ht+12);const cols=['#ef4d5e','#62c462','#f7c948','#6db1f5','#f6a5c0'];for(let s=0;s<2;s++){r('#74402f',1,-13+s*9+7,Wd-2,1);for(let b=0;b*5<Wd-5;b++)r(cols[(b+s*2)%5],3+b*5,-13+s*9+2,3,5)}break}
+ case'fridge':r(K,0,-14,Wd,Ht+14);r('#e8f7f4',1,-13,Wd-2,Ht+12);r('#9fd8f2',2,-11,Wd-4,Ht+4);for(let j=0;j<3;j++)r(['#62c462','#f7c948','#ef4d5e'][j],3+j*5,-9+j*4,3,3);break;
+ case'basket':r(K,0,0,Wd,Ht);r('#f2b84b',1,1,Wd-2,Ht-2);r('#ef4d5e',2,-2,4,3);r('#62c462',Wd-6,-2,4,3);break;
+ }}
 
 // ---------- traffic lights and zebra crossings ----------
 // A traffic light stands beside a road or cycle track. It is green 6 seconds, amber 2, red 8, by the island's clock,
@@ -2002,7 +2428,7 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -2041,7 +2467,7 @@ function fillSay(who,text){const b=document.createElement('b');b.textContent=who
 function closeSay(){lastSay=null;$('say').hidden=true}
 // Shows a line here, and passes it on. With `to`, only that player sees it.
 function talk(who,text,to=-1){tell('say',who,text,to);if(to<0||mine.includes(to))showTalk(who,text)}
-function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',G.p[mine[0]].y-camY>130)}
+function showTalk(who,text){if(B)return;lastSay={who,text};sayT=0;shown=-1;$('say').hidden=false;$('say').classList.toggle('top',roomHere()>=0?roomOrigin(BLD[roomHere()])[1]+G.p[mine[0]].ry>130:G.p[mine[0]].y-camY>130)}
 function start(){if(started)return;started=true;$('intro').hidden=true;$('quit').hidden=false;try{ac??=new AudioContext();ac.resume()}catch{}claimSound();hud()}
 // Leave game: online, you leave the island you are on and go back to your own; either way the island is saved and
 // you are back at the start screen. "Play here" carries on where you left off.
@@ -2070,7 +2496,7 @@ function press(code){
   if(!started)start();
   if(!$('end').hidden){if(code in ACT[k])$('end').hidden=true;return}
   const w=mine[k]??mine[0],p=G.p[w];
-  if(!p.on){p.on=true;home(p);hud();tune([330,494])}
+  if(!p.on){p.on=true;home(p);hud();tune([330,494]);const mate=mine.find(m=>m!=w&&G.p[m]?.on&&G.p[m].bi>=0);if(mate!=null)joinRoom(p,w,G.p[mate].bi,1)}
   // A boss is faced alone: while one player is in the fight, the other player on this keyboard waits.
   if(B?.kind=='boss'&&w!=B.w)return;
   // In bed, with no menu open: on your turn any key opens it again; otherwise the love key gets you up.
@@ -2082,8 +2508,10 @@ function press(code){
   // The plane menu is the other way round: hit flies, the love key closes it. Up and down choose too.
   if(pick&&pick.w==w){
    if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
-   else if(pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
+   else if(pick.bld?code==LOVE_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow)closePick();
    return}
+  // In a building: the love key and hit talk or use what is in front; nothing gets built.
+  if(p.bi>=0&&!B&&!(code in MOVE[k])){if(ACT[k][code]==useNext)useNext(p);else if(ACT[k][code]==usePlace){beep(90,.1);hint('Nothing can be built indoors.')}else roomUse(p,w);return}
   // In a car or on a bike: the love key gets out, hit sounds the horn or the bell, nothing gets built.
   if(p.pose>=6&&!B){if(code==LOVE_KEY[k]){getOut(p,w);return}if(code in ACT[k]){if(ACT[k][code]==useHit)honk(p);return}}
   // At the piano, the direction keys play notes.
@@ -2141,7 +2569,7 @@ function hazards(dt){
  const tu=tideUp();if(tu!=tideWas){tideWas=tu;repaintAll();if(started)hint(tu?'The tide is in. You can wade through it, slowly.':'The tide has gone out.')}
  if(LV==1&&started&&G.t>=TIDE_IN-8&&G.t<TIDE_IN-8+dt*1.5)hint('The tide is coming in. Wading through it is slow going.');
  if(B)return;
- for(const w of mine){const p=G.p[w];if(!p?.on||p.inB||p.zz)continue;
+ for(const w of mine){const p=G.p[w];if(!p?.on||p.inB||p.zz||p.bi>=0)continue;
   // Mountains: when it is windy, gusts push you sideways.
   if(LV==4&&G.wx.k=='wind'&&!calm){const gust=Math.sin(now*.4),v=gust*16*dt*(.6+.4*Math.sin(now*1.7));if(Math.abs(gust)>.3&&free(p.x+v,p.y)&&leash(w,p.x+v))p.x+=v}
   // Polar: the cold builds up outdoors, faster at night. A lamp close by, or a roof overhead, warms you up.
@@ -2156,9 +2584,10 @@ function update(dt){
  now+=dt;netTick(dt);
  G.p.forEach((p,w)=>{if(!p.on)return;p.swing=Math.max(0,(p.swing||0)-dt);p.no=Math.max(0,(p.no||0)-dt);
   if(p.walk)p.step=(p.step||0)+dt;
-  if(!mine.includes(w)){glideTo(p,dt);return}
+  if(!mine.includes(w)){glideTo(p,dt);if(p.rin)roomGlide(p,dt);return}
   const d=B||asleep(w)?[]:heldBy(w);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
+  if(p.bi>=0){roomMove(p,w,d,dt);return}
   if(p.pose>=6){drive(p,w,d,dt);return}
   if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||d.length&&p.pose)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
@@ -2167,7 +2596,7 @@ function update(dt){
   p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
   if(!free(p.x,p.y)){home(p);if(tideUp())hint('The tide washed you back to the middle.');return} // someone built on this spot, or the sea came in
   let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
-  const s=72*dt/(vx&&vy?1.414:1)*(wading(p)?.5:onFootpath(p)?1.25:1);
+  const s=72*dt/(vx&&vy?1.414:1)*(wading(p)?.5:onFootpath(p)?1.25:1)*(quick(p)?1.2:1);
   // Two players on one keyboard share one view, so neither can walk further than a screen from the other.
   if(vx&&!leash(w,p.x+vx*s))vx=0;
   if(vy&&!leash(w,p.x,p.y+vy*s))vy=0;
@@ -2211,7 +2640,7 @@ function update(dt){
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
  if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
- music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();
+ music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();bldNow();clubMusic(dt);if(!guest())roomTick(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
 function slide(p,ax,s,v){
@@ -2313,7 +2742,7 @@ function darkness(){
  cx.drawImage(shade,camX/4-ox,camY/4-oy,VW/4,VH/4,0,0,VW,VH);return a;
 }
 const TREES=[S.T,S.T2,S.T3,S.T];
-const actors=[];for(let i=0;i<64;i++)actors.push({y:0,s:null,x:0,top:0,sh:false,fn:null});
+const actors=[];for(let i=0;i<80;i++)actors.push({y:0,s:null,x:0,top:0,sh:false,fn:null});
 const byY=(a,b)=>a.y-b.y;let cast=[];
 function actor(n,s,x,top,y,sh,fn=null){const a=actors[n];a.s=s;a.x=x;a.top=top;a.y=y;a.sh=sh;a.fn=fn;cast.push(a)}
 function object(i,x,y){
@@ -2480,6 +2909,7 @@ function drawBoat(){
 }
 function draw(){
  if(B){drawBattle();return}
+ {const k=roomHere();if(k>=0){drawRoom(k);return}}
  cx.imageSmoothingEnabled=false;
  // Only the columns in view are drawn.
  const cam=Math.round(camX),camy=Math.round(camY),x0=Math.max(0,(cam>>4)-1),x1=Math.min(W,(cam>>4)+VW/T+2),y0=Math.max(0,(camy>>4)-1),y1=Math.min(H,(camy>>4)+VH/T+2+MAXH);
@@ -2493,7 +2923,7 @@ function draw(){
  footprints();puddles(x0,x1,y0,y1);
  cast.length=0;glows.length=0;lateUmb.length=0;let n=0;
  for(const list of[folk,G.pals])for(const f of list)if(n<44&&seen(f.x,f.y)&&!underRoof(f))actor(n++,S[f.kind],Math.round(f.x-8),Math.round(f.y-15-(calm||f.nap?0:Math.abs(Math.sin(now*3+f.kind.length))*2)),f.y,true);
- for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p))continue;
+ for(let w=0;w<4;w++){const p=G.p[w];if(!p.on||p.inB||p.zz||underRoof(p)||inRoom(p))continue;
   if(p.pose==1&&SEAT[G.o[tileOf(p)]])continue; // drawn on the seat
   if(p.pose==2){actor(n++,null,0,0,p.y,false,()=>drawLying(w));continue}
   if(p.pose>=6){const vv=G.veh.find(v=>v.by==w);actor(n++,null,0,0,p.y,false,()=>drawVeh(cx,{k:p.pose-6,x:p.x,y:p.y,d:p.dir,c:vv?vv.c:w},w));continue}
@@ -2504,6 +2934,7 @@ function draw(){
  for(const f of town)if(n<56&&seen(f.x,f.y)&&!underRoof(f)&&!(f.sit>=0&&SEAT[G.o[f.sit]]))actor(n++,null,0,0,f.y,false,()=>drawNpc(f));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  for(const v of G.veh)if(v.by<0&&n<62&&seen(v.x,v.y))actor(n++,null,0,0,v.y,false,()=>drawVeh(cx,v,null));
+ for(const b of G.bld)if(n<79&&bldSeen(b,cam,camy))actor(n++,null,0,0,(b.y+BLD[b.k].d)*T-1,false,()=>drawBld(cx,b));
  if(planeHere()){const[px,py]=planeXY();actor(n++,S.plane,px-16,py-14,py,true)}
  cast.sort(byY);
  // Walk down the rows, slotting people in between the things they stand behind and in front of.
@@ -2527,7 +2958,7 @@ function draw(){
  // Inside a house, everything outside it goes dim.
  if(indoors()){cx.fillStyle='rgba(15,12,26,.5)';for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!revealed.has(at(x,y)))cx.fillRect(x*T,y*T,T,T)}
  cx.restore();
- litWindows(cam,camy);const dark=darkness();
+ litWindows(cam,camy);const dark=darkness();bldLights(cam,camy,dark);
  weatherFx();
  dew(cam,camy);
  if(dark>.5&&!calm){ // fireflies (lots in summer, none in the cold), and stars on the water
@@ -2541,7 +2972,7 @@ function draw(){
  for(const f of foes){if(underRoof(f))continue;const s=S[f.kind],k=f.kind=='boss'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
   if(f.by>=0){cx.fillStyle=PC[f.by]||'#fff';cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-10),3,5);cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-4),3,2)}}
  // A see-through preview of the item each player here is about to place
- if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz||p.pose)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;
+ if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz||p.pose)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;if(id=='W'){bldGhost(p,w);continue}
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));

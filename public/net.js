@@ -102,7 +102,7 @@ const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv
  fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1]),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
- ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by])});
+ ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by]),bd:(G.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0]),bi:G.p.map(p=>p.bi>=0?p.bi:-1)});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3|(G.rf[i]?G.rs[i]|0:0)<<6;
 function setHeight(i,v){if(!num(v,0,255)||!Number.isInteger(v))return;const h=v&7,r=v>>3&7;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r;G.rs[i]=v>>6;roofVer++}}
@@ -165,7 +165,7 @@ function readStats(m){
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
  G.pals.forEach((f,n)=>{f.nm=typeof m.pn?.[n]=='string'?clean(m.pn[n],PET_NAME):'';f.nap=!!m.pz?.[n]});
- G.veh=okVeh(m.ve,true);for(const w of mine){const p=G.p[w];if(p?.pose>=6&&G.veh[p.veh])G.veh[p.veh].by=w}parkedNow();
+ G.bld=okBld(m.bd);if(Array.isArray(m.bi))m.bi.slice(0,4).forEach((v,i)=>{if(!mine.includes(i)&&G.p[i])G.p[i].bi=Number.isInteger(v)&&BLD[v]?v:-1});G.veh=okVeh(m.ve,true);for(const w of mine){const p=G.p[w];if(p?.pose>=6&&G.veh[p.veh])G.veh[p.veh].by=w}parkedNow();
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.
@@ -183,18 +183,18 @@ function fromHost(v){
  if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
  if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(W*T,v.getUint16(k)/Q),Math.min(H*T,v.getUint16(k+2)/Q));k+=4};
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
-   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
+   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;fromNet(p,v.getUint16(k)/Q,v.getUint16(k+2)/Q,p.jump);p.jump=false;k+=4;p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
   net.fresh=false;
   for(const list of[foes,folk,G.pals,town])for(const f of list){if(!left(4))return;xy(f)}}
 }
 function fromGuest(v){
  if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
  const op=v.getUint8(1);
- if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(W*T,v.getUint16(3)/Q);p.ty=Math.min(H*T,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
+ if(op==1&&v.byteLength==7){const f=v.getUint8(2);fromNet(p,v.getUint16(3)/Q,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
   p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);
-  if(kind=='p'&&ITEMS[a]){p.it=a;place(p,ITEMS[a].id=='r'?b&3:ITEMS[a].id=='u'?b%FURN.length:undefined)}
+  if(kind=='p'&&ITEMS[a]){p.it=a;place(p,ITEMS[a].id=='r'?b&3:ITEMS[a].id=='u'?b%FURN.length:ITEMS[a].id=='W'?b%BLD.length:undefined)}
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
@@ -210,7 +210,7 @@ function netTick(dt){
  if((net.ping-=dt)<=0){net.ping=10;say('p')}
  if(net.role=='guest')G.t=Math.min(DAY-.01,G.t+dt);
  if((net.hop-=dt)>0||net.ws?.readyState!=1||!net.ready)return;net.hop=1/HZ;
- let k=0;const u8=v=>buf.setUint8(k++,v),xy=f=>{buf.setUint16(k,Math.max(0,f.x*Q));buf.setUint16(k+2,Math.max(0,f.y*Q));k+=4};
+ let k=0;const u8=v=>buf.setUint8(k++,v),xy=f=>{const[x,y]=toNet(f);buf.setUint16(k,Math.max(0,x*Q));buf.setUint16(k+2,Math.max(0,y*Q));k+=4};
  // Send bytes only if they differ from the last ones.
  const flush=()=>{let s='';for(let i=0;i<k;i++)s+=String.fromCharCode(buf.getUint8(i));if(s!=net.motion){net.motion=s;say(new Uint8Array(buf.buffer,0,k).slice())}};
  if(net.role=='guest'){const p=G.p[net.slot];u8(1);u8(flags(p));xy(p);flush();return}
