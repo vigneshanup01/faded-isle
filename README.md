@@ -69,7 +69,7 @@ Good places to start changing things in `game.js`:
 - The boat waits at a pier. Hit it to get in: the first one in steers, anyone else rides along. Hit next to land to get off; when the one steering gets off, everyone does. If the boat is on the other side, hit the water at an empty pier to call it back.
 - Floors and grass both bring colour back. Grass costs a seed, and sown over a floor it turns it back into grass.
 - Paths, 1 stone a tile, bring colour back like floors. Tiles of the same kind side by side join up, with a kerb along the edges. Hitting one takes it up and gives the stone back. They are drawn in code onto the ground picture, so they cost no image memory.
-  - Road (cobbles): for vehicles. Townsfolk walk around roads; players can cross them.
+  - Road (black tarmac with a thick white dashed centre line that follows the road round corners): for vehicles. Townsfolk walk around roads; players can cross them.
   - Footpath (paving slabs): for people on foot. Players walk 25% faster on it, and townsfolk like to stroll along it. A lamp can stand on it.
   - Cycle track (red, with a dashed line that follows its turns): for bicycles. Townsfolk keep off it; players can cross it.
   - Roads and cycle tracks are kept clear: nothing can be built on them, except vehicles. No path goes inside a roofed house, and no floor, grass or crops go on a path.

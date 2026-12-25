@@ -18,9 +18,9 @@ const P={k:['#1a1628','#1a1628'],w:['#fbf6ea','#d9d6de'],s:['#8f97b8','#8d8a96']
 function greyOf(hex,dark){const n=parseInt(hex.slice(1),16),l=.3*(n>>16)+.59*(n>>8&255)+.11*(n&255),v=Math.round(dark?.45*l+30:.75*l+45);
  return '#'+[v,v-3,v+8].map(c=>Math.max(0,Math.min(255,c)).toString(16).padStart(2,'0')).join('')}
 let LV=0;
-// The road's colours: mortar, cobble, the light on a cobble, kerb. Grey copies as for everything else.
+// Each path's colours: base, surface, the light marks (the road's white dashes), kerb. Grey copies as for everything else.
 // Footpath: joints, slab, light, kerb. Cycle track: grit, surface, line, kerb.
-const PATHC={3:['#6c6474','#b9ae9b','#d9cfbb','#4a4257'],4:['#9d927f','#e2d8c3','#f4eddf','#776a59'],5:['#8a4740','#b65a4d','#f6ede6','#5a2d2a']};
+const PATHC={3:['#24212b','#24212b','#f4f1ea','#4b4656'],4:['#9d927f','#e2d8c3','#f4eddf','#776a59'],5:['#8a4740','#b65a4d','#f6ede6','#5a2d2a']};
 for(const k in PATHC)PATHC[k]=[PATHC[k],PATHC[k].map(c=>greyOf(c))];
 function setPalette(lv){for(const[k,v]of Object.entries(LEVELS[lv].pal))P[k]=Array.isArray(v)?v:[v,greyOf(v,k=='o'||k=='O')]}
 
@@ -189,7 +189,7 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
  {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign, gift box or campfire. Place it to choose which'},
- {id:'P',name:'Road',cost:{stone:1},tip:'A cobbled road, for vehicles. Townsfolk walk around it; you can cross it. Roads side by side join up'},
+ {id:'P',name:'Road',cost:{stone:1},tip:'A tarmac road, for vehicles. Townsfolk walk around it; you can cross it. Roads side by side join up'},
  {id:'Q',name:'Footpath',cost:{stone:1},tip:'Paving for people on foot. You walk a little faster on it, and townsfolk like to stroll along it'},
  {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bicycles. Townsfolk keep off it; you can cross it'},
  {id:'M',name:'Car',cost:{wood:4,stone:4},tip:'Built on a road, and drives only on roads. Face it and press the love key to get in. A second player can sit beside the driver'},
@@ -3247,7 +3247,11 @@ function ring(cam,camy){const RW=GW_*T,RH=GH_*T,sx=cam%RW,sy=camy%RH,w1=Math.min
 // Half coloured, the colour comes in square by square, the same way as the sprites.
 const pathAt=(x,y)=>inside(x,y)?G.fl[at(x,y)]:0,onFootpath=p=>pathAt(Math.floor(p.x/T),Math.floor((p.y-3)/T))==4;
 function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind)){const[mo,st,hi,ed]=PATHC[laneOf(kind)][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);
- if(kind==3||kind==6)for(let r=0;r<4;r++){const off=(r+(x^y)&1)*3;for(let k=-1;k<3;k++){const a=Math.max(0,k*6+off+1),b=Math.min(16,k*6+off+6);if(b<=a)continue;c.fillStyle=st;c.fillRect(X+a,Y+r*4+1,b-a,3);c.fillStyle=hi;c.fillRect(X+a,Y+r*4+1,Math.min(2,b-a),1)}}
+ // Road: dark tarmac, with a thick white dashed line down the middle the way it runs. Along a straight it is one dash a
+ // tile; round a corner it bends; where two roads cross (or inside a wide patch of road) the junction is left clear.
+ if(kind==3){const L=join(x-1,y),R=join(x+1,y),U=join(x,y-1),D=join(x,y+1),hz=L&&R,vt=U&&D;c.fillStyle=hi;
+  if(hz&&!vt||!vt&&!U&&!D)c.fillRect(X+4,Y+6,8,4);else if(vt&&!hz||!L&&!R)c.fillRect(X+6,Y+4,4,8);
+  else if(!hz&&!vt){if(L)c.fillRect(X+4,Y+6,6,4);if(R)c.fillRect(X+6,Y+6,6,4);if(U)c.fillRect(X+6,Y+4,4,6);if(D)c.fillRect(X+6,Y+6,4,6)}}
  // Footpath: four square slabs.
  if(kind==4)for(const[a,b]of[[1,1],[9,1],[1,9],[9,9]]){c.fillStyle=st;c.fillRect(X+a,Y+b,6,6);c.fillStyle=hi;c.fillRect(X+a,Y+b,6,1);c.fillRect(X+a,Y+b,1,6)}
  // Cycle track: red, with a dashed white line the way it runs.
