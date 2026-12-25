@@ -1078,7 +1078,7 @@ function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
  if(pick.emo){closePick();if(o.e>=0)emote(w,o.e);return}
  if(pick.quiz){closePick();quizLast=null;guest()?send('c',p,19,o.j):quizAnswer(w,o.j);return}
- if(pick.kid){const i=pick.kidI;closePick();if(o.act>=0)guest()?send('c',p,22,i*4+o.act):kidAct(w,i,o.act);return}
+ if(pick.kid){const i=pick.kidI;closePick();if(o.act>=0)guest()?send('c',p,22,i*8+o.act):kidAct(w,i,o.act);return}
  if(pick.palI!=null){const j=pick.palI;closePick();if(o.act==-5)openName(w,2,j);else if(o.act>=0)doCozy(p,w,o.act,j);return}
  if(pick.plane){closePick();if(o.lv>=0)guest()?send('v',p,o.lv):fly(w,o.lv);return}
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
@@ -1087,7 +1087,7 @@ function choosePick(){
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.kid?(o.kid==1?'You have '+KIDS_EACH+' children already. That is a lot of little shoes.':'The island has room for '+KIDS_MAX+' children, and they are all here.'):o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
- closePick();if(o.act==-8){openName(w,4,to);return}if(o.act==-9){guest()?send('c',p,22,o.kidI*4+1):kidAct(w,o.kidI,1);return}if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
+ closePick();if(o.act==-8){openName(w,4,to);return}if(o.act==-9){guest()?send('c',p,22,o.kidI*8+1):kidAct(w,o.kidI,1);return}if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
  if(o.act<3||o.act==5||o.act==8)hint('You asked player '+(to+1)+'. Waiting for a yes...');
 }
@@ -1278,7 +1278,7 @@ function cookHere(p,w){
  if(G.meal>=MEAL_MAX){beep(90,.1);hint('You have '+MEAL_MAX+' meals ready. Share some first.');return}
  doCozy(p,w,1)}
 // These run on the device that owns the island. a: 1 cook, 2 a fish caught, 3 a meal for townsperson b, 4 a wish, 5 pet b.
-function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}if(a==22){kidAct(w,b>>2,b&3);return}const i=facing(p);
+function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}if(a==22){kidAct(w,b>>3,b&7);return}const i=facing(p);
  // Into a vehicle, and out of it (the one getting out was in it, where they are now).
  if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
  if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
@@ -2372,8 +2372,8 @@ function funDraw(k){const F='600 8px "Pixelify Sans",monospace',txt=(s,x,y,c)=>{
 // A couple with more than KID_AT love can have a child: up to three each, six on the island. The one who asks names
 // them, and the other says yes. Children grow by the island's own calendar, a year every 12 days (four seasons of
 // three): a baby, carried in a parent's arms, for the first year, a toddler to 3, a child to 13, a teenager to 20,
-// then grown up. They follow one of their parents about, a little way behind, nap by a bed or a fire at night, wait
-// outside while you are in a building or a car, and come along to every island. Every device works out where they
+// then grown up. They follow one of their parents about, a little way behind, nap by a bed or a fire at night, come along
+// out of sight into buildings, vehicles and the boat, and to every island. Grown up, they can move into a home of their own. Every device works out where they
 // walk from the players' positions, so only who they are goes online. Grown-ups water dry crops on the way, like pets.
 const KID_AT=500,KIDS_EACH=3,KIDS_MAX=6,KID_NAME=16,KID_YEAR=SEASON_DAYS*4;
 const KID_STAGE=[[1,'baby'],[3,'toddler'],[13,'child'],[20,'teenager'],[1e9,'grown-up']];
@@ -2387,7 +2387,8 @@ const kidLook=k=>({skin:KID_SKIN[k.s%5],hair:KID_HAIR[(k.s>>3)%6],shirt:PC[(k.s>
 const kidAbout=k=>{const y=Math.floor(kidAge(k)),s=kidStage(k);return y?y+(y==1?' year old, ':' years old, ')+'a '+KID_STAGE[s][1]:'a baby'};
 const okKids=v=>(Array.isArray(v)?v:[]).filter(k=>k&&typeof k=='object'&&typeof k.nm=='string'&&k.nm.trim()&&[k.a,k.b].every(n=>Number.isInteger(n)&&n>=0&&n<4)&&k.a<k.b&&Number.isFinite(k.d)).slice(0,KIDS_MAX)
  .map((k,i)=>({id:Number.isInteger(k.id)&&k.id>0?k.id:i+1,nm:clean(k.nm,KID_NAME),a:k.a,b:k.b,d:+k.d,s:(k.s|0)&1023,f:k.f==k.b?k.b:k.a,
-  st:Array.isArray(k.st)&&k.st.length==2&&k.st.every(Number.isFinite)?[+k.st[0],+k.st[1]]:null,sn:Number.isInteger(k.sn)?k.sn:null,x:Number.isFinite(k.x)?k.x:null,y:Number.isFinite(k.y)?k.y:null}));
+  st:Array.isArray(k.st)&&k.st.length==2&&k.st.every(Number.isFinite)?[+k.st[0],+k.st[1]]:null,sn:Number.isInteger(k.sn)?k.sn:null,x:Number.isFinite(k.x)?k.x:null,y:Number.isFinite(k.y)?k.y:null,
+  ho:Array.isArray(k.ho)&&Number.isInteger(k.ho[0])&&k.ho[0]>=0&&k.ho[0]<LEVELS.length&&Number.isInteger(k.ho[1])&&k.ho[1]>=0&&k.ho[1]<N?[k.ho[0],k.ho[1]]:null,aw:!!k.aw}));
 
 // The love menu's option, or why not yet.
 function kidOpt(w,to){if(!(loveOf(w,to)>KID_AT))return null;const n=kidsOf(w,to).length;
@@ -2407,17 +2408,36 @@ function haveKid(from,to,nm){const o=kidOpt(from,to);if(!o||o.locked||!nm)return
  tune([523,659,784,1047]);talk(nm,'(A tiny yawn.) Welcome to the island, '+nm+'! Player '+(a+1)+' and player '+(b+1)+' have a baby. +10 love.');
  moment('kid'+id,'Player '+(a+1)+' and player '+(b+1)+' had a baby, and called them '+nm+'.');hud();save()}
 
-const KID_GROW=[,'took their first wobbly steps. A toddler now!','is a proper child now, full of questions.','is a teenager now. They still hold your hand, when nobody is looking.','is all grown up! They still come everywhere with you.'];
-function kidGrow(){for(const k of G.kids){const s=kidStage(k);if(k.sn==null||s<k.sn){k.sn=s;continue}if(s>k.sn){k.sn=s;tune([523,659,784]);talk(k.nm,k.nm+' '+KID_GROW[s]);moment('kid'+k.id+'-'+s,k.nm+' '+KID_GROW[s]);save()}}}
+const KID_GROW=[,'took their first wobbly steps. A toddler now!','is a proper child now, full of questions.','is a teenager now. They still hold your hand, when nobody is looking.','is all grown up! When you are ready, give them a home of their own: bring them into a house with a bed and pick Move in here.'];
+function kidGrow(){for(const k of G.kids){
+ if(k.ho&&k.ho[0]==LV&&!homeRoom(k.ho[1])){k.ho=null;k.aw=false;tune([392,330]);talk(k.nm,'My home is gone! I will come back with you for now.');save()}
+ const s=kidStage(k);if(k.sn==null||s<k.sn){k.sn=s;continue}if(s>k.sn){k.sn=s;tune([523,659,784]);talk(k.nm,k.nm+' '+KID_GROW[s]);moment('kid'+k.id+'-'+s,k.nm+' '+KID_GROW[s]);save()}}}
 
+// A home: a closed room with a bed in it. A grown child's home is kept as [island, a tile in the room].
+function homeRoom(i){const e=i>=0?enclosure(i):null;return e&&e.cells.some(c=>G.o[c]=='e')?e:null}
+// The room the parent w stands in, if grown-up k could move in there: a home nobody else's child lives in.
+function canMoveIn(w,k){const p=G.p[w];if(!p?.on||inRoom(p))return null;const e=homeRoom(tileOf(p));if(!e)return null;
+ if(G.kids.some(q=>q.ho&&q.ho[0]==LV&&e.cells.includes(q.ho[1])))return null;return e}
+// Where a grown-up at home is: by their bed at night; by day somewhere about the room, a new spot every few seconds of the
+// island clock. The clock is the same on every device, so every screen agrees without being told.
+function homeSpot(k){const e=enclosure(k.ho[1]);if(!e)return null;const bed=e.cells.find(c=>G.o[c]=='e')??k.ho[1];
+ if(isNight())return[cx8(bed),cy8(bed)+2];
+ const open=e.cells.filter(c=>!G.o[c]);if(!open.length)return[cx8(bed),cy8(bed)];
+ const c=open[(Math.floor(G.t/7)+k.id*5)%open.length];return[cx8(c),cy8(c)]}
 // Who a child is with: the parent they follow, or the other one if that one is not here.
 const kidLead=k=>G.p[k.f]?.on?k.f:G.p[k.f==k.a?k.b:k.a]?.on?(k.f==k.a?k.b:k.a):-1;
 let kidT=0;
 function kidAI(dt){const order={};
- for(const k of G.kids){const s=kidStage(k),w=kidLead(k),o=w>=0?G.p[w]:null;k.lead=w;k.hide=false;k.nap=false;k.carried=false;
-  if(k.x==null){k.x=o?o.x:TOWN_X*T+8;k.y=o?o.y:MID*T+14}
+ for(const k of G.kids){const s=kidStage(k);let w=kidLead(k);
+  // A grown-up with a home of their own lives there, unless they are out with a parent who is here to follow.
+  const atHome=!!k.ho&&!k.st&&(!k.aw||w<0);if(atHome)w=-1;
+  const o=w>=0?G.p[w]:null;k.lead=w;k.hide=false;k.nap=false;k.carried=false;
+  if(atHome&&k.ho[0]!=LV){k.hide=true;continue} // at home, on another island
+  const hs=atHome?homeSpot(k):null;
+  if(k.x==null){k.x=hs?hs[0]:o?o.x:TOWN_X*T+8;k.y=hs?hs[1]:o?o.y:MID*T+14}
   let tx=k.x,ty=k.y;
   if(k.st)[tx,ty]=k.st;
+  else if(hs){[tx,ty]=hs;k.spot=isNight()?hs:null}
   else if(o){
    // In a building, a car, on a bike or in the boat: they come too, out of sight.
    if(o.bi>=0||o.pose>=6||inBoat(w)||o.inB){k.x=o.x;k.y=o.y;k.dir=o.dir;k.walk=false;k.hide=true;continue}
@@ -2441,20 +2461,29 @@ const KID_TALK=[,['Up! Up!','Ba! Ball! Ball!','Mine!','(They hand you a very sma
  ['I watered the crops on the way. You are welcome.','Thank you for bringing the colour back. I remember the grey.','I will always come along. Someone has to keep an eye on you two.','Remember when you used to carry me? Now I could carry you.','This island is home because of you.']];
 const KID_HUG=[['(A tiny giggle, and a hand round your finger.)','(Soft baby noises.)','(They fall asleep on your shoulder.)'],['Hug! Big hug!','(They squeeze your leg very hard.)'],['Hugs are the best.','Again! Again!','Can I have a piggyback after?'],['Okay. Okay. Just one. Nobody is looking.','(A quick hug, then they look around.) Thanks.'],['I love you too.','You still give the best hugs.']];
 const KID_COME=['(They snuggle into your arms.)','Coming! Wait for me!','Okay! Race you!','Fine. Coming.','Right behind you.'],KID_STAY=['(They settle into a little basket.)','Stay? Okay. I will be good.','I will stay right here. Promise.','I will be here. Do not forget me.','I will wait here.'];
+const KID_HOMETALK=['Welcome! Mind the plant, it is new.','I made tea. It is mostly hot water, but I made it.','It is quiet here at night. I like it.',
+ 'Stay for dinner? There is bread. Probably.','My own place. I still cannot believe it.','I put a picture of you two up. Do not look, it is embarrassing.'];
+const KID_MOVEIN=['My own place! Thank you. Come and visit, any time.','A home of my own. I will keep it tidy. Mostly.','This is perfect. You did not have to. Thank you.'];
 const kidAt=p=>G.kids.find(k=>!k.hide&&!k.carried&&Math.hypot(k.x-(p.x+DIR[p.dir][0]*12),k.y-(p.y+DIR[p.dir][1]*12))<12);
-function kidTalk(k,w){const s=kidStage(k);talk(k.nm+' ('+kidAbout(k)+')',s==0?'(They blow a little bubble at you.)':KID_TALK[s][rnd(KID_TALK[s].length)],w)}
+function kidTalk(k,w){const s=kidStage(k),L=k.ho&&k.lead<0?KID_HOMETALK:KID_TALK[s];talk(k.nm+' ('+kidAbout(k)+')',s==0?'(They blow a little bubble at you.)':L[rnd(L.length)],w)}
 function openKid(kk,w,k){const i=G.kids.indexOf(k),mum=w==k.a||w==k.b,opts=[{act:0,label:'Hug'}];
- if(mum&&(k.st||k.lead!=w))opts.push({act:1,label:kidStage(k)?'Come with me':'Pick up'});if(mum&&!k.st)opts.push({act:2,label:'Stay here'});opts.push({act:-1,label:'Cancel'});
+ if(mum&&(k.st||k.lead!=w))opts.push({act:1,label:kidStage(k)?'Come with me':'Pick up'});
+ if(mum&&kidStage(k)==4&&canMoveIn(w,k))opts.push({act:3,label:k.ho?'Move in here instead':'Move in here'});
+ if(mum&&k.ho&&k.ho[0]==LV&&k.lead>=0)opts.push({act:4,label:'Go home'});else if(mum&&!k.st&&!(k.ho&&k.lead<0))opts.push({act:2,label:'Stay here'});
+ opts.push({act:-1,label:'Cancel'});
  pick={k:kk,w,to:w,kid:1,kidI:i,opts,sel:0,title:k.nm+', '+kidAbout(k)};beep(560,.03);drawPick()}
 const kidCool={};
-// On the island's own device: a hug, come with me, or stay here.
-function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>2)return;
+// On the island's own device: a hug, come with me, stay here, move in here, or go home.
+function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>4)return;
  const L=G.p[k.lead],close=Math.hypot(k.x-p.x,k.y-p.y)<44||k.carried&&L&&Math.hypot(L.x-p.x,L.y-p.y)<44;if(!close)return;
  const mum=w==k.a||w==k.b,s=kidStage(k);
  if(act==0){talk(k.nm,KID_HUG[s][rnd(KID_HUG[s].length)],w);tell('kidhug',k.x,k.y);kidHeart(k.x,k.y);
   if(mum&&!(kidCool[k.id]>now)){kidCool[k.id]=now+30;G.love[pairKey(k.a,k.b)]=loveOf(k.a,k.b)+1;showLove(k.a,k.b,3,1);tell('love',k.a,k.b,3,1);hud()}return}
  if(!mum)return;
- if(act==1){k.f=w;k.st=null;talk(k.nm,KID_COME[s],w);save();return}
+ if(act==1){k.f=w;k.st=null;k.aw=!!k.ho;talk(k.nm,KID_COME[s],w);save();return}
+ if(act==3){const e=s==4&&canMoveIn(w,k);if(!e)return;k.ho=[LV,e.cells.find(c=>G.o[c]=='e')];k.aw=false;k.st=null;tune([523,659,784,1047]);
+  talk(k.nm,KID_MOVEIN[rnd(KID_MOVEIN.length)],w);moment('kidhome'+k.id,k.nm+' moved into a home of their own, on the '+LEVELS[LV].name+'.');save();return}
+ if(act==4){if(!k.ho||k.ho[0]!=LV)return;k.aw=false;k.st=null;talk(k.nm,'Home I go. Come round for tea some time.',w);save();return}
  k.st=[k.x,k.y];talk(k.nm,KID_STAY[s],w);save()}
 function kidHeart(x,y){if(!calm)bits.push({icon:'heart',x:x-4,y:y-26,vy:-16,t:1})}
 
@@ -2484,7 +2513,7 @@ function roomKids(k,list){for(const kd of G.kids){const w=kd.lead;if(!(w>=0)||kd
  if(!s){list.push([p.ry+.5,()=>drawKid(kd,p.rx,p.ry,w)]);continue}
  const X=p.rx+(j&1?12:-12)+(j>1?(j&1?8:-8):0),Y=p.ry+2;list.push([Y,()=>drawKid(kd,X,Y)])}}
 // The us page: each couple's children.
-const kidLine=(a,b)=>{const ks=kidsOf(a,b);return ks.length?' Children: '+ks.map(k=>k.nm+' ('+kidAbout(k)+')').join(', ')+'.':''};
+const kidLine=(a,b)=>{const ks=kidsOf(a,b);return ks.length?' Children: '+ks.map(k=>k.nm+' ('+kidAbout(k)+(k.ho?', with a home of their own on the '+LEVELS[k.ho[0]].name:'')+')').join(', ')+'.':''};
 
 // ---------- music in the buildings ----------
 // Each town building has its own little theme, played instead of the island's tune while you are inside (the club
