@@ -18,6 +18,10 @@ const P={k:['#1a1628','#1a1628'],w:['#fbf6ea','#d9d6de'],s:['#8f97b8','#8d8a96']
 function greyOf(hex,dark){const n=parseInt(hex.slice(1),16),l=.3*(n>>16)+.59*(n>>8&255)+.11*(n&255),v=Math.round(dark?.45*l+30:.75*l+45);
  return '#'+[v,v-3,v+8].map(c=>Math.max(0,Math.min(255,c)).toString(16).padStart(2,'0')).join('')}
 let LV=0;
+// The road's colours: mortar, cobble, the light on a cobble, kerb. Grey copies as for everything else.
+// Footpath: joints, slab, light, kerb. Cycle track: grit, surface, line, kerb.
+const PATHC={3:['#6c6474','#b9ae9b','#d9cfbb','#4a4257'],4:['#9d927f','#e2d8c3','#f4eddf','#776a59'],5:['#8a4740','#b65a4d','#f6ede6','#5a2d2a']};
+for(const k in PATHC)PATHC[k]=[PATHC[k],PATHC[k].map(c=>greyOf(c))];
 function setPalette(lv){for(const[k,v]of Object.entries(LEVELS[lv].pal))P[k]=Array.isArray(v)?v:[v,greyOf(v,k=='o'||k=='O')]}
 
 // Every sprite lives in one sheet: a colour copy and a grey copy, drawn once at load.
@@ -184,7 +188,12 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
  {id:'e',name:'Bed',cost:{wood:4},tip:'Goes inside a closed room. Two players with over '+100+' love can sleep in it'},
- {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign, gift box or campfire. Place it to choose which'}];
+ {id:'u',name:'Furniture',cost:{wood:2},tip:'A couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe, fireplace, piano, music box, clock, mailbox, bathtub, hammock, wind chimes, sign, gift box or campfire. Place it to choose which'},
+ {id:'P',name:'Road',cost:{stone:1},tip:'A cobbled road, for vehicles. Townsfolk walk around it; you can cross it. Roads side by side join up'},
+ {id:'Q',name:'Footpath',cost:{stone:1},tip:'Paving for people on foot. You walk a little faster on it, and townsfolk like to stroll along it'},
+ {id:'V',name:'Cycle track',cost:{stone:1},tip:'A track for bikes. Townsfolk keep off it; you can cross it'}];
+// The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
+const PATHS={P:3,Q:4,V:5};
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
 const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
  {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}},
@@ -365,7 +374,7 @@ const pack=s=>({boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.ma
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
- if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
+ if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'012345'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
  const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
@@ -508,6 +517,10 @@ const anyoneIn=i=>{const c=new Set();for(const j of roomTries(i)){const e=enclos
 // Under the tide the sand is shallow water: you can still walk it, slowly.
 const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0&&i<N&&G.g[i]==1&&!G.fl[i]&&tideUp()};
 // A player's feet are a 10x6 box centred on x, ending at y.
+// Roads and cycle tracks are for wheels. Townsfolk keep off them (players may cross).
+const wheels=i=>G.fl[i]==3||G.fl[i]==5;
+const npcBlocked=(x,y)=>blocked(x,y)||wheels(at(x,y));
+const npcFree=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(npcBlocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const free=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(blocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const covers=(p,i)=>{const X=i%W*T,Y=(i/W|0)*T;return p.x+5>X&&p.x-5<X+T&&p.y>Y&&p.y-6<Y+T};
 const DIR=[[0,1],[0,-1],[-1,0],[1,0]];
@@ -567,13 +580,15 @@ function townTalk(f,who){
 }
 const townWant=()=>(G.t>=DUSK||isNight())&&!(festDay()&&G.t<NIGHT+40)?(campAt>=0?Math.min(2,homes):0):Math.min(TOWNSFOLK.length,homes+Math.floor(lamps.filter(i=>i%W<ZONE).length/5));
 // A free spot just outside a door, not inside the room.
-function outside(d){const X=d%W,Y=d/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||blocked(x,y))continue;const j=at(x,y);if(!enclosure(j)&&free(cx8(j),cy8(j)))return[cx8(j),cy8(j)]}return null}
+function outside(d){const X=d%W,Y=d/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||npcBlocked(x,y))continue;const j=at(x,y);if(!enclosure(j)&&npcFree(cx8(j),cy8(j)))return[cx8(j),cy8(j)]}return null}
 // True if someone can walk in a straight line from (x0,y0) to (x1,y1): nothing in the way, every few pixels.
-const inSight=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/6);for(let k=1;k<=n;k++)if(!free(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n))return false;return true};
+const inSight=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/6);for(let k=1;k<=n;k++)if(!npcFree(x0+(x1-x0)*k/n,y0+(y1-y0)*k/n))return false;return true};
 // Somewhere to stroll to: a few tiles off, in plain sight, on the coloured part of town if there is any close by.
 function stroll(f){const X=Math.floor(f.x/T),Y=Math.floor((f.y-3)/T);let any=null;
- for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||blocked(x,y))continue;const i=at(x,y);if(!free(cx8(i),cy8(i))||!inSight(f.x,f.y,cx8(i),cy8(i)))continue;
-  if(goal[i])return[cx8(i),cy8(i)];any??=[cx8(i),cy8(i)]}return any}
+ // Standing on a road (laid under them): first, the nearest spot off it.
+ if(wheels(at(X,Y)))for(let r=1;r<6;r++)for(const[dx,dy]of DIR){const x=X+dx*r,y=Y+dy*r;if(inside(x,y)&&!npcBlocked(x,y)&&npcFree(cx8(at(x,y)),cy8(at(x,y))))return[cx8(at(x,y)),cy8(at(x,y))]}
+ for(let k=0;k<10;k++){const x=X+rnd(15)-7,y=Y+rnd(11)-5;if(!inside(x,y)||x>=SEA0-2||npcBlocked(x,y))continue;const i=at(x,y);if(!npcFree(cx8(i),cy8(i))||!inSight(f.x,f.y,cx8(i),cy8(i)))continue;
+  if(G.fl[i]==4||goal[i])return[cx8(i),cy8(i)];any??=[cx8(i),cy8(i)]}return any}
 function townTick(dt){
  if((townT-=dt)<=0){townT=2;campAt=campNow();const want=townWant(),here=town.filter(f=>!f.out);
   const doors=[];for(let i=0;i<N;i++)if(G.o[i]=='d'&&i%W<ZONE)doors.push(i);
@@ -591,7 +606,9 @@ function townTick(dt){
   if(Math.hypot(f.tx-f.x,f.ty-f.y)<=1.5){if(f.path?.length)follow(f,f.path);else if(f.goSit>=0){npcSit(f);continue}}
   const dx=f.tx-f.x,dy=f.ty-f.y,m=Math.hypot(dx,dy);
   if(m>1.5){const s=18*dt,nx=f.x+dx/m*s,ny=f.y+dy/m*s,ox=f.x,oy=f.y;f.walk=true;f.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);
-   if(free(nx,ny)){f.x=nx;f.y=ny}else if(free(nx,f.y))f.x=nx;else if(free(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}
+   // Caught on a road (one laid under them): any free way off it will do.
+   const ok=npcFree(f.x,f.y)?npcFree:free;
+   if(ok(nx,ny)){f.x=nx;f.y=ny}else if(ok(nx,f.y))f.x=nx;else if(ok(f.x,ny))f.y=ny;else{f.tx=f.x;f.ty=f.y;f.wait=.5}
    // Up against a wall, only creeping along it: give up on that spot and pick another soon.
    if(Math.hypot(f.x-ox,f.y-oy)<s*.4){if((f.stuck=(f.stuck||0)+dt)>.5){f.stuck=0;f.tx=f.x;f.ty=f.y;f.walk=false;f.wait=.5+Math.random();f.path=null;f.goSit=-1}}else f.stuck=0}
   else{f.walk=false;if(!f.out&&campAt>=0){campTo(f,dt);continue}f.camp=false;if((f.wait-=dt)<0){f.wait=2+Math.random()*5;if(!f.out&&Math.random()<.25&&visit(f))continue;const t=stroll(f);if(t){f.tx=t[0];f.ty=t[1]}}}
@@ -830,7 +847,7 @@ function hit(p,who){
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
  if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
- if(!o){if(G.fl[i]&&!anyoneOn(i)){const k=G.fl[i];G.fl[i]=0;pop(i,k==2?'seed':'wood',1);beep(180,.08);changed()}return}
+ if(!o){if(G.fl[i]&&!anyoneOn(i)){const k=G.fl[i];G.fl[i]=0;pop(i,k==2?'seed':k>=3?'stone':'wood',1);beep(180,.08);changed()}return}
  if(o=='e'&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
  // A locked door: from inside, it says how to unlock it; from outside it only knocks, unless nobody is in there.
  if(locked(i)){
@@ -864,12 +881,15 @@ function canPlace(p,it){
  if(isWall(it.id)&&G.o[i]==it.id)return ht(i)<MAXH;
  if(isWall(it.id)&&G.rf[i]&&!edgeOf(G.o[i]))return false;
  if(G.o[i]&&G.o[i]!='S')return false;
+ // Roads and cycle tracks are kept clear for wheels: nothing is built on them.
+ if(wheels(i)&&!PATHS[it.id])return false;
  if(solidObj(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
  if(it.id=='e')return !G.o[i]&&!!enclosure(i)&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i);
- if(it.id=='F')return G.fl[i]!=1&&!solidObj(G.o[i]);
- if(it.id=='L')return G.fl[i]!=2&&G.g[i]>0&&!solidObj(G.o[i]);
- if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1;
+ if(it.id=='F')return G.fl[i]!=1&&G.fl[i]<3&&!solidObj(G.o[i]);
+ if(it.id=='L')return G.fl[i]!=2&&G.fl[i]<3&&G.g[i]>0&&!solidObj(G.o[i]);
+ if(PATHS[it.id])return G.fl[i]<3&&!G.rf[i]&&!anyoneOn(i);
+ if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1&&G.fl[i]<3;
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
 }
 function place(p,style){
@@ -886,6 +906,7 @@ function place(p,style){
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p));moment('roof'+LV,'The first roof went on, on the '+LEVELS[LV].name+'.')}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
+ else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+['road','footpath','cycle track'][k-3]+' was laid, on the '+LEVELS[LV].name+'.')}
  else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
  delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');
  if(it.id=='G'){const w=G.p.indexOf(p);if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w];talk('Gift','Wrapped and ready. Someone else can open it: they face it and press the love key.',w)}
@@ -1255,7 +1276,7 @@ $('peace').onclick=e=>{e.currentTarget.blur();if(guest()){hint('Only the host ca
 // They find the way a tile at a time, round walls and through doors.
 function pathFind(s,goal){if(s<0)return null;const prev=new Int16Array(N).fill(-2);prev[s]=-1;const q=[s];
  for(let h=0;h<q.length;h++){const c=q[h];if(c!=s&&goal(c)){const p=[];for(let k=c;k!=s;k=prev[k])p.push(k);return p.reverse()}
-  const X=c%W,Y=c/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||x>=SEA0)continue;const j=at(x,y);if(prev[j]!=-2||blocked(x,y))continue;prev[j]=c;q.push(j)}}
+  const X=c%W,Y=c/W|0;for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||x>=SEA0)continue;const j=at(x,y);if(prev[j]!=-2||npcBlocked(x,y))continue;prev[j]=c;q.push(j)}}
  return null}
 const follow=(f,path)=>{f.path=path;const j=path.shift();if(j!=null){f.tx=cx8(j);f.ty=cy8(j)}};
 function visit(f){if(town.filter(q=>q.sit>=0||q.goSit>=0).length>=2)return false;
@@ -1837,7 +1858,7 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -1999,7 +2020,7 @@ function update(dt){
   p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
   if(!free(p.x,p.y)){home(p);if(tideUp())hint('The tide washed you back to the middle.');return} // someone built on this spot, or the sea came in
   let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
-  const s=72*dt/(vx&&vy?1.414:1)*(wading(p)?.5:1);
+  const s=72*dt/(vx&&vy?1.414:1)*(wading(p)?.5:onFootpath(p)?1.25:1);
   // Two players on one keyboard share one view, so neither can walk further than a screen from the other.
   if(vx&&!leash(w,p.x+vx*s))vx=0;
   if(vy&&!leash(w,p.x,p.y+vy*s))vy=0;
@@ -2070,6 +2091,19 @@ function ring(cam,camy){const RW=GW_*T,RH=GH_*T,sx=cam%RW,sy=camy%RH,w1=Math.min
  cx.drawImage(ground,sx,sy,w1,h1,0,0,w1,h1);
  if(w1<VW)cx.drawImage(ground,0,sy,VW-w1,h1,w1,0,VW-w1,h1);
  if(h1<VH){cx.drawImage(ground,sx,0,w1,VH-h1,0,h1,w1,VH-h1);if(w1<VW)cx.drawImage(ground,0,0,VW-w1,VH-h1,w1,h1,VW-w1,VH-h1)}}
+// Paths (road, footpath, cycle track): drawn in code, in colour or grey, with a kerb on the sides that do not join the same kind.
+// Half coloured, the colour comes in square by square, the same way as the sprites.
+const pathAt=(x,y)=>inside(x,y)?G.fl[at(x,y)]:0,onFootpath=p=>pathAt(Math.floor(p.x/T),Math.floor((p.y-3)/T))==4;
+function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>pathAt(a,b)==kind){const[mo,st,hi,ed]=PATHC[kind][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);
+ if(kind==3)for(let r=0;r<4;r++){const off=(r+(x^y)&1)*3;for(let k=-1;k<3;k++){const a=Math.max(0,k*6+off+1),b=Math.min(16,k*6+off+6);if(b<=a)continue;c.fillStyle=st;c.fillRect(X+a,Y+r*4+1,b-a,3);c.fillStyle=hi;c.fillRect(X+a,Y+r*4+1,Math.min(2,b-a),1)}}
+ // Footpath: four square slabs.
+ if(kind==4)for(const[a,b]of[[1,1],[9,1],[1,9],[9,9]]){c.fillStyle=st;c.fillRect(X+a,Y+b,6,6);c.fillStyle=hi;c.fillRect(X+a,Y+b,6,1);c.fillRect(X+a,Y+b,1,6)}
+ // Cycle track: red, with a dashed white line the way it runs.
+ if(kind==5){c.fillStyle=st;c.fillRect(X+1,Y+1,14,14);const h=join(x-1,y)||join(x+1,y),v=join(x,y-1)||join(x,y+1);c.fillStyle=hi;
+  if(h||!v){c.fillRect(X+1,Y+7,5,2);c.fillRect(X+10,Y+7,5,2)}if(v){c.fillRect(X+7,Y+1,2,5);c.fillRect(X+7,Y+10,2,5)}}
+ c.fillStyle=ed;if(!join(x,y-1))c.fillRect(X,Y,16,1);if(!join(x,y+1))c.fillRect(X,Y+15,16,1);if(!join(x-1,y))c.fillRect(X,Y,1,16);if(!join(x+1,y))c.fillRect(X+15,Y,1,16)}
+function pathTile(c,X,Y,x,y,t,kind){if(t>=1){pathArt(c,X,Y,x,y,0,kind);return}pathArt(c,X,Y,x,y,1,kind);if(t<=0)return;
+ c.save();c.beginPath();for(let k=0;k<16;k++)if(ORDER[k]<t*16)c.rect(X+k%4*4,Y+(k>>2)*4,4,4);c.clip();pathArt(c,X,Y,x,y,0,kind);c.restore()}
 const dirty=new Uint8Array(N).fill(1),was=new Uint16Array(N),ripple=new Uint8Array(N);let hadFoes=false,rippleT=0;
 const repaintAll=()=>{dirty.fill(1);settling=true};
 const GR=[S.grass,S.grass,S.grass2,S.grass,S.grass3,S.grass,S.grass4,S.grass2];
@@ -2080,6 +2114,7 @@ function paint(i){
  const x=i%W,y=i/W|0;if(x<gwx||x>=gwx+GW_||y<gwy||y>=gwy+GH_)return;
  const X=x%GW_*T,Y=y%GH_*T,g=ground_(i),t=tint[i],o=G.o[i];held[x%GW_+y%GH_*GW_]=i;
  if(G.fl[i]==1)put(gx,S.floor,X,Y,t);
+ else if(G.fl[i]>=3)pathTile(gx,X,Y,x,y,t,G.fl[i]);
  else{
   put(gx,g==0?(ripple[i]?S.water2:S.water):g==1?S.sand:GR[mix(x,y)],X,Y,t);
   if(g<2){const k=g?'g':'f',on=v=>g?v==2:v>0;
@@ -2359,6 +2394,7 @@ function draw(){
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
    else if(id=='u')drawFurn(cx,piece(p).id,X,Y-8,0);
    else if(id=='i')drawInner(cx,X,Y-8,0,0);
+   else if(PATHS[id])pathArt(cx,X,Y,i%W,i/W|0,0,PATHS[id]);
    else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);

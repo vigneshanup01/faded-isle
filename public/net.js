@@ -151,7 +151,7 @@ function receive(d){
  if(m.k=='b'&&Array.isArray(m.b)){G.book=okBook(m.b);if($('book').open)showBook()}
 }
 // Everything from the network is checked before use: it is another person's data.
-function setTile(i,c){const L=CODES.length;if(!num(c,0,L*9-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
+function setTile(i,c){const L=CODES.length;if(!num(c,0,L*18-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
 function readStats(m){
  const arr=v=>Array.isArray(v)?v.slice(0,12):[],keep=(list,test,make)=>list.find(test)||make();
  RES.forEach((k,n)=>G.inv[k]=Math.max(0,m.inv?.[n]|0));G.day=m.day|0;G.won=!!m.won;G.step=Math.max(0,Math.min(4,m.step|0));G.harvest=m.hv|0;
