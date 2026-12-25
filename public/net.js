@@ -144,7 +144,7 @@ function receive(d){
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
   if(e[0]=='end')ending();
   if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5||e[3]==8))askIn[net.slot]={from:e[1],kind:e[3],t:now};
-  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,16))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
+  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,17))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
   if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,75))pianoNote(e[1],e[2]|0)}
@@ -197,7 +197,7 @@ function fromGuest(v){
   if(kind=='b'){const f=foes.find(f=>f.id==a);if(f&&f.by<0)f.by=s}
   if(kind=='e'&&G.inv.food>0){G.inv.food--;hud()}
   if(kind=='r'&&OUT[b])resolve(a,s,OUT[b]);
-  if(kind=='a'&&(a==7?b<PILLOW.length:(a<=6||a==8)&&b<=3))loveAct(s,a,b);
+  if(kind=='a'&&(a==7?b<PILLOW.length:(a<=6||a==8||a==9)&&b<=3))loveAct(s,a,b);
   if(kind=='c')cozy(s,a,b);
   if(kind=='v')fly(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}

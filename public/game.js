@@ -264,7 +264,8 @@ const isWall=o=>o=='w'||o=='s',edgeOf=o=>o=='w'||o=='s'||o=='d';
 const ht=i=>isWall(G.o[i])?Math.max(1,G.h[i]|0):0;
 const LOVE_KEY=['KeyE','KeyL'],KISS_AT=10,ASK_T=10,LOVE_NEAR=30;
 const LOVE_ACTS=['Hold hands','Hug','Kiss'],LOVE_PTS=[1,3,5];
-const SLEEP_AT=100; // two players can share a bed once they have more love than this
+// Two players can share a bed once they have more love than SLEEP_AT; a cheeky spank, with no asking, once they have more than SPANK_AT.
+const SLEEP_AT=100,SPANK_AT=150;
 // Pillow talk: in bed, the two of you take turns. One picks a question from three, the other picks one of three answers.
 // Each of you answers three, and then you fall asleep. Six questions a night: each night offers all eighteen once.
 const PILLOW_EACH=3,PILLOW_STEPS=PILLOW_EACH*2*2;
@@ -954,7 +955,7 @@ function useLove(p,w,k){
 function openPick(k,w,to){
  const love=loveOf(w,to);
  const opts=[{act:holding(w,to)?4:0,label:holding(w,to)?'Let go':'Hold hands'},{act:1,label:'Hug'},
-  {act:2,label:love>=KISS_AT?'Kiss':'Kiss ('+KISS_AT+' love)',locked:love<KISS_AT}];
+  {act:2,label:love>=KISS_AT?'Kiss':'Kiss ('+KISS_AT+' love)',locked:love<KISS_AT},{act:9,label:love>SPANK_AT?'Spank':'Spank (over '+SPANK_AT+' love)',locked:love<=SPANK_AT,spank:1}];
  // Next to a free bed, the two of you can sleep, once you have more than SLEEP_AT love.
  if(bedNear(w)>=0||bedNear(to)>=0)opts.push({act:5,label:love>SLEEP_AT?'Sleep':'Sleep (over '+SLEEP_AT+' love)',locked:love<=SLEEP_AT,sleep:1});
  if(G.meal>0)opts.push({act:8,label:teaParty(w,to)?'Have a tea party':picnic(w,to)?'Have a picnic':'Share a meal'});
@@ -1007,7 +1008,7 @@ function choosePick(){
  if(pick.pillow){closePick();const a=o.act==6?6:7,b=o.act==6?0:o.i;guest()?send('a',p,a,b):loveAct(w,a,b);return}
   if(pick.furn){closePick();if(o.st>=0){p.it=ITEMS.findIndex(t=>t.id=='u');p.fu=o.st;hud();usePlace(p,w,null)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
- if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
+ if(o.locked){beep(90,.1);hint(o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
  closePick();if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
  if(o.act<3||o.act==5||o.act==8)hint('You asked player '+(to+1)+'. Waiting for a yes...');
@@ -1026,6 +1027,8 @@ function loveAct(from,act,to){
  if(act==4){hands=hands.filter(h=>!(h.includes(from)&&h.includes(to)));showLove(from,to,4,0);tell('love',from,to,4,0);return}
  if(gap(from,to)>LOVE_NEAR+12)return;
  if(act==3){const n=asks.findIndex(q=>q.from==to&&q.to==from&&now-q.t<ASK_T);if(n<0)return;const kind=asks[n].kind;asks.splice(n,1);doLove(to,from,kind);return}
+ // A cheeky spank is not asked for: once you have the love, it just happens.
+ if(act==9){if(loveOf(from,to)>SPANK_AT)doLove(from,to,9);return}
  if((act>2&&act!=5&&act!=8)||(act==2&&loveOf(from,to)<KISS_AT))return;
  if(act==8&&!(G.meal>0))return;
  if(act==5&&!canSleep(from,to))return;
@@ -1044,6 +1047,8 @@ function doLove(a,b,kind){
   moment((tea?'tea':pic?'pic':'m')+key,'Player '+(a+1)+' and player '+(b+1)+(tea?' had a tea party.':pic?' had a picnic on a rug.':' shared a meal.'));hud();save();return}
  if(kind==5){if(!canSleep(a,b))return;const bed=bedNear(a)>=0?bedNear(a):bedNear(b);hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));
   G.sleep.push([a,b,bed,0,-1]);sleepT=0;moment('s'+key,'Player '+(a+1)+' and player '+(b+1)+' fell asleep side by side for the first time.');showLove(a,b,5,0);tell('love',a,b,5,0);hud();return}
+ // A cheeky spank, once they said yes: a smack, a jump, +1 love (once every 20 seconds).
+ if(kind==9){const n=now-(cool['9'+key]??-99)>20?1:0;cool['9'+key]=now;if(n)G.love[key]=loveOf(a,b)+n;showLove(a,b,17,n);tell('love',a,b,17,n);hud();save();return}
  if(kind==0&&!holding(a,b)){hands=hands.filter(h=>!h.includes(a)&&!h.includes(b));hands.push([a,b]);cool['h'+key]=now}
  const counts=kind==0||now-(cool[kind+key]??-99)>20;if(kind)cool[kind+key]=now;
  const n=counts?LOVE_PTS[kind]:0;if(n)G.love[key]=loveOf(a,b)+n;
@@ -1057,6 +1062,9 @@ function showLove(a,b,kind,n){
  if(kind==5){tune([392,330,262]);if(mine.includes(a)||mine.includes(b))hint('You both lie down. Talk a while: each of you asks three questions and answers three. When everyone has, the night goes by.');return}
  if(kind==6){if(mine.includes(a)||mine.includes(b))hint('You got up.');return}
  if(kind==1||kind==2)fx.push({a,b,kind,t:kind==1?1.4:1.6});
+ if(kind==17){fx.push({a,b,kind,t:.45});beep(180,.05,0,.06,'square');beep(1900,.03,0,.03,'square');tune([880,1175]);
+  if(!calm){for(let k=0;k<5;k++)bits.push({x:Bp.x-1+(k-2)*3,y:Bp.y-12,vx:(k-2)*24,vy:-34-(k&1)*10,g:140,t:.45,c:'y'});for(let k=0;k<2;k++)bits.push({icon:'heart',x:Bp.x-8+k*8,y:Bp.y-30,vy:-16,t:.9+k*.15})}
+  if(mine.includes(b))hint('Player '+(a+1)+' gave you a cheeky spank!'+(n?' +'+n+' love.':''));else if(mine.includes(a))hint('You gave player '+(b+1)+' a cheeky spank.'+(n?' +'+n+' love.':''));return}
  const x=(A.x+Bp.x)/2,y=Math.min(A.y,Bp.y)-24,tick=kind==3||kind==7||kind==8||kind==12||kind==15,many=kind==2?6:kind==1?4:tick?1:kind>=9?4:2;
  if(!calm||tick)for(let k=0;k<many;k++)bits.push({icon:'heart',x:x-4+(k-(many-1)/2)*7,y:y+(k%2)*3,vy:-14-(k%3)*3,t:1+k*.12});
  if(kind<3)tune(kind==2?[659,784,988]:kind==1?[523,659]:[523,587]);else if(kind>=9&&kind!=12&&kind!=15)tune([523,659,784]);
@@ -1119,7 +1127,8 @@ const PETTED=['# leans into your hand.','# makes a happy little noise.','# does 
 const VISITS=['Mind if I sit a while? What a lovely place.','I was passing, and the door was open. Cosy in here.','Just resting my feet. Carry on.','I could get used to this chair.','Nice room. Very you.'];
 let fishing={},star=null,glows=[],noteAt=-1,noteBy=0,cozyT=0;
 // Who sits on seat i: a player ({w}) or a townsperson ({f}).
-// Who is in a bathtub: it fits two.
+// A bathtub and a couch fit two; a chair, one.
+const TWO={A:1,c:1};
 const bathers=i=>[0,1,2,3].filter(w=>{const p=G.p[w];return p.on&&p.pose==1&&!p.zz&&tileOf(p)==i});
 function sitterAt(i){for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.pose==1&&!p.zz&&tileOf(p)==i)return{w}}for(const f of town)if(f.sit==i)return{f};return null}
 const onRug=p=>G.o[tileOf(p)]=='g';
@@ -1161,10 +1170,10 @@ function useThing(p,w,k){
 function openPal(k,w,f){const n=petName(f);
  pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:-5,label:'Name'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
 function sitDown(p,w,i){
- const tub=G.o[i]=='A',s=sitterAt(i),with_=tub&&s?.w!=null&&bathers(i).length==1?s.w:-1;
- if(s&&with_<0){beep(90,.1);hint(tub?'The bath is full.':'Someone is sitting there.');return}
+ const tub=G.o[i]=='A',s=sitterAt(i),with_=TWO[G.o[i]]&&s?.w!=null&&bathers(i).length==1?s.w:-1;
+ if(s&&with_<0){beep(90,.1);hint(tub?'The bath is full.':G.o[i]=='c'&&s.w!=null?'The couch is full.':'Someone is sitting there.');return}
  p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=1;p.dir=0;p.walk=false;beep(392,.05);
- hint(with_>=0?'You climb in with player '+(with_+1)+'. Bubbles everywhere.'+(LV==5?' It warms you right up.':'')+' Move to get out.':G.o[i]=='A'?'A warm bath, with bubbles. There is room for two.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'. Sit next to someone a while and love grows. Move to get up.')}
+ hint(with_>=0&&!tub?'You sit down next to player '+(with_+1)+(tvNear(i)?', and the TV comes on':'')+'. Love grows while you sit together. Move to get up.':with_>=0?'You climb in with player '+(with_+1)+'. Bubbles everywhere.'+(LV==5?' It warms you right up.':'')+' Move to get out.':G.o[i]=='A'?'A warm bath, with bubbles. There is room for two.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'.'+(G.o[i]=='c'?' There is room for two.':'')+' Sit next to someone a while and love grows. Move to get up.')}
 function standUp(p){
  if(p.pose==1||p.pose==2&&G.o[tileOf(p)]=='H'){const s=p.sx!=null&&free(p.sx,p.sy)?[p.sx,p.sy]:freeNear(p.x,p.y+16);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}else home(p)}
  if(p.pose==3)delete fishing[G.p.indexOf(p)];
@@ -1500,7 +1509,7 @@ function cosyPick(seats){const w=seats.map(i=>{const e=enclosure(i);return 1+(e?
 // ---------- cosy drawing ----------
 // Someone on a couch or chair: the top half of them, then the front of the seat over their legs.
 function seated(i,o,X,Y,m){const s=sitterAt(i);if(!s)return;
- if(s.w!=null){const ws=o=='A'?bathers(i):[s.w];ws.forEach((w,k)=>{const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X+(ws.length>1?k*8-4:0),Y+(o=='c'?2:o=='A'?4:-1),16,13)})}else drawNpc(s.f,Y+(o=='c'?17:14));
+ if(s.w!=null){const ws=TWO[o]?bathers(i):[s.w];ws.forEach((w,k)=>{const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X+(ws.length>1?k*8-4:0),Y+(o=='c'?2:o=='A'?4:-1),16,13)})}else drawNpc(s.f,Y+(o=='c'?17:14));
  cx.save();cx.beginPath();cx.rect(X,Y+(o=='c'?14:13),16,11);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore();if(o=='A')bubbles(X,Y);if(s.w!=null&&napping(G.p[s.w]))hammockZs(X+2,Y+10)}
 // A TV comes on while someone sits close by. Four little shows, in turn: the sea, a heart, a fish, the night sky.
 const tvNear=i=>{const x=cx8(i),y=cy8(i);for(const p of G.p)if(p.on&&p.pose==1&&Math.hypot(p.x-x,p.y-y)<72)return true;return town.some(f=>f.sit>=0&&Math.hypot(f.x-x,f.y-y)<72)};
