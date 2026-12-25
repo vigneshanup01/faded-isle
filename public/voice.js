@@ -122,17 +122,22 @@ function voiceTick(){
  voice.meTalk=voice.on&&loudness(voice.me)>TALK;
  const me=G.p[net.slot];
  for(const s in voice.peers){const pr=voice.peers[s],p=G.p[s];if(!pr.el)continue;
-  const d=Math.hypot(p.x-me.x,p.y-me.y),g=d<=NEAR?1:d>=FAR?0:1-(d-NEAR)/(FAR-NEAR);
+  const d=hearGap(me,p),g=d<=NEAR?1:d>=FAR?0:1-(d-NEAR)/(FAR-NEAR);
   // Glide towards the new volume, so walking away fades out instead of stepping down.
   let v=pr.g<0?g*g:pr.g+(g*g-pr.g)*.25;if(Math.abs(v-g*g)<.01)v=g*g;if(Math.abs(v-pr.g)>.002){pr.g=v;pr.el.volume=Math.max(0,Math.min(1,v))}
   pr.talk=g>0&&loudness(pr.m)>TALK}
 }
+// Walls keep sound in: two in the same building hear each other by where they stand in the room,
+// and nobody hears through a wall from outside or from another building.
+function hearGap(a,b){const ia=inRoom(a),ib=inRoom(b);
+ if(ia&&ib)return a.bi==b.bi&&a.bi>=0?Math.hypot(a.rx-b.rx,a.ry-b.ry):FAR;
+ return ia||ib?FAR:Math.hypot(a.x-b.x,a.y-b.y)}
 const voiceBusy=()=>voice.on&&(voice.meTalk||Object.values(voice.peers).some(p=>p.talk));
 
 // A tiny mic over everyone with their mic on, and sound marks beside whoever is talking and can be heard.
 function voiceDraw(){
  if(!net.role)return;
- for(let s=0;s<4;s++){const p=G.p[s];if(!p.on||underRoof(p))continue;
+ for(let s=0;s<4;s++){const p=G.p[s];if(!p.on||underRoof(p)||inRoom(p))continue;
   const mine_=s==net.slot,on=mine_?voice.on:voice.mics.has(s);if(!on)continue;
   const talk=mine_?voice.meTalk:voice.peers[s]?.talk,x=Math.round(p.x),y=Math.round(p.y-24);
   cx.fillStyle=PC[s];cx.fillRect(x-1,y,3,4);cx.fillRect(x-2,y+3,1,1);cx.fillRect(x+2,y+3,1,1);cx.fillRect(x,y+5,1,1);

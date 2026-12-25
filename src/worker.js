@@ -21,7 +21,9 @@ export default {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     // Only pages served from this site may connect.
     const origin = req.headers.get("Origin");
-    if (!origin || new URL(origin).host !== url.host) return new Response("Forbidden", { status: 403 });
+    let host = null;
+    try { host = new URL(origin).host; } catch {} // "null" and other odd origins are refused, not a crash
+    if (!origin || host !== url.host) return new Response("Forbidden", { status: 403 });
     return env.ROOMS.getByName(m[1]).fetch(req);
   },
 };

@@ -48,7 +48,7 @@ function leave(){
  const ws=net.ws,h=net.home;net.want=null;net.ws=null;try{ws?.close(1000)}catch{}
  net.timer?.terminate();const played=net.role;
  Object.assign(net,{role:null,home:null,ready:false,timer:null});mine=[0,1];down[0]=[];down[1]=[];B=null;closeSay();
- if(played){if(h){let s=null;try{s=JSON.parse(h)}catch{}load(s)}else{for(const i of[1,2,3])G.p[i].on=false;for(const f of foes)if(f.by>0)f.by=-1}}
+ if(played){if(h){let s=null;try{s=JSON.parse(h)}catch{}load(s);holAt=-1}else{for(const i of[1,2,3])G.p[i].on=false;for(const f of foes)if(f.by>0)f.by=-1}}
  $('chatlog').replaceChildren();$('chatin').value='';
  hands=[];asks=[];askIn={};closePick();if(typeof voiceReset=='function')voiceReset();
  hud();netUI();status('');
@@ -101,7 +101,7 @@ function promote(left,here){
  for(const f of G.pals)f.wait=1;hp={};net.tiles=null;recolour();sendWorld();talk('Online','Player '+(left+1)+' left. The island carries on.');hud();netUI();
 }
 const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv:G.harvest,fed:G.fed,on:G.p.map(p=>p.on?1:0),
- fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1,f.bi>=0?f.bi:-1]),us:G.us,bn:band,kd:G.kids.map(k=>[k.id,k.nm,k.a,k.b,Math.round(k.d*1000)/1000,k.s,k.f,k.st?[k.st[0]|0,k.st[1]|0]:0]),mu:museumBits(),
+ fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1,f.bi>=0?f.bi:-1]),us:G.us,bn:band,kd:G.kids.map(k=>[k.id,k.nm,k.a,k.b,Math.round(k.d*1000)/1000,k.s,k.f,k.st?[k.st[0]|0,k.st[1]|0]:0]),mu:museumBits(),born:G.born,
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
  ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0),ve:(G.veh||[]).map(v=>[v.k,v.x|0,v.y|0,v.d,v.c,v.by]),bd:(G.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0]),bi:G.p.map(p=>p.bi>=0?p.bi:-1)});
@@ -156,14 +156,15 @@ function receive(d){
 // Everything from the network is checked before use: it is another person's data.
 function setTile(i,c){const L=CODES.length;if(!num(c,0,L*21-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
 function readStats(m){
- const arr=v=>Array.isArray(v)?v.slice(0,12):[],keep=(list,test,make)=>list.find(test)||make();
+ // Twelve of most things is plenty; villagers are one per room, so the island itself is their limit.
+ const arr=(v,n=12)=>Array.isArray(v)?v.slice(0,n):[],keep=(list,test,make)=>list.find(test)||make();
  RES.forEach((k,n)=>G.inv[k]=Math.max(0,m.inv?.[n]|0));G.day=m.day|0;G.won=!!m.won;G.step=Math.max(0,Math.min(4,m.step|0));G.harvest=m.hv|0;
  G.fed={};for(const k in FOLK)if(num(m.fed?.[k],0,1e6))G.fed[k]=m.fed[k];
  G.p.forEach((p,i)=>{const on=!!m.on?.[i];if(on&&!p.on)p.jump=true;p.on=on});
  foes=arr(m.fo).filter(e=>Array.isArray(e)&&FKIND[e[1]]).map(e=>{const f=keep(foes,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true}));f.kind=FKIND[e[1]];f.by=B&&B.id==f.id?net.slot:e[2]|0;return f});
  const oldF=folk,oldP=G.pals;
- folk=arr(m.fk).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
- town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;const bi=num(e[3],0,BLD.length-1)?e[3]|0:-1;if(bi!=f.bi)f.vn=null;f.bi=bi;return f});G.us=okUs(m.us);band={};if(m.bn&&typeof m.bn=='object'&&!Array.isArray(m.bn))for(const k in m.bn)if(hasBand(+k)&&num(m.bn[k],0,GENRES.length-1))band[k]=m.bn[k]|0;{const old=G.kids||[];G.kids=okKids(arr(m.kd).filter(Array.isArray).map(e=>({id:e[0],nm:e[1],a:e[2],b:e[3],d:e[4],s:e[5],f:e[6],st:Array.isArray(e[7])?e[7]:null}))).map(k=>{const o=old.find(q=>q.id==k.id);if(o){k.x=o.x;k.y=o.y;k.dir=o.dir;k.spot=o.spot;k.napT=o.napT;k.sn=o.sn}return k})}G.mu=num(m.mu,0,255)?m.mu|0:0;
+ folk=arr(m.fk,N).filter(e=>Array.isArray(e)&&Object.hasOwn(FOLK,e[0])&&num(e[1],0,N-1)).map(e=>keep(oldF,f=>f.base==e[1]&&f.kind==e[0],()=>({kind:e[0],base:e[1],home:e[1],open:[e[1]],n:0,wait:1,x:cx8(e[1]),y:cy8(e[1]),jump:true})));
+ town=arr(m.tw).filter(e=>Array.isArray(e)&&TOWNSFOLK[e[1]]).map(e=>{const f=keep(town,f=>f.id==e[0],()=>({id:e[0]|0,x:-20,y:-20,jump:true,n:0,dir:0}));f.k=e[1]|0;f.sit=num(e[2],0,N-1)?e[2]|0:-1;const bi=num(e[3],0,BLD.length-1)?e[3]|0:-1;if(bi!=f.bi)f.vn=null;f.bi=bi;return f});G.us=okUs(m.us);band={};if(m.bn&&typeof m.bn=='object'&&!Array.isArray(m.bn))for(const k in m.bn)if(hasBand(+k)&&num(m.bn[k],0,GENRES.length-1))band[k]=m.bn[k]|0;{const old=G.kids||[];G.kids=okKids(arr(m.kd).filter(Array.isArray).map(e=>({id:e[0],nm:e[1],a:e[2],b:e[3],d:e[4],s:e[5],f:e[6],st:Array.isArray(e[7])?e[7]:null}))).map(k=>{const o=old.find(q=>q.id==k.id);if(o){k.x=o.x;k.y=o.y;k.dir=o.dir;k.spot=o.spot;k.napT=o.napT;k.sn=o.sn}return k})}G.mu=num(m.mu,0,255)?m.mu|0:0;if(typeof m.born=='string'&&/^\d{4}-\d\d-\d\d$/.test(m.born)&&m.born!=G.born){G.born=m.born;holAt=-1} // the island's birthday is the host's island's
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
@@ -206,7 +207,8 @@ function fromGuest(v){
   if(kind=='v')fly(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}
 }
-const buf=new DataView(new ArrayBuffer(1024));
+// Room for everyone's position: 4 bytes each (villagers included, however many rooms there are), and 5 a player.
+const buf=new DataView(new ArrayBuffer(4*N+64));
 function netTick(dt){
  if(typeof voiceTick=='function')voiceTick(dt);
  if(!net.role)return;

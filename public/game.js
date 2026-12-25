@@ -943,7 +943,7 @@ function useHit(p,w,k){
  const f=near(foes,p,f=>f.kind=='boss'?22:16);
  if(f){
   if(f.kind=='boss'){
-   if(G.beat.includes(w)){hint('You already calmed it. Now it is player '+(stillToFace()[0]+1)+'\'s turn.');return}
+   if(G.beat.includes(w)){const l=stillToFace();hint(l.length?'You already calmed it. Now it is player '+(l[0]+1)+'\'s turn.':'You already calmed it.');return}
    if(G.tired.includes(w)){hint('You are worn out. Try again tomorrow night.');return}
    if(f.by>=0){hint('Player '+(f.by+1)+' is facing it. Wait your turn.');return}}
   if(f.by<0)startBattle(f,w);return}
@@ -1199,6 +1199,8 @@ function handsTick(){
 // with nobody close by, you lie down. With nothing to use and someone next to you, it opens the love menu.
 const SEAT={c:1,h:1,A:1},MEAL_MAX=9,NOTE_MAX=80,NOTES_MAX=24,BOOK_MAX=60;
 const FESTS=['Blossom Fair','Lantern Night','Harvest Supper','Winter Lights'];
+// Only the first island has seasons; the festival on the others is the lantern one.
+const festName=()=>LV?FESTS[1]:FESTS[season()];
 const WISHES=['another night just like this one','a little house by the sea','the whole island in colour','that this never ends','warm socks, all winter','more shooting stars, just like that one','that everyone you love is happy'];
 const THANKS=['Still warm! You are too kind.','Oh, I have not had a proper meal in ages.','You cooked this? It smells like home.','For me? I will eat it on the pier.','Mm. Do not tell anyone, but this beats my cooking.'];
 const PETTED=['# leans into your hand.','# makes a happy little noise.','# does a small spin.','# would like that again, please.','# closes its eyes and hums.'];
@@ -1312,6 +1314,7 @@ function moment(key,text){if(!G||guest())return;if(key){if(G.seen[key])return;G.
 function showBook(){showUs();$('booklist').replaceChildren(...G.book.slice().reverse().map(e=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent='Day '+e[0]+', '+SEASONS[e[1]]+'. ';li.append(b,e[2]);return li}));$('bookempty').hidden=G.book.length>0}
 $('bookbtn').onclick=e=>{e.currentTarget.blur();showBook();down[0]=[];down[1]=[];$('book').showModal()};
 $('bookclose').onclick=()=>$('book').close();
+$('p2leave').onclick=e=>{e.currentTarget.blur();p2Leave()};
 // Notes on tables. Text is only ever shown with textContent.
 function writeNote(w,i,t){t=String(t).replace(/\s+/g,' ').trim().slice(0,NOTE_MAX);if(G.o[i]!='t')return;
  if(!t){delete G.notes[i];save();return}
@@ -1809,7 +1812,9 @@ function hitBld(i,who){bldNow();const k=bldMap[i]-1;if(k<0)return false;const b=
  if(b.hits==1){hint('Hit it '+BLD_HITS+' times in a row to take the '+BLD[k].name.toLowerCase()+' down. Everything it cost comes back.');if(who>=0&&!mine.includes(who))talk(BLD[k].name,'Hit it '+BLD_HITS+' times in a row to take it down. Everything it cost comes back.',who)}
  if(b.hits<BLD_HITS)return true;
  G.bld=G.bld.filter(q=>q!=b);bldNow();const d=doorOf_(b);for(const[r,n]of Object.entries(BLD[k].cost))pop(d+W,r,n);
- for(const p of G.p)if(p.bi==k)p.bi=-1;tune([523,392,262]);changed();return true}
+ // Anyone inside comes out, all the way: out of the room too, not only out of the building.
+ const inK=mine.find(w=>G.p[w]?.on&&G.p[w].bi==k);if(inK!=null)leaveBld(inK,true);for(const p of G.p)if(p.bi==k){p.bi=-1;p.rin=false}
+ tune([523,392,262]);changed();return true}
 // The Town building item: first, which one.
 function openBld(k,w){const opts=BLD.map((b,st)=>({st,label:b.name+' ('+costText(b)+')'+(bldOf(st)?', built':''),locked:!!bldOf(st)}));opts.push({st:-1,label:'Cancel'});
  pick={k,w,roof:1,bldm:1,opts,sel:Math.max(0,BLD.findIndex((b,st)=>!bldOf(st))),title:'Which building?'};beep(560,.03);drawPick()}
@@ -1899,6 +1904,7 @@ function roomAct(p,w,act,n,q){const R=BLD[p.bi],nm=n?.n||R.name;
   talk(nm,m?'On day '+m[0]+': '+m[2]+' I tell that one to every visitor.':'This island\'s story is only beginning. Go and make some memories, and I will tell them here.',w);return}
  if(act=='film'){talk(nm,'Pick any free seat and sit down. The film is on all day. Bring someone: two in the seats side by side is a date.',w);return}
  if(act=='popcorn'){for(let j=0;j<4;j++)beep(900+rnd(500),.02,j*.07,.02,'square');hint('Crunch. Salty and sweet, both at once.');return}
+ if(act=='dj'&&bandOn(3)>=0){talk(nm,'The band has the stage right now. Ask them to stop, and I will spin you something new.',w);return}
  if(act=='dj'){clubSong=(clubSong+1)%CLUB_SONGS.length;talk(nm,['This one is called "Colour Comes Back".','A slow one. Grab someone.','Hands up for the night watch!','Old song, new island.'][clubSong%4],w);return}
  if(act=='dance'){p.pose=4;p.walk=false;tune([523,659]);hint('You dance! Dance near someone you love and it grows. Move to stop.');return}
  if(act=='fizz'){beep(1500,.03);beep(1800,.03,.05);beep(2100,.04,.1);hint('Fizz! Straight up your nose.');return}
@@ -2192,7 +2198,8 @@ const EXHIBITS=[...BOSSES.map((b,lv)=>({c:['#62c462','#3f8fe0','#2c8a56','#f2b84
  {c:'#ef5d78',t:'A pressed flower, from the day of the first kiss on the island.',how:'A first kiss.'},
  {c:'#f6a5c0',t:'A little pillow, from the first night two people fell asleep side by side.',how:'Fall asleep side by side.'}];
 [[.25,0],[1.15,1],[2.05,2],[2.95,3],[9.35,4],[10.25,5],[11.15,6],[12.05,7]].forEach(([x,i])=>{const q=['case',x,6,.75,.7,{use:'case',i}];q.X=q[1]*T;q.Y=q[2]*T;q.Wd=q[3]*T;q.Ht=q[4]*T;q.o=q[5];BLD[1].props.push(q)});
-function museumBits(){let m=0;for(let lv=0;lv<BOSSES.length;lv++)if(G.top>lv||G.lvl==lv&&G.won)m|=1<<lv;for(const k in G.seen){if(/^k\d-\d$/.test(k))m|=64;if(/^s\d-\d$/.test(k))m|=128}return m}
+// A guardian counts once its island is done, wherever you are now: the last one has no next island to raise G.top.
+function museumBits(){let m=0;for(let lv=0;lv<BOSSES.length;lv++)if(G.top>lv||G.lvl==lv&&G.won||G.seen?.['lvl'+lv]||G.maps?.[lv]?.won)m|=1<<lv;for(const k in G.seen){if(/^k\d-\d$/.test(k))m|=64;if(/^s\d-\d$/.test(k))m|=128}return m}
 let hallBits=0;const hallHas=j=>((guest()?G.mu|0:museumBits())>>j)&1;
 
 // Favours: one member of staff in each building needs something, once a day.
@@ -2285,7 +2292,7 @@ function funTick(dt){
  if(arm&&(armT-=dt)<=0){armT=.15;for(const w of[arm.a,arm.b])if(mine.includes(w)&&arm.c[w]!==arm.last[w]){arm.last[w]=arm.c[w];guest()?send('c',G.p[w],21,arm.c[w]&255):funScore(w,arm.c[w])}}
  if(quizLast&&!pick&&now-quizLastT>2)quizOpen(...quizLast);
  if(guest())return;
- if((funT+=dt)>=1){funT=0;holidayHello();for(const k in band)if(!G.p.some(p=>p.on&&p.bi==+k))delete band[k]}
+ if((funT+=dt)>=1){funT=0;holidayHello();if(!B)bossCheck();for(const k in band)if(!G.p.some(p=>p.on&&p.bi==+k))delete band[k]}
  const g=game;if(!g)return;
  if(g.kind==0){const A=G.p[g.a],Bq=G.p[g.b];if(!A.on||!Bq.on||A.bi!=2||Bq.bi!=2){funOver('The quiz is off: someone left the cinema.','Rex the usher',[g.a,g.b]);return}if(g.wait>0&&(g.wait-=dt)<=0){if(g.i>=6)funOver('Final score: '+g.end,'Rex the usher',[g.a,g.b]);else quizAsk()}}
  if(g.kind==1&&(g.ps.every(w=>g.sc[w]!=null||!G.p[w].on||G.p[w].bi!=3)||now>g.end))danceResults();
@@ -2350,7 +2357,7 @@ function kidOpt(w,to){if(!(loveOf(w,to)>KID_AT))return null;const n=kidsOf(w,to)
 // Asked once the name is typed: the other player says yes with the love key, like a kiss.
 function kidAsk(from,to,t){const nm=clean(t,KID_NAME);if(!nm||!Number.isInteger(to)||from==to||!G.p[from]?.on||!G.p[to]?.on)return;
  const o=kidOpt(from,to);if(!o||o.locked)return;
- if(gap(from,to)>LOVE_NEAR+40){talk('Player '+(to+1),'Come a bit closer and ask me again.',from);return}
+ if(gap(from,to)>LOVE_NEAR+12){talk('Player '+(to+1),'Come a bit closer and ask me again.',from);return}
  asks=asks.filter(q=>q.from!=from);asks.push({from,to,kind:10,t:now,nm});
  if(mine.includes(to))askIn[to]={from,kind:10,t:now};else tell('ask',from,to,10);
  talk('Player '+(from+1),'Shall we have a child? I would love to call them '+nm+'. Press '+loveKeyFor(to)+' to say yes, or just walk away.',to);}
@@ -2661,7 +2668,7 @@ function regrow(){
 // Rain waters dry crops. In winter everything grows slower.
 // In the desert, watered crops dry out again unless someone keeps watering them. On the polar island it is always winter.
 const DRY={x:'0',y:'1',z:'2'};
-function crops(){const slow=season()==3||LV==5?1/40:1/15,rain=wet()?1/8:0,heat=LV==3?1/25:0;
+function crops(){const slow=LV==0&&season()==3||LV==5?1/40:1/15,rain=wet()?1/8:0,heat=LV==3?1/25:0;
  for(let i=0;i<N;i++){const o=G.o[i],n=GROW[o];if(n&&Math.random()<slow)G.o[i]=n;else if(n&&!G.rf[i]&&Math.random()<heat)G.o[i]=DRY[o];else if(WET[o]&&!G.rf[i]&&Math.random()<rain)G.o[i]=WET[o]}}
 
 // ---------- night creatures ----------
@@ -2694,15 +2701,20 @@ function nightfall(){
  G.tired=[];
  // A festival night: sky lanterns go up, and every pair standing together gets some love.
  const fest=festDay();
- if(fest){moment(null,'The '+FESTS[season()]+': sky lanterns over the town.');
+ if(fest){moment(null,'The '+festName()+': sky lanterns over the town.');
   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)if(G.p[a].on&&G.p[b].on&&gap(a,b)<=LOVE_NEAR+10){const key=pairKey(a,b);G.love[key]=loveOf(a,b)+3;showLove(a,b,11,3);tell('love',a,b,11,3)}}
  // The boss comes to the building land, the night after it is all coloured in, and every night after until it is calm.
- if(G.pct>=100&&!G.won){add('boss',build.length?build:shore);const K=FOES.boss,left=stillToFace();
+ if(G.pct>=100&&!G.won&&G.beat.length&&!stillToFace().length)bossCheck();
+ else if(G.pct>=100&&!G.won){add('boss',build.length?build:shore);const K=FOES.boss,left=stillToFace();
   talk('Night '+G.day,K.name+' is here. Each of you has to calm it once, one at a time.'+(G.beat.length&&left.length?' Still to face it: player '+left.map(i=>i+1).join(' and ')+'.':''));tune([196,185,174])}
- else if(G.peace||fest)talk('Night '+G.day,fest?'The '+FESTS[season()]+'! Lanterns drift up over the town. No creature comes near tonight.':'A quiet night. Nothing comes ashore.');
+ else if(G.peace||fest)talk('Night '+G.day,fest?'The '+festName()+'! Lanterns drift up over the town. No creature comes near tonight.':'A quiet night. Nothing comes ashore.');
  else{for(let k=0;k<n;k++)add(kinds[(G.day+k-1)%3],shore);talk('Night '+G.day,n>1?'Shapes are coming ashore.':'Something is coming ashore.')}
 }
 const stillToFace=()=>G.p.map((p,i)=>i).filter(i=>G.p[i].on&&!G.beat.includes(i));
+// Everyone still on the island has calmed the guardian (whoever had not has gone): the island is done.
+// On the island's own device, every second and at nightfall, so nobody is left with a guardian they cannot finish.
+function bossCheck(){if(guest()||G.won||!G.beat.length||stillToFace().length)return false;
+ foes=foes.filter(f=>f.kind!='boss');levelDone();hud();save();return true}
 // Night creatures float over everything but walls, inner walls and locked doors, so a closed house keeps them out.
 const foeFree=(x,y)=>{for(const X of[x-4,x+4])for(const Y of[y-6,y-1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))return false;const j=at(tx,ty),o=G.o[j];if(isWall(o)||o=='i'||locked(j))return false}return true};
 function foeStep(f,nx,ny){
@@ -2926,8 +2938,8 @@ function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
 function hud(){
  for(const k of RES)setText('n'+k,G.inv[k]);
- setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',SEASONS[season()]+', day '+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
- setText('wx',WX[G.wx.k]);setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
+ setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',(LV==0?SEASONS[season()]+', day ':'Day ')+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
+ setText('wx',WX[G.wx.k]);$('p2leave').hidden=!!net.role||mine.length<2||!G.p[mine[1]]?.on;setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
  mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
  mine.forEach((w,k)=>{const p=G.p[w],it=ITEMS[p.it];setText('l'+(k+1),net.role?'You are player '+(w+1):'Player '+(w+1));$('h'+(k+1)).style.color=PC[w];$('b'+k).style.color=PC[w];
@@ -2966,9 +2978,20 @@ $('reset').onclick=e=>{const b=e.target;if(guest()){hint('Only the host can star
 const MOVE=[{KeyS:0,KeyW:1,KeyA:2,KeyD:3},{ArrowDown:0,ArrowUp:1,ArrowLeft:2,ArrowRight:3}];
 const ACT=[{KeyF:useHit,KeyG:usePlace,KeyR:useNext},{Comma:useHit,Period:usePlace,Slash:useNext}];
 const down=[[],[]];
+// Player 2 on a shared keyboard can step away: the island carries on as if they never joined. One of their keys brings them back.
+function p2Leave(){if(net.role||mine.length<2)return;const w=mine[1],p=G.p[w];if(!p?.on)return;
+ if(B){hint("Finish with the creature first.");return}
+ if(pick?.w==w)closePick();dropFromBoat(w);hands=hands.filter(h=>!h.includes(w));delete askIn[w];asks=asks.filter(q=>q.from!=w&&q.to!=w);
+ delete fishing[w];for(const v of G.veh)if(v.by==w)v.by=-1;
+ p.on=false;p.bi=-1;p.rin=false;p.pose=0;p.walk=false;p.kite=false;p.zz=false;p.inB=false;down[1]=[];
+ hud();save();tune([494,330]);hint("Player 2 has left. Any of their keys brings them back.")}
 // Alone on a device, both sets of keys move the same player.
 const heldBy=w=>mine.length>1?down[mine.indexOf(w)]:[...new Set([...down[0],...down[1]])];
-function press(code){
+// Two on one keyboard share one menu box: while one of them is choosing, the other cannot open a menu over it.
+// Anything else they do still happens.
+function press(code){const other=mine.length>1&&pick&&mine.includes(pick.w)?pick:null;press_(code);
+ if(other&&pick&&pick!==other&&pick.w!=other.w){pick=other;drawPick();beep(90,.1);hint('Player '+(other.w+1)+' is choosing. Wait for them, then try again.')}}
+function press_(code){
  for(const k of[0,1])if(code in MOVE[k]||code in ACT[k]||code==LOVE_KEY[k]||code==EMO_KEY[k]){
   if(!started)start();
   if(!$('end').hidden){if(code in ACT[k])$('end').hidden=true;return}
@@ -3064,6 +3087,7 @@ function update(dt){
  G.p.forEach((p,w)=>{if(!p.on)return;p.swing=Math.max(0,(p.swing||0)-dt);p.no=Math.max(0,(p.no||0)-dt);
   if(p.walk)p.step=(p.step||0)+dt;
   if(!mine.includes(w)){glideTo(p,dt);if(p.rin)roomGlide(p,dt);return}
+  if(p.rin&&!(p.bi>=0))p.rin=false; // a room whose building has gone
   const d=B||asleep(w)?[]:heldBy(w),moved=poseMove(p,w,d);
   // Sitting, lying or fishing: stay put. Moving gets you up; so does the seat or rug going away.
   if(p.bi>=0){roomMove(p,w,d,dt,moved);return}
@@ -3098,7 +3122,7 @@ function update(dt){
   if(was<NIGHT&&G.t>=NIGHT)nightfall();
   if(G.t>=DAWN&&foes.some(f=>f.by<0)){if(foes.some(f=>f.kind=='boss'&&f.by<0))talk(FOES.boss.name,'It slips back into the water before sunrise. It will be back tomorrow night.');foes=foes.filter(f=>f.by>=0);hud()}
   if(G.t>=DAY){G.t=0;G.day++;net.clock=0;const newSeason=(G.day-1)%SEASON_DAYS==0;
-   talk(newSeason?SEASONS[season()]:'Day '+G.day,newSeason?SEASONSAY[season()]:(festDay()?'Tonight is the '+FESTS[season()]+'. Lanterns go up at dusk, and the whole town stays out. ':'')+(G.won?'The sea is blue all the way out.':G.pct>=100?FOES.boss.name+' is out there somewhere. It will come again tonight.':'Morning. The colour is still here.'));
+   talk(newSeason&&!LV?SEASONS[season()]:'Day '+G.day,newSeason&&!LV?SEASONSAY[season()]:(festDay()?'Tonight is the '+festName()+'. Lanterns go up at dusk, and the whole town stays out. ':'')+(G.won?'The sea is blue all the way out.':G.pct>=100?FOES.boss.name+' is out there somewhere. It will come again tonight.':'Morning. The colour is still here.'));
    if(newSeason||(!LV&&G.wx.k=='snow'&&season()!=3))newWeather();save()}
   if((G.wx.t-=dt)<=0)newWeather();
   handsTick();asks=asks.filter(q=>now-q.t<ASK_T);
