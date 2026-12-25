@@ -47,9 +47,12 @@ Good places to start changing things in `game.js`:
 - `SEASONS`, `SEASON_DAYS`, `WXODDS`: seasons, how long they last, and how likely each weather is in each
 - `MAXH`, `ROOF_AT`, `ROOF_MAX`: how tall walls can go, how tall they must be before a room can take a roof, and how many tiles a roof can cover
 - `ROOF_STYLES`, `RC`, `drawRoof()`: the roof styles (shingles, flat, cone, dome), their colours, and how each is drawn
-- `FURN`, `FURN_ART`: the furniture pieces, their costs, and their pictures as rectangles (`drawRug()` for rugs). `CODES` (every kind of thing a tile can hold) is full at 28: a tile is sent online as one byte, so a new kind of thing needs that changed first
+- `FURN`, `FURN_ART`: the furniture pieces, their costs, and their pictures as rectangles (`drawRug()` for rugs). `CODES` lists every kind of thing a tile can hold; a tile is sent online as two bytes, so there is plenty of room for more
 - `PILLOW`, `PILLOW_EACH`: the bedtime questions and answers, and how many each player answers before the night goes by
 - `KISS_AT`, `SLEEP_AT`, `LOVE_PTS`: love points needed before kissing and before sharing a bed, and how many points each action gives
+- `FESTS`, `WISHES`, `THANKS`, `PETTED`, `VISITS`: the festival names, shooting-star wishes, and what townsfolk and pets say
+- `MEAL_MAX`, `NOTE_MAX`, `NOTES_MAX`, `BOOK_MAX`: most meals kept, letters in a note, notes on an island, and entries in the memory book
+- `LOOPS.lull`, `ambience()`: the indoor night lullaby, and the rain, waves, birds, crickets and fire sounds
 - `NEAR`, `FAR` in `voice.js`: how far voices carry, in pixels
 
 ## How a game goes
@@ -61,8 +64,21 @@ Good places to start changing things in `game.js`:
 - Inner walls divide a house into rooms. They are not outer walls, so they need no height and the roof stays up; doors can go in them. A wood or stone wall placed inside a roofed house would bring the roof down, so it is refused, with a hint to use the inner wall. From outside, only the doors in a house front wall show on its roof; back, side and inner doors are hidden under it. Inside, only the room you stand in opens (in a doorway, the rooms on both sides); the other rooms of the house are dark inside their walls, and nothing in them is drawn.
 - Locks: stand inside a room, face its door and place a Door on it to lock it (free); place again to unlock. A locked door shows a padlock and blocks everyone: players, townsfolk and night creatures. From outside, hitting it only knocks while someone is inside; with nobody inside, it opens. The lock is the door tile height (doors have none otherwise), so it is saved and sent online with the walls.
 - Night creatures float over everything except walls, inner walls and locked doors, so a closed house keeps them out. Townsfolk only stroll to spots in plain sight, give up on a spot if a wall is in the way, and all head home together at dusk.
-- Furniture: one item on the bar for a couch, table, bookshelf, kitchen counter, TV, plant, rug, chair or wardrobe. Rugs can be walked on and join the rugs beside them into one carpet. Placing it opens a menu of the pieces with their costs; it starts on the last one chosen. Pieces block walking, cannot stand in front of a door, and hitting one gives its cost back. They are drawn as a few rectangles in the island colours, so, like the roof styles, they take no image memory.
-- As the town grows, townsfolk come out of the doors by day: one for each home, and one more for every five lamps, up to ten. They walk about and go back in at dusk. Hit next to one to talk: they each have their own things to say, and they talk about the weather, the island and how the town is doing.
+- Furniture: one item on the bar for a couch, table, bookshelf, kitchen counter, TV, plant, rug, chair, wardrobe or fireplace. Rugs can be walked on and join the rugs beside them into one carpet. Placing it opens a menu of the pieces with their costs; it starts on the last one chosen. Pieces block walking, cannot stand in front of a door, and hitting one gives its cost back. They are drawn as a few rectangles in the island colours, so, like the roof styles, they take no image memory.
+- The love key (E, or L for player 2) uses whatever you face; with nothing to use and someone next to you, it opens the love menu:
+  - A couch or chair: sit down. Two players sitting side by side get +1 love every 10 seconds. A TV within a few tiles of someone sitting comes on and plays four little shows in turn. Moving gets you up.
+  - A kitchen counter: cook 2 crops into a meal (up to 9 kept, shown in the header). The love menu then offers "Share a meal": if the other says yes, it is eaten, +4 love. Facing a townsperson, the love key gives them a meal, and they give 3 wood, stone or seeds back.
+  - A table: read the note left on it, leave a new one (up to 80 characters), or take it away. Tables with a note show a slip of paper.
+  - Water: fish. Wait for the float to bob under, then press the love key (or hit) quickly. A fish counts as a crop. Moving stops fishing.
+  - A calmed creature: the first press adopts it as your pet (one each). It follows you, a step behind, wearing a tag in your colour, and still waters dry crops. Press again to pet it.
+  - Standing on a rug: lie down (from the love menu if someone is next to you). On a clear night out of doors the sky fills the view, and now and then a star shoots across: press the love key to make a wish. Lying side by side, a wish is +3 love.
+- The fireplace burns all the time. It lights up the night like a lamp, warms you on the polar island, keeps creatures off, and two players standing close together by it get +1 love every 12 seconds.
+- At night, the front walls of a roofed house with a lamp or fire inside have lit windows. Indoors at night the music turns into a soft lullaby. The island has quiet sounds of its own: rain (muffled on the roof when indoors), waves near the sea, birds by day, crickets at night, and the crackle of a fire.
+- Seasons: on the first island, petals drift in spring, fireflies are out in summer, leaves fall in autumn, and in winter snow lies on the roofs (on the polar island, always).
+- On the middle day of every season there is a festival: the Blossom Fair, Lantern Night, the Harvest Supper and Winter Lights. From dusk, strings of paper lanterns hang between lamps and the townsfolk stay out late; at nightfall sky lanterns rise, no creatures come, and every pair standing together gets +3 love.
+- Peaceful (a button at the top, for the host): no creatures come ashore at night. The guardian of the island still comes once the town is ready, since calming it finishes the island.
+- Memories (a button at the top) is a book the island writes itself: firsts (hand held, hug, kiss, a shared bed or meal, a pet, a fish, a note, a roof, a fire, villagers moving in, townsfolk visiting), wishes, festivals and islands finished, with the day and season. It keeps the latest 60 and is saved with the island.
+- As the town grows, townsfolk come out of the doors by day: one for each home, and one more for every five lamps, up to ten. They walk about and go back in at dusk. Hit next to one to talk: they each have their own things to say, and they talk about the weather, the island and how the town is doing. Now and then one walks into a house whose door is not locked, finding the way round walls and through doors, sits on a couch or chair a while, says hello to whoever is near, and leaves.
 - A bed goes inside a closed room. Two players with over 100 love can ask to sleep in it together (from the love menu, next to the bed). In bed you talk: one picks a question from three, the other picks one of three answers, and you swap. Each answer is +1 love. Once each of you has answered three, you fall asleep, and once everyone on the island is asleep the night goes by, with +5 love for each pair. "Get up" in the menu, or the love key while it is not your turn, gets you up. Nobody can sleep through the night a boss is due.
 - Two players on one keyboard share one view, so they cannot walk more than a screen apart.
 - The boss comes once the town is big enough: enough homes with someone living in them (4 on the first island, one more on each after) and a quarter of the building land coloured in. The header shows how close you are. Each player faces it alone, one at a time, and the level is done once everyone has calmed it. Whoever faints rests until the next night. Saying the same thing twice in a row does nothing.
@@ -71,20 +87,21 @@ Good places to start changing things in `game.js`:
 - Only one level is in memory at a time. The others are saved as short strings, about 20 KB each, and a level's colours, trees and boss are painted into the same places in the sprite sheet, so more levels cost no more memory. Only the part of the ground around the view is kept as a picture, in a canvas a tile bigger than the screen, so the big map uses less image memory than the old small one.
 - An island saved by an older version keeps its houses: its building land is set down in the middle of the new, bigger one. Old trees and rocks on it are cleared, and the water around it becomes land.
 
-A new kind of tile also needs a letter in `CODES`, which is how tiles are sent online. Up to 42 kinds of tile fit in one byte.
+A new kind of tile also needs a letter in `CODES`, which is how tiles are sent online, two bytes each.
 
 ## How online play works
 
 The server never runs the game. The host's browser owns the island; guests move themselves and send short actions. Each island code gets its own Durable Object, which passes messages along and stamps who sent them.
 
-- Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change; a guest joining gets the whole map as one short base64 message, a byte a tile.
+- Positions go out as bytes, 12 times a second at most, and only when something moved. Tiles are sent only when they change; a guest joining gets the whole map as one short base64 message, two bytes a tile.
 - If the host leaves, the next player takes over and the island carries on. Nobody's own saved island is overwritten.
 - The Leave game button at the top saves and goes back to the start screen. Online, it asks first, then takes you back to your own island.
 - A dropped player reconnects to the same place.
 - Wall heights and roofs go out as bytes too, one per tile, and only when they change.
 - The level, the boss turns and the boat (where it is and who is in it) go with the rest of the island's state. The one steering sends their own position, and the boat goes where they are.
 - Voice is only on while both players have their mic on, and gets quieter with distance. The sound goes straight between the two browsers (WebRTC), so players on an island can see each other's network address. The server only passes along the set-up messages, and only between two players whose mics are both on. A Cloudflare STUN server helps browsers find each other. Some strict networks block direct connections, and then voice cannot connect; fixing that needs a TURN relay server, which this does not have yet.
-- Hold hands, hug and kiss are always asked first, and only happen if the other player says yes.
+- Hold hands, hug, kiss and sharing a meal are always asked first, and only happen if the other player says yes.
+- Sitting, lying down and fishing go out with each player's position, so everyone sees them. Cooking, fishing, wishes and pets are short actions to the host. A note a guest writes goes through the server, which stamps who wrote it, cuts it to 80 characters and removes hidden characters, and passes it to the host only. The memory book goes out whenever it changes.
 - Chat goes through the server, which stamps who sent each line and passes it to everyone on the island. Press Enter or T to chat and Escape to stop. Lines are cut to 120 characters, hidden and line-break characters are removed, and each player can send one line every 0.6 seconds. Nothing is stored.
 - Limits: 4 players per island, 60 messages a second per player, small message sizes, and connections only from the game's own site.
 

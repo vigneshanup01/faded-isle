@@ -8,6 +8,7 @@ const HOST_LIMIT = 65536, GUEST_LIMIT = 16; // bytes per message
 const RATE = 60, BURST = 120;              // messages per second, per player
 const STALE_MS = 45_000, SWEEP_MS = 20_000;
 const CHAT_MAX = 120, CHAT_GAP_MS = 600;   // characters per chat line, and time between lines
+const NOTE_MAX = 80;                        // characters in a note left on a table
 const RTC_LIMIT = 12000;                   // characters per voice set-up message
 // Characters that could hide text, fake line breaks or flip the direction of a line.
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]/g;
@@ -96,6 +97,7 @@ export class Room extends DurableObject {
     if (typeof msg === "string" && msg.startsWith('{"k":"chat"')) return this.chat(ws, me, msg);
     if (typeof msg === "string" && msg.startsWith('{"k":"mic"')) return this.mic(ws, me, msg);
     if (typeof msg === "string" && msg.startsWith('{"k":"rtc"')) return this.rtc(me, msg);
+    if (typeof msg === "string" && msg.startsWith('{"k":"note"')) return this.note(me, msg);
     if (me.host) {
       if ((typeof msg === "string" ? msg.length : msg.byteLength) > HOST_LIMIT) return;
       for (const p of this.here()) if (!p.host) this.send(p.ws, msg);
@@ -122,6 +124,17 @@ export class Room extends DurableObject {
     this.lastChat.set(ws, now);
     const out = JSON.stringify({ k: "chat", s: me.slot, t });
     for (const p of this.here()) this.send(p.ws, out);
+  }
+
+  // A note a guest leaves on a table goes to the host, who keeps the island. The Room stamps who wrote it.
+  // An empty note takes the one there away.
+  note(me, msg) {
+    if (me.host || msg.length > 1024) return;
+    let m;
+    try { m = JSON.parse(msg); } catch { return; }
+    if (!Number.isInteger(m.i) || m.i < 0 || m.i > 65535 || typeof m.t !== "string") return;
+    const t = Array.from(m.t.replace(HIDDEN, " ").replace(/\s+/g, " ").trim()).slice(0, NOTE_MAX).join("").trim();
+    this.toHost({ k: "note", s: me.slot, i: m.i, t });
   }
 
   // Voice. Whether a player's mic is on is kept on their socket, so newcomers are told in "hi".
