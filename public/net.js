@@ -5,7 +5,7 @@
 //                    text: w world, s stats, e event, b memory book
 //   guest to host    1 moved: [flags, x u16, y u16]      2 action: [kind, flags, x u16, y u16, a, b]
 //                    text: a note, a house's name, a pet's name or a tune (through the Room, which stamps who wrote it)
-// Flags: direction (2 bits), walking 4, swinging 8, and the pose (sitting 1, lying 2, fishing 3, dancing 4, at the piano 5) times 16.
+// Flags: direction (2 bits), walking 4, swinging 8, and the pose (sitting 1, lying 2, fishing 3, dancing 4, at the piano 5) times 16, and 128 while flying a kite.
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
 const HZ=12,Q=32; // updates a second, and position steps per pixel
@@ -16,7 +16,7 @@ const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
 const say=o=>{if(net.ws?.readyState==1)net.ws.send(typeof o=='string'?o:o instanceof Uint8Array?o:JSON.stringify(o))};
 const guests=()=>{for(let i=0;i<4;i++)if(i!=mine[0]&&G.p[i].on)return true;return false};
 function tell(...e){if(net.role=='host'&&guests())say({k:'e',e})}
-const flags=p=>p.dir|(p.walk?4:0)|(p.swing>0?8:0)|(p.pose|0)<<4;
+const flags=p=>p.dir|(p.walk?4:0)|(p.swing>0?8:0)|(p.pose|0)<<4|(p.kite?128:0);
 function send(kind,p,a=0,b=0){ // b for 'r' is an outcome name, for the rest a number
  const d=new DataView(new ArrayBuffer(9));d.setUint8(0,2);d.setUint8(1,AKIND.indexOf(kind));d.setUint8(2,p.dir);d.setUint16(3,p.x*Q);d.setUint16(5,p.y*Q);
  d.setUint8(7,a);d.setUint8(8,kind=='r'?OUT.indexOf(b):b);say(new Uint8Array(d.buffer))}
@@ -102,7 +102,7 @@ const statsNow=()=>({inv:RES.map(k=>G.inv[k]),day:G.day,won:G.won,step:G.step,hv
  fo:foes.map(f=>[f.id,FKIND.indexOf(f.kind),f.by]),fk:folk.map(f=>[f.kind,f.base]),pl:G.pals.map(f=>f.kind),tw:town.map(f=>[f.id,f.k,f.sit>=0?f.sit:-1]),
  wx:WXK.indexOf(G.wx.k),lv:G.love,hd:hands,
  lvl:G.lvl,top:G.top,bt:G.beat,td:G.tired,sl:G.sleep,bo:G.boat?[G.boat.x|0,G.boat.y|0,...G.boat.by]:null,
- ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||'')});
+ ml:G.meal,pc:G.peace?1:0,po:G.pals.map(f=>f.own>=0?f.own:-1),nt:G.notes,th:G.things,ma:G.mail,rq:G.req,pn:G.pals.map(f=>f.nm||''),pz:G.pals.map(f=>f.nap?1:0)});
 // A wall's height and the roof over a tile, in one byte.
 const hbyte=i=>(G.h[i]|0)|(G.rf[i]|0)<<3|(G.rf[i]?G.rs[i]|0:0)<<6;
 function setHeight(i,v){if(!num(v,0,255)||!Number.isInteger(v))return;const h=v&7,r=v>>3&7;if(h<=MAXH&&r<=MAXH){G.h[i]=h;G.rf[i]=r;G.rs[i]=v>>6;roofVer++}}
@@ -144,7 +144,7 @@ function receive(d){
   if(e[0]=='chip'&&num(e[1],0,N-1)&&Object.hasOwn(P,e[2]))chips(e[1],e[2]);
   if(e[0]=='end')ending();
   if(e[0]=='ask'&&num(e[1],0,3)&&e[2]==net.slot&&(num(e[3],0,2)||e[3]==5||e[3]==8))askIn[net.slot]={from:e[1],kind:e[3],t:now};
-  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,14))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
+  if(e[0]=='love'&&num(e[1],0,3)&&num(e[2],0,3)&&e[1]!=e[2]&&num(e[3],0,16))showLove(e[1],e[2],e[3],Math.min(9,e[4]|0));
   if(e[0]=='pet'&&num(e[1],0,W*T)&&num(e[2],0,H*T))petHearts(e[1],e[2]);
   if(e[0]=='steam'&&num(e[1],0,N-1))steam(e[1]);
   if(e[0]=='piano'&&num(e[1],0,3)&&e[1]!=net.slot&&num(e[2],0,15))pianoNote(e[1],e[2]|0)}
@@ -164,7 +164,7 @@ function readStats(m){
  G.pals=arr(m.pl).filter(k=>FKIND.includes(k)).map((k,n)=>oldP[n]?.kind==k?oldP[n]:{kind:k,x:-20,y:-20,wait:1,jump:true});
  G.pals.forEach((f,n)=>f.own=num(m.po?.[n],0,3)?m.po[n]|0:-1);
  G.meal=Math.max(0,Math.min(MEAL_MAX,m.ml|0));G.peace=!!m.pc;peaceUI();G.notes=okNotes(m.nt);G.things=okThings(m.th);G.mail=m.ma|0;G.req=okReq(m.rq);
- G.pals.forEach((f,n)=>f.nm=typeof m.pn?.[n]=='string'?clean(m.pn[n],PET_NAME):'');
+ G.pals.forEach((f,n)=>{f.nm=typeof m.pn?.[n]=='string'?clean(m.pn[n],PET_NAME):'';f.nap=!!m.pz?.[n]});
  G.wx={k:WXK[m.wx]||'clear',t:0};
  G.love={};if(m.lv&&typeof m.lv=='object')for(const k in m.lv)if(/^[0-3]-[0-3]$/.test(k)&&num(m.lv[k],0,1e6))G.love[k]=m.lv[k]|0;
  // The level: a new one paints its own colours, and everyone lands next to the plane.
@@ -182,14 +182,14 @@ function fromHost(v){
  if(op==2&&v.byteLength==3)G.t=Math.min(DAY-.01,v.getUint16(1)/100);
  if(op==3){let k=1;const left=n=>k+n<=v.byteLength,xy=f=>{moveTo(f,Math.min(W*T,v.getUint16(k)/Q),Math.min(H*T,v.getUint16(k+2)/Q));k+=4};
   for(let i=0;i<4;i++){const p=G.p[i];if(!p.on)continue;if(!left(5))return;const f=v.getUint8(k++);
-   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;p.pose=f>>4&7}
+   if(i==net.slot&&!net.fresh){k+=4;continue}if(net.fresh)p.jump=true;xy(p);p.dir=f&3;p.walk=!!(f&4)&&i!=net.slot;if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
   net.fresh=false;
   for(const list of[foes,folk,G.pals,town])for(const f of list){if(!left(4))return;xy(f)}}
 }
 function fromGuest(v){
  if(v.byteLength<7)return;const s=v.getUint8(0),p=G.p[s];if(!p?.on||s==net.slot)return;
  const op=v.getUint8(1);
- if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(W*T,v.getUint16(3)/Q);p.ty=Math.min(H*T,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;p.pose=f>>4&7}
+ if(op==1&&v.byteLength==7){const f=v.getUint8(2);p.tx=Math.min(W*T,v.getUint16(3)/Q);p.ty=Math.min(H*T,v.getUint16(5)/Q);p.dir=f&3;p.walk=!!(f&4);if(f&8)p.swing=.1;p.pose=f>>4&7;p.kite=!!(f&128)}
  if(op==2&&v.byteLength==10){const kind=AKIND[v.getUint8(2)],a=v.getUint8(8),b=v.getUint8(9);
   p.dir=v.getUint8(3)&3;p.x=p.tx=Math.min(W*T,v.getUint16(4)/Q);p.y=p.ty=Math.min(H*T,v.getUint16(6)/Q);
   if(kind=='h')hit(p,s);
