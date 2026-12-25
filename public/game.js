@@ -1119,6 +1119,8 @@ const PETTED=['# leans into your hand.','# makes a happy little noise.','# does 
 const VISITS=['Mind if I sit a while? What a lovely place.','I was passing, and the door was open. Cosy in here.','Just resting my feet. Carry on.','I could get used to this chair.','Nice room. Very you.'];
 let fishing={},star=null,glows=[],noteAt=-1,noteBy=0,cozyT=0;
 // Who sits on seat i: a player ({w}) or a townsperson ({f}).
+// Who is in a bathtub: it fits two.
+const bathers=i=>[0,1,2,3].filter(w=>{const p=G.p[w];return p.on&&p.pose==1&&!p.zz&&tileOf(p)==i});
 function sitterAt(i){for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.pose==1&&!p.zz&&tileOf(p)==i)return{w}}for(const f of town)if(f.sit==i)return{f};return null}
 const onRug=p=>G.o[tileOf(p)]=='g';
 const clearSky=p=>isNight()&&G.wx.k=='clear'&&!G.rf[tileOf(p)];
@@ -1159,9 +1161,10 @@ function useThing(p,w,k){
 function openPal(k,w,f){const n=petName(f);
  pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:-5,label:'Name'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
 function sitDown(p,w,i){
- if(sitterAt(i)){beep(90,.1);hint('Someone is sitting there.');return}
+ const tub=G.o[i]=='A',s=sitterAt(i),with_=tub&&s?.w!=null&&bathers(i).length==1?s.w:-1;
+ if(s&&with_<0){beep(90,.1);hint(tub?'The bath is full.':'Someone is sitting there.');return}
  p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=1;p.dir=0;p.walk=false;beep(392,.05);
- hint(G.o[i]=='A'?'A warm bath, with bubbles.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'. Sit next to someone a while and love grows. Move to get up.')}
+ hint(with_>=0?'You climb in with player '+(with_+1)+'. Bubbles everywhere.'+(LV==5?' It warms you right up.':'')+' Move to get out.':G.o[i]=='A'?'A warm bath, with bubbles. There is room for two.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'. Sit next to someone a while and love grows. Move to get up.')}
 function standUp(p){
  if(p.pose==1||p.pose==2&&G.o[tileOf(p)]=='H'){const s=p.sx!=null&&free(p.sx,p.sy)?[p.sx,p.sy]:freeNear(p.x,p.y+16);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}else home(p)}
  if(p.pose==3)delete fishing[G.p.indexOf(p)];
@@ -1200,11 +1203,11 @@ function petHearts(x,y){tune([659,784]);for(let k=0;k<3;k++)bits.push({icon:'hea
 // Love grows slowly while two of you sit side by side, or stay close together by a fire: a point every 10 or 12 seconds.
 function cozyTick(dt){if((cozyT+=dt)<1)return;cozyT=0;
  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const A=G.p[a],Bq=G.p[b],key='z'+pairKey(a,b);
-  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,kite=!sit&&!dance&&A.on&&Bq.on&&A.kite&&Bq.kite&&gap(a,b)<=56,fire=!sit&&!dance&&!kite&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
+  const sit=A.on&&Bq.on&&A.pose==1&&Bq.pose==1&&gap(a,b)<=24,bath=sit&&G.o[tileOf(A)]=='A'&&tileOf(A)==tileOf(Bq),dance=!sit&&A.on&&Bq.on&&A.pose==4&&Bq.pose==4&&gap(a,b)<=40,kite=!sit&&!dance&&A.on&&Bq.on&&A.kite&&Bq.kite&&gap(a,b)<=56,fire=!sit&&!dance&&!kite&&A.on&&Bq.on&&!asleep(a)&&!asleep(b)&&gap(a,b)<=LOVE_NEAR+10&&fireNear(A)&&fireNear(Bq);
   if(!sit&&!fire&&!dance&&!kite){cool[key]=0;continue}
-  if((cool[key]=(cool[key]||0)+1)<(sit||kite?10:dance?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:7;
+  if((cool[key]=(cool[key]||0)+1)<(bath?6:sit||kite?10:dance?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:7;
   G.love[pairKey(a,b)]=loveOf(a,b)+1;showLove(a,b,kind,1);tell('love',a,b,kind,1);
-  moment((sit?'c':dance?'d':kite?'k':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':' kept warm by the fire together.'));hud()}
+  moment((bath?'ba':sit?'c':dance?'d':kite?'k':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(bath?' shared a bath.':sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':' kept warm by the fire together.'));hud()}
  reqTick();melt();stories()}
 // Lying on a rug under a clear night sky, now and then a star shoots across. Each player can wish on it once.
 const gazing=()=>mine.some(w=>{const p=G.p[w];return p?.on&&p.pose==2&&clearSky(p)});
@@ -1497,7 +1500,7 @@ function cosyPick(seats){const w=seats.map(i=>{const e=enclosure(i);return 1+(e?
 // ---------- cosy drawing ----------
 // Someone on a couch or chair: the top half of them, then the front of the seat over their legs.
 function seated(i,o,X,Y,m){const s=sitterAt(i);if(!s)return;
- if(s.w!=null){const h=HERO[s.w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X,Y+(o=='c'?2:o=='A'?4:-1),16,13)}else drawNpc(s.f,Y+(o=='c'?17:14));
+ if(s.w!=null){const ws=o=='A'?bathers(i):[s.w];ws.forEach((w,k)=>{const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X+(ws.length>1?k*8-4:0),Y+(o=='c'?2:o=='A'?4:-1),16,13)})}else drawNpc(s.f,Y+(o=='c'?17:14));
  cx.save();cx.beginPath();cx.rect(X,Y+(o=='c'?14:13),16,11);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore();if(o=='A')bubbles(X,Y);if(s.w!=null&&napping(G.p[s.w]))hammockZs(X+2,Y+10)}
 // A TV comes on while someone sits close by. Four little shows, in turn: the sea, a heart, a fish, the night sky.
 const tvNear=i=>{const x=cx8(i),y=cy8(i);for(const p of G.p)if(p.on&&p.pose==1&&Math.hypot(p.x-x,p.y-y)<72)return true;return town.some(f=>f.sit>=0&&Math.hypot(f.x-x,f.y-y)<72)};
