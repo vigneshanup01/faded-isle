@@ -203,8 +203,8 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'Z',name:'Zebra crossing',cost:{stone:1},tip:'Paint it on a road. Townsfolk cross the road there, and cars stop for anyone on it'},
  {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'},
  {id:'W',name:'Town building',cost:{},tip:'A hospital, museum, cinema, party club, restaurant, library, gym, shop or café, built whole. One of each per island. Place it to choose which; its door goes on the square you face'},
- {id:'+',name:'Outdoors',cost:{},tip:'Things that stand outside and do a job: a market stall to sell your goods for coins. Place it to choose which'},
- {id:'%',name:'Tools',cost:{},tip:'Make an axe or a pickaxe, once, for everyone to share. Use it to choose which'},
+ {id:'+',name:'Outdoors',cost:{},tip:'Things that stand outside and do a job: a market stall to sell your goods for coins, a sawmill and a quarry that make wood and stone, a lighthouse, and a tent to sleep out in. Place it to choose which'},
+ {id:'%',name:'Tools',cost:{},tip:'Make an axe, a pickaxe or a shovel, once, for everyone to share. Use it to choose which'},
  {id:'~',name:'Paint',cost:{coin:1},tip:'Face a stone wall and use it to choose a colour: 1 coin a wall tile, for one tile or the whole wall. Scrubbing it off is free'}];
 // The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
 const PATHS={P:3,Q:4,V:5};
@@ -217,7 +217,8 @@ const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:
  {id:'q',name:'Mailbox',cost:{wood:2}},{id:'A',name:'Bathtub',cost:{stone:3}},{id:'H',name:'Hammock',cost:{wood:2,seed:1}},
  {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}},{id:'K',name:'Campfire',cost:{wood:2,stone:2}}];
 // What the Outdoors item can put up. Each is its own thing on the island once placed; hitting it gives the cost back.
-const OUTS=[{id:'6',name:'Market stall',cost:{wood:4,stone:2}}];
+const OUTS=[{id:'6',name:'Market stall',cost:{wood:4,stone:2}},{id:'4',name:'Sawmill',cost:{wood:8,stone:4}},{id:'5',name:'Quarry',cost:{wood:4,stone:8}},
+ {id:'9',name:'Lighthouse',cost:{wood:4,stone:10}},{id:'D',name:'Tent',cost:{wood:3,seed:2}}];
 // Items that are a menu of pieces: which list, and where each player keeps the piece they last chose.
 const GROUPS={u:{list:FURN,k:'fu',name:'Furniture',title:'Which piece?'},'+':{list:OUTS,k:'ou',name:'Outdoors',title:'What to put up?'}};
 const piece=p=>FURN[p.fu]||FURN[0],pieceOf=(p,id)=>{const g=GROUPS[id];return g.list[p[g.k]|0]||g.list[0]},
@@ -262,6 +263,13 @@ const FURN_ART={
  G:[['k',2,11,12,12],['p',3,12,10,10],['k',1,8,14,4],['p',2,9,12,2],['a',2,9,12,1],['y',7,9,2,13],['y',3,15,10,2],['k',4,4,8,5],['y',5,5,2,3],['y',9,5,2,3],['N',7,6,2,2]],
  // a market stall: a striped awning on two posts over a wooden counter with goods on it
  '6':[['k',1,1,14,8],['p',2,2,12,6],['w',3,2,2,6],['w',7,2,2,6],['w',11,2,2,6],['k',2,9,1,7],['k',13,9,1,7],['k',1,15,14,9],['n',2,16,12,7],['a',2,16,12,1],['N',2,19,12,1],['y',3,13,3,2],['p',7,13,2,2],['g',10,13,3,2]],
+ // a sawmill: a little roofed shed over a bench with a round saw blade
+ '4':[['k',1,6,14,5],['N',2,7,12,3],['n',2,7,12,1],['k',2,11,2,12],['k',12,11,2,12],['k',6,11,5,6],['s',7,12,3,4],['w',8,13,1,1],['k',3,17,10,3],['n',4,18,8,1],['N',4,20,1,3],['N',11,20,1,3]],
+ // a quarry: a heap of rock with a cut block in front and a pick leaning on it
+ '5':[['k',1,11,14,12],['s',2,12,12,10],['w',3,13,4,2],['w',9,15,3,1],['k',2,17,6,6],['w',3,18,4,4],['s',3,21,4,1],['N',11,5,1,12],['k',8,4,7,2],['s',9,4,5,1]],
+ // a tent: a blue canvas triangle with a dark opening
+ 'D':[['k',7,6,2,2],['k',6,8,4,2],['k',5,10,6,2],['k',4,12,8,2],['k',3,14,10,2],['k',2,16,12,2],['k',1,18,14,5],
+  ['b',7,8,2,2],['b',6,10,4,2],['b',5,12,6,2],['b',4,14,8,2],['b',3,16,10,2],['b',2,18,12,4],['B',8,8,1,14],['k',7,15,2,7],['N',1,22,1,1],['N',14,22,1,1]],
  // a campfire: a ring of stones round two logs; the fire is drawn live, by flames()
  K:[['k',1,18,14,5],['s',2,19,3,3],['s',6,20,4,2],['s',11,19,3,3],['k',3,15,10,3],['N',4,16,8,1],['n',4,15,8,1],['a',3,22,10,1]],
  // a snowman with a hat, a carrot nose and stick arms (built, not bought)
@@ -284,7 +292,7 @@ function drawRug(c,X,Y,b,m){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect
  if(!(b&1))for(let y=U+1;y<D-1;y+=2)r('w',0,y,1,1);if(!(b&2))for(let y=U+1;y<D-1;y+=2)r('w',15,y,1,1)}
 const rugBits=i=>{const x=i%W,y=i/W|0,g=j=>G.o[j]=='g';return(x&&g(i-1)?1:0)|(x<W-1&&g(i+1)?2:0)|(y&&g(i-W)?4:0)|(y<H-1&&g(i+W)?8:0)};
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={6:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={6:1.5,4:1.5,5:1.5,9:4.5,D:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food','coin','egg','milk','wool','apple','honey'];
 // The goods that are not building materials are drawn as a few rectangles, so they take no room on the sprite sheet.
@@ -361,7 +369,7 @@ function fresh(lv=0){
  for(let n=0,tries=0;n<6&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
- return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:Object.fromEntries(RES.map(k=>[k,0])),tools:0,paint:{},won:false,step:0,p:[{on:true},{}],
+ return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:Object.fromEntries(RES.map(k=>[k,0])),tools:0,paint:{},prod:{},glint:[],won:false,step:0,p:[{on:true},{}],
   lvl:lv,isle2:1,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null,kids:[]};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
@@ -394,7 +402,7 @@ function upgrade(s){
  tidy(s);if(!s.isle2){bigIsle(s,lv0);s.isle2=1}
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;for(const k of RES)s.inv[k]=Math.max(0,+s.inv[k]||0);
- s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);
+ s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);s.prod=okProd(s.prod);s.glint=okGlint(s.glint);s.prodT=Number.isFinite(s.prodT)?s.prodT:Date.now();
  s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);s.rs=list(s.rs,v=>v>=0&&v<=3);
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
@@ -414,12 +422,12 @@ function upgrade(s){
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({i2:1,pa:s.paint||{},boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
+const pack=s=>({i2:1,pa:s.paint||{},pd:s.prod||{},gl:s.glint||[],pt:s.prodT,boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
  if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},prod:n==N?okProd(m.pd):{},glint:n==N?okGlint(m.gl):[],prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
@@ -521,7 +529,7 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const pm=G.maps[lv],m=unpack(pm,lv)||fresh(lv);if(pm&&!pm.i2)bigIsle(m,lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld','paint'])G[k]=m[k]||(k=='notes'||k=='things'||k=='paint'?{}:k=='veh'||k=='bld'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
+ for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld','paint','prod','glint','prodT'])G[k]=m[k]||(k=='notes'||k=='things'||k=='paint'||k=='prod'?{}:k=='veh'||k=='bld'||k=='glint'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
  G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);for(const k of G.kids){k.st=null;k.x=null;k.spot=null}
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
@@ -580,7 +588,7 @@ const home=p=>{const i=spawnAt();p.x=cx8(i);p.y=cy8(i)};
 
 function recolour(){
  worldNo++;encVer++;settling=true;findDocks();
- lamps=[];signals=[];for(let i=0;i<N;i++){if(G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K')lamps.push(i);if(G.o[i]=='J')signals.push(i)}
+ lamps=[];signals=[];for(let i=0;i<N;i++){if(G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K'||G.o[i]=='9')lamps.push(i);if(G.o[i]=='J')signals.push(i)}
  goal.fill(0);
  const spread=(i,r)=>{const X=i%W,Y=i/W|0,R=Math.ceil(r);for(let y=Y-R;y<=Y+R;y++)for(let x=X-R;x<=X+R;x++)if(inside(x,y)&&Math.hypot(x-X,y-Y)<=r)goal[at(x,y)]=1};
  for(let i=0;i<N;i++){if(REACH[G.o[i]])spread(i,REACH[G.o[i]]);if(G.fl[i])spread(i,REACH.F)}
@@ -900,8 +908,9 @@ function hit(p,who){
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
  if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
+ if(!o&&G.glint.includes(i)){dig(i,who);return}
  if(!o){if(G.fl[i]&&!anyoneOn(i)&&!(G.fl[i]==6&&parked.has(i))){const k=G.fl[i];G.fl[i]=k==6?3:0;pop(i,k==2?'seed':k>=3?'stone':'wood',1);beep(180,.08);changed()}return}
- if(o=='e'&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
+ if(bedLike(o)&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
  // A locked door: from inside, it says how to unlock it; from outside it only knocks, unless nobody is in there.
  if(locked(i)){
   if(insideOf(p,i)){beep(150,.08);talk('The door','It is locked. To unlock it, place a door on it.',who);return}
@@ -948,6 +957,8 @@ function canPlace(p,it){
  if(it.id=='L')return G.fl[i]!=2&&G.fl[i]<3&&G.g[i]>0&&!solidObj(G.o[i]);
  if(PATHS[it.id])return G.fl[i]<3&&!G.rf[i]&&!anyoneOn(i);
  if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1&&G.fl[i]<3;
+ if(it.id=='D')return !G.rf[i]&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i);
+ if(it.id=='9')return !G.rf[i]&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&byWater(i);
  return !!(G.g[i]||G.fl[i])&&!anyoneOn(i);
 }
 function place(p,style){
@@ -970,7 +981,7 @@ function place(p,style){
  else if(it.id=='Z'){G.fl[i]=6;moment('zebra'+LV,'The first zebra crossing was painted, on the '+LEVELS[LV].name+'.')}
  else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+['road','footpath','cycle track'][k-3]+' was laid, on the '+LEVELS[LV].name+'.')}
  else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
- delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');if(it.id=='6')moment('stall','The first market stall opened.');if(it.id=='J')moment('light'+LV,'The first traffic light went up, on the '+LEVELS[LV].name+'.');
+ delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');if(it.id=='6')moment('stall','The first market stall opened.');if(it.id=='4'||it.id=='5')moment('mill'+it.id,'The first '+(it.id=='4'?'sawmill':'quarry')+' started work.');if(it.id=='9')moment('lighthouse','The first lighthouse was lit.');if(it.id=='J')moment('light'+LV,'The first traffic light went up, on the '+LEVELS[LV].name+'.');
  if(it.id=='G'){const w=G.p.indexOf(p);if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w];talk('Gift','Wrapped and ready. Someone else can open it: they face it and press the love key.',w)}
  changed();
 }
@@ -1000,8 +1011,9 @@ function usePlace(p,w,k){
  if(ITEMS[p.it]?.id=='~'){if(!B&&!inBoat(w))openPaint(k??0,w);return}
  // A town building: first choose which.
  if(k!=null&&ITEMS[p.it]?.id=='W'&&!B&&!inBoat(w)){openBld(k,w);return}
- // Furniture: first choose which piece, if there is room for one here.
- if(k!=null&&GROUPS[ITEMS[p.it]?.id]&&!B&&!inBoat(w)&&canPlace(p,{id:pieceOf(p,ITEMS[p.it].id).id,cost:{}})){openGroup(k,w,ITEMS[p.it].id);return}
+ // Furniture and Outdoors: first choose which piece, if there is room for it here. A piece with a rule of its own (a lighthouse by the water,
+ // a tent out of doors, a bed in a closed room) opens the menu wherever another piece would fit, so you can switch to that one.
+ if(k!=null&&GROUPS[ITEMS[p.it]?.id]&&!B&&!inBoat(w)&&(canPlace(p,{id:pieceOf(p,ITEMS[p.it].id).id,cost:{}})||'9De'.includes(pieceOf(p,ITEMS[p.it].id).id)&&GROUPS[ITEMS[p.it].id].list.some(q=>canPlace(p,{id:q.id,cost:{}})))){openGroup(k,w,ITEMS[p.it].id);return}
  // A roof: first choose its style. On a house that already has a roof, the same menu changes the style.
  if(k!=null&&ITEMS[p.it]?.id=='r'&&!B&&!inBoat(w)){const i=facing(p),ready=canPlace(p,ITEMS[p.it]),t=!ready&&roofTrouble(i);
   if(ready||t?.roofed){openRoof(k,w,!ready,t?.roofed?G.rs[t.e.cells.find(c=>G.rf[c])]|0:-1);return}}
@@ -1024,6 +1036,8 @@ function usePlace(p,w,k){
   else if(it.id=='r'){roofShown=roofWhy(i).text;hint(roofShown)}
   else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');
+  else if(it.id=='9'&&!poor&&i>=0&&!G.o[i]&&!byWater(i))hint('A lighthouse stands at the edge of the land, right beside the water.');
+  else if(it.id=='D'&&!poor&&i>=0&&G.rf[i])hint('A tent goes outdoors, not under a roof.');
   else if(FURN.includes(it)||OUTS.includes(it))hint(it.name+' needs an empty spot of ground or floor, with nobody standing on it.');return}
  beep(520,.06);guest()?send('p',p,p.it,GROUPS[ITEMS[p.it].id]?GROUPS[ITEMS[p.it].id].list.indexOf(it):ITEMS[p.it].id=='W'?it.bld:0):place(p);
 }
@@ -1033,7 +1047,8 @@ const useNext=(p,n)=>{p.it=(typeof n=='number'?n:p.it+1)%ITEMS.length;beep(700,.
 // Tools are made once and shared by everyone, like the chest. An axe fells a tree in two hits instead of three;
 // a pickaxe breaks a rock in three instead of four, and a boulder in nine instead of twelve.
 const TOOLS=[{name:'Axe',cost:{wood:3,stone:2},say:'A sharp new axe. Trees come down in two hits now.'},
- {name:'Pickaxe',cost:{wood:2,stone:3},say:'A sturdy pickaxe. Rocks break in three hits now, and boulders in nine.'}];
+ {name:'Pickaxe',cost:{wood:2,stone:3},say:'A sturdy pickaxe. Rocks break in three hits now, and boulders in nine.'},
+ {name:'Shovel',cost:{wood:2,stone:1},say:'A shovel. Look for something glinting in the sand, on either island, and hit it to dig.'}];
 const hasTool=n=>!!((G.tools|0)&1<<n);
 const TOOL_ICON={'%':[['k',2,1,7,7],['s',3,2,5,5],['w',3,2,1,5],['k',7,4,3,11],['n',8,5,1,9]],
  '~':[['k',2,5,12,10],['w',3,6,10,8],['p',3,6,10,3],['p',5,9,2,2],['p',10,9,1,3],['k',4,2,8,1],['k',3,3,1,3],['k',12,3,1,3]]};
@@ -1080,9 +1095,60 @@ function work(w,a,b,p){const i=facing(p);
   for(const j of need.slice(0,n))G.paint[j]=c;G.inv.coin-=n;tune([659,784]);
   if(n<need.length)talk('Paint','Painted '+n+' tiles '+PAINTS[c][0].toLowerCase()+'. That was all the coins: '+(need.length-n)+' tiles still to do.',w);
   moment('paint','The first wall was painted '+PAINTS[c][0].toLowerCase()+'.');hud();save();return}
+ if(a==33){const o=G.o[i];if(o!='4'&&o!='5')return;const n=G.prod[i]|0,what=o=='4'?'wood':'stone',name=o=='4'?'Sawmill':'Quarry';
+  if(!n){const mins=Math.max(1,Math.ceil((MILL_MS-(Date.now()-G.prodT))/60000));talk(name,'Hard at work. The next '+(o=='4'?'log':'stone')+' is ready in about '+mins+' minute'+(mins>1?'s':'')+'. It keeps working while you are away, up to '+MILL_MAX+'.',w);return}
+  G.prod[i]=0;pop(i,what,n);tune([440,554,659]);hud();save();return}
  if(a==32){const g=SELL[b];if(!g||G.o[i]!='6')return;const n=Math.min(5,G.inv[g]|0);if(!n)return;
   G.inv[g]-=n;pop(tileOf(p),'coin',n*PRICE[g]);tune([784,988]);moment('sold','The first coins came in, at the market stall.');hud();save();return}
 }
+
+// ---------- mills, treasure, the lighthouse and tents ----------
+// A sawmill and a quarry each make one wood or stone every two minutes, and keep up to ten. The clock is the real one,
+// so they keep working while nobody is playing: come back later and they are full.
+const MILL_MS=120000,MILL_MAX=10,GLINT_MAX=3;let glintT=0;
+const okProd=v=>{const o={};if(v&&typeof v=='object'&&!Array.isArray(v))for(const k in v)if(/^\d+$/.test(k)&&+k<N&&Number.isInteger(v[k])&&v[k]>=0&&v[k]<=MILL_MAX)o[k]=v[k];return o};
+const okGlint=v=>Array.isArray(v)?[...new Set(v.filter(i=>Number.isInteger(i)&&i>=0&&i<N))].slice(0,GLINT_MAX):[];
+const bedLike=o=>o=='e'||o=='D';
+const byWater=i=>DIR.some(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return x>=0&&y>=0&&x<W&&y<H&&!G.g[at(x,y)]&&!G.fl[at(x,y)]});
+// At night or in fog, a lighthouse on the island lights the way: the boat sails quicker.
+const beamOn=()=>(isNight()||G.wx.k=='fog')&&lamps.some(i=>G.o[i]=='9');
+// Where the patch of light from lighthouse i is now: it sweeps round in a slow oval.
+const beam=i=>{const a=calm?.6:now*.9;return[cx8(i)+Math.cos(a)*88,cy8(i)-28+Math.sin(a)*48]};
+function workTick(){
+ const mills=[];for(let i=0;i<N;i++)if(G.o[i]=='4'||G.o[i]=='5')mills.push(i);
+ for(const k in G.prod)if(G.o[k]!='4'&&G.o[k]!='5')delete G.prod[k];
+ const t=Date.now();if(!mills.length||!(G.prodT<=t))G.prodT=t;
+ else{const n=Math.floor((t-G.prodT)/MILL_MS);if(n>0){G.prodT+=n*MILL_MS;for(const i of mills)G.prod[i]=Math.min(MILL_MAX,(G.prod[i]|0)+n);save()}}
+ // Now and then something glints in the sand, on either island: up to three at a time.
+ G.glint=G.glint.filter(i=>G.g[i]==1&&!G.fl[i]&&!G.o[i]);
+ if(++glintT>=45&&G.glint.length<GLINT_MAX){glintT=0;for(let k=0;k<60;k++){const i=rnd(N);if(G.g[i]==1&&!G.fl[i]&&!G.o[i]&&!deepSea(i)&&!G.glint.includes(i)&&!anyoneOn(i)){G.glint.push(i);break}}}
+}
+// Digging up a glint. Most are a few coins or seeds; some are driftwood and stones, some sea glass, and now and then a chest.
+const TRINKETS=['A piece of sea glass, green as a bottle.','A tiny brass compass. It points at the café.','A shell with a pearl still in it.','An old key. Nobody knows what it opens.'];
+function dig(i,w){
+ if(!hasTool(2)){talk('The sand','Something glints in the sand. Make a shovel (Tools) to dig it up.',w);return}
+ G.glint=G.glint.filter(j=>j!=i);chips(i,'a');tell('chip',i,'a');beep(200,.08);const r=Math.random();let say;
+ if(r<.4){const n=3+rnd(6);pop(i,'coin',n);say='A little pouch of old coins: '+n+'.'}
+ else if(r<.65){const n=2+rnd(3);pop(i,'seed',n);say='A buried bag of seeds: '+n+'.'}
+ else if(r<.8){pop(i,'wood',4);pop(i,'stone',4);say='Driftwood and smooth stones, washed up and buried.'}
+ else if(r<.93){pop(i,'coin',5);say=TRINKETS[rnd(TRINKETS.length)]+' The stall gives you 5 coins for it.'}
+ else{pop(i,'coin',20);say='A little treasure chest! 20 coins inside.';moment('chest','Player '+(w+1)+' dug up a treasure chest.')}
+ tune([523,659,784,1047]);talk('Treasure',say,w);moment('dig','Player '+(w+1)+' dug up buried treasure for the first time.');hud();save()}
+// The glints: a little twinkle on the sand.
+function glints(){for(const i of G.glint){const x=i%W*T+8,y=(i/W|0)*T+9,f=calm?1:Math.sin(now*4+i)*.5+.5;if(f<.25)continue;
+ cx.fillStyle='#fff6c8';cx.fillRect(x-1,y-1,2,2);if(f>.65){cx.fillRect(x-3,y,6,1);cx.fillRect(x,y-3,1,6)}}}
+// A lighthouse: white tower with red bands on a stone base, a gallery, and the lantern, lit at night. It is taller than a tile.
+function drawLighthouse(c,X,Y,m,lit){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)};
+ r('k',2,14,12,10);r('s',3,15,10,8);r('w',3,15,10,1);r('k',4,-6,8,21);r('w',5,-5,6,19);r('p',5,-1,6,3);r('p',5,6,6,3);r('N',7,18,2,5);
+ r('k',3,-8,10,3);r('s',4,-7,8,1);r('k',5,-15,6,8);c.fillStyle=lit?'#ffe27a':P.s[m];c.fillRect(X+6,Y-14,4,6);r('k',6,-17,4,2);r('p',7,-17,2,1)}
+// Any piece, as it stands: most from the furniture recipes, the lighthouse drawn on its own.
+function drawPiece(c,o,X,Y,m){if(o=='9')drawLighthouse(c,X,Y,m,false);else drawFurn(c,o,X,Y,m)}
+// Two asleep in a tent: the flap is shut, and Zs drift up.
+function tentSleepers(i,X,Y,m){if(!G.sleep.some(z=>z[2]==i))return;cx.fillStyle=P.b[m];cx.fillRect(X+7,Y+15,2,7);cx.fillStyle=P.B[m];cx.fillRect(X+8,Y+15,1,7);
+ if(!calm){cx.fillStyle='#fbf6ea';for(let k=0;k<2;k++){const t=(now*.7+k*.5)%1,zx=X+11+k*3+Math.round(Math.sin(t*6)*1.5),zy=Math.round(Y+4-t*12);cx.fillRect(zx,zy,3,1);cx.fillRect(zx+1,zy+1,1,1);cx.fillRect(zx,zy+2,3,1)}}}
+// What a sawmill or quarry has ready: a little pile in front, up to three pieces.
+function millStack(i,o,X,Y,m){const n=Math.min(3,Math.ceil((G.prod[i]|0)/3));for(let j=0;j<n;j++){const x=X+2+j*4,y=Y+21;
+ cx.fillStyle=P.k[m];cx.fillRect(x,y,4,3);cx.fillStyle=P[o=='4'?'n':'s'][m];cx.fillRect(x,y,3,2);cx.fillStyle=P[o=='4'?'a':'w'][m];cx.fillRect(x,y,1,1)}}
 
 // ---------- affection ----------
 // Holding hands, hugging and kissing are always asked first. The other player has to say yes.
@@ -1255,7 +1321,7 @@ const turnOf=z=>{const asker=(z[3]>>1)%2?z[1]:z[0];return z[3]&1?(asker==z[0]?z[
 const talked=z=>z[3]>=PILLOW_STEPS;
 const bedOf=w=>{const z=G.sleep.find(z=>z[0]==w||z[1]==w);return z?z[2]:-1};
 function bedNear(w){const p=G.p[w];if(!p?.on)return -1;let best=-1,d=30;
- for(let i=0;i<N;i++)if(G.o[i]=='e'&&!G.sleep.some(z=>z[2]==i)){const k=Math.hypot(cx8(i)-p.x,cy8(i)-4-p.y);if(k<d){d=k;best=i}}return best}
+ for(let i=0;i<N;i++)if(bedLike(G.o[i])&&!G.sleep.some(z=>z[2]==i)){const k=Math.hypot(cx8(i)-p.x,cy8(i)-4-p.y);if(k<d){d=k;best=i}}return best}
 function canSleep(a,b){
  if(loveOf(a,b)<=SLEEP_AT||asleep(a)||asleep(b)||inBoat(a)||inBoat(b)||(bedNear(a)<0&&bedNear(b)<0))return false;
  if(G.pct>=100&&!G.won||foes.some(f=>f.kind=='boss')){talk('The island',FOES.boss.name+' is coming tonight. Nobody can sleep through that.',a);talk('The island',FOES.boss.name+' is coming tonight. Nobody can sleep through that.',b);return false}
@@ -1276,7 +1342,7 @@ function sleepTick(dt){
  if(!pick&&!B)for(const w of mine){const z=sleepOf(w);if(z&&!talked(z)&&turnOf(z)==w&&pillowSeen!=z[2]+':'+z[3]){openPillow(mine.indexOf(w),w);break}}
  if(guest())return;
  // A bed that is gone wakes whoever was in it.
- if(G.sleep.some(z=>G.o[z[2]]!='e'||!G.p[z[0]].on||!G.p[z[1]].on))G.sleep=G.sleep.filter(z=>G.o[z[2]]=='e'&&G.p[z[0]].on&&G.p[z[1]].on);
+ if(G.sleep.some(z=>!bedLike(G.o[z[2]])||!G.p[z[0]].on||!G.p[z[1]].on))G.sleep=G.sleep.filter(z=>bedLike(G.o[z[2]])&&G.p[z[0]].on&&G.p[z[1]].on);
  const on=G.p.map((p,i)=>i).filter(i=>G.p[i].on);
  if(!G.sleep.length||B||!on.every(asleep)||!G.sleep.every(talked)){sleepT=0;return}
  if((sleepT+=dt)<2.5)return;
@@ -1331,6 +1397,8 @@ function useThing(p,w,k){
  if(SEAT[o]){sitDown(p,w,i);return true}
  if(o=='k'){cookHere(p,w);return true}
  if(o=='6'){openStall(k??0,w);return true}
+ if(o=='4'||o=='5'){doCozy(p,w,33);return true}
+ if(o=='9'){hint('A lighthouse. At night its beam sweeps the sea, it keeps the creatures back like a big lamp, and the boat sails quicker by its light, in fog too.');return true}
  if(o=='t'){openNote(w,i);return true}
  if(o=='v'){hint('Sit on a couch or a chair close to the TV, and it comes on.');return true}
  if(o=='m'){hint('A warm fire. Two of you close to it grow fond of each other. It keeps off the cold and the night creatures.');return true}
@@ -1661,7 +1729,7 @@ function stories(){if(campAt<0){cool.story=12;return}const f=town.find(f=>f.camp
  const t=STORIES[(cool.sn=((cool.sn??rnd(STORIES.length))+1)%STORIES.length)],P_=TOWNSFOLK[f.k];
  for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&Math.hypot(p.x-cx8(campAt),p.y-cy8(campAt))<90)talk(P_.name,t,w)}moment('camp',P_.name+' told stories round the campfire.')}
 // Pets curl up at night by the nearest fire or bed, if there is one close to their owner.
-function napSpot(o){let best=null,d=160;for(let i=0;i<N;i++){const c=G.o[i];if(c!='m'&&c!='K'&&c!='e')continue;const k=Math.hypot(cx8(i)-o.x,cy8(i)-o.y);if(k<d){d=k;best=[cx8(i)+11,cy8(i)+1]}}return best}
+function napSpot(o){let best=null,d=160;for(let i=0;i<N;i++){const c=G.o[i];if(c!='m'&&c!='K'&&c!='e'&&c!='D')continue;const k=Math.hypot(cx8(i)-o.x,cy8(i)-o.y);if(k<d){d=k;best=[cx8(i)+11,cy8(i)+1]}}return best}
 // Puddles: a few spots on open ground fill while it rains, then dry over two minutes. Walking through one splashes.
 const puddleAt=(x,y)=>{const i=at(x,y),h=(Math.imul(x,73856093)^Math.imul(y,19349663))>>>0;return h%11==0&&G.g[i]>0&&!G.o[i]&&!G.fl[i]&&!G.rf[i]&&x<SEA0?h:-1};
 function littleTick(dt){
@@ -2867,7 +2935,7 @@ const FOES={
 };
 // The boss of the level you are on.
 Object.defineProperty(FOES,'boss',{get:()=>({need:5,pal:[''],...BOSSES[LV]})});
-const lampNear=(x,y,r)=>{for(const i of lamps)if((G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K')&&Math.hypot(cx8(i)-x,cy8(i)-y)<r)return i;return -1};
+const lampNear=(x,y,r)=>{for(const i of lamps)if((G.o[i]=='l'||G.o[i]=='m'||G.o[i]=='K'||G.o[i]=='9')&&Math.hypot(cx8(i)-x,cy8(i)-y)<(G.o[i]=='9'?r*2:r))return i;return -1};
 function nightfall(){
  const kinds=['smudge','moth','scribble'],n=Math.min(3,1+(G.day>>1))+(LV==2?1:0),shore=[],build=[];
  const close=i=>G.p.some(p=>p.on&&Math.abs(cx8(i)-p.x)<420&&Math.abs(cy8(i)-p.y)<300);
@@ -3283,7 +3351,7 @@ function update(dt){
   if(p.pose){p.walk=false;const o=G.o[tileOf(p)];if(p.pose==3)fishTick(w,p,dt);if(p.pose==1&&o=='A')p.cold=0;if(p.pose==1&&!SEAT[o]||p.pose==2&&!LIE[o]||p.pose==5&&G.o[facing(p)]!='n'||moved)standUp(p);return}
   // In the boat: the one steering moves it over the water, a bit quicker than walking. The others just ride.
   if(inBoat(w)){p.walk=false;if(G.boat.by[0]!=w||!d.length)return;p.dir=d[0];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
-   const s=84*dt/(vx&&vy?1.414:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&leash(w,p.x,p.y+vy*s)&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
+   const s=84*dt/(vx&&vy?1.414:1)*(beamOn()?1.4:1);if(vx&&leash(w,p.x+vx*s)&&sails(p.x+vx*s,p.y))p.x+=vx*s;if(vy&&leash(w,p.x,p.y+vy*s)&&sails(p.x,p.y+vy*s))p.y+=vy*s;return}
   p.walk=d.length>0;if(!d.length)return;p.dir=d[0];
   if(!free(p.x,p.y)){home(p);if(tideUp())hint('The tide washed you back to the middle.');return} // someone built on this spot, or the sea came in
   let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
@@ -3314,7 +3382,7 @@ function update(dt){
    if(newSeason||(!LV&&G.wx.k=='snow'&&season()!=3))newWeather();save()}
   if((G.wx.t-=dt)<=0)newWeather();
   handsTick();asks=asks.filter(q=>now-q.t<ASK_T);
-  if((tick+=dt)>1){tick=0;crops()}
+  if((tick+=dt)>1){tick=0;crops();workTick()}
   if((grow+=dt)>5){grow=0;regrow()}
  }
  boatTick(dt);sleepTick(dt);hazards(dt);camera(dt);roofLive();
@@ -3403,7 +3471,7 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6';
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459D';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
@@ -3421,11 +3489,12 @@ function darkness(){
  const t=G.t,a=Math.max(LV==2?.3:0,t<DUSK?0:t<NIGHT?(t-DUSK)/(NIGHT-DUSK):t<DAWN?1:1-(t-DAWN)/(DAY-DAWN));if(a<=0){shadeKey='';return 0}
  const SW=shade.width,SH=shade.height,ox=Math.floor(camX/4),oy=Math.floor(camY/4),seen=(x,y)=>x>-20&&y>-20&&x<SW+20&&y<SH+20;
  let key=(a*30|0)+'.'+worldNo+'.'+ox+','+oy;for(const p of G.p)if(p.on)key+='.'+(p.x>>2)+','+(p.y>>2);
- for(const g of glows)key+='/'+g[0]+','+g[1]+g[2];if(glows.length&&!calm)key+='~'+(now*6|0);
+ for(const g of glows)key+='/'+g[0]+','+g[1]+g[2];if(glows.length&&!calm)key+='~'+(now*6|0);if(!calm&&lamps.some(i=>G.o[i]=='9'))key+='^'+(now*10|0);
  if(key!=shadeKey){shadeKey=key;
   sx.globalCompositeOperation='source-over';sx.clearRect(0,0,SW,SH);sx.fillStyle='rgba(20,16,58,'+(.64*a).toFixed(2)+')';sx.fillRect(0,0,SW,SH);
   sx.globalCompositeOperation='destination-out';
   const glow=(x,y,r)=>{sx.fillStyle='rgba(0,0,0,.35)';disc(x,y,r);sx.fillStyle='rgba(0,0,0,.45)';disc(x,y,r*.75);sx.fillStyle='rgba(0,0,0,.7)';disc(x,y,r*.5)};
+  for(const i of lamps)if(G.o[i]=='9'&&seen(cx8(i)/4-ox,cy8(i)/4-oy)){const[bx,by]=beam(i);glow(cx8(i)/4-ox,cy8(i)/4-7-oy,10);glow(bx/4-ox,by/4-oy,7)}
   for(const i of lamps)if(G.o[i]=='l'&&seen(cx8(i)/4-ox,cy8(i)/4-oy))glow(cx8(i)/4-ox,cy8(i)/4-2-oy,12);
   for(const p of G.p)if(p.on)glow(p.x/4-ox,p.y/4-2-oy,5.5);
   for(const i of signals)if(seen(cx8(i)/4-ox,cy8(i)/4-oy))glow(cx8(i)/4-ox,cy8(i)/4-4-oy,2.5);
@@ -3455,8 +3524,9 @@ function object(i,x,y){
  else if(o=='T')s=TREES[mix(y,x)&3];
  else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
+ else if(o=='9'){drawLighthouse(cx,X,y*T-8,tint[i]>=.5?0:1,isNight());return}
  else if(FURN_ART[o]||o=='g'){const m=tint[i]>=.5?0:1,Y=y*T-8;drawFurn(cx,o,X,Y,m,o=='g'?rugBits(i):0);
-  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m'||o=='K')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);
+  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m'||o=='K')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);else if(o=='D')tentSleepers(i,X,Y,m);else if(o=='4'||o=='5')millStack(i,o,X,Y,m);
   else if(o=='t'&&G.notes[i]){cx.fillStyle=P.w[m];cx.fillRect(X+2,Y+13,5,3);cx.fillStyle=P.s[m];cx.fillRect(X+3,Y+14,3,1)}return}
  else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
  else if(o=='J'){drawLight(cx,X,y*T-8,tint[i]>=.5?0:1,sigOf(lightAxis(i)));return}
@@ -3677,7 +3747,7 @@ function draw(){
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
-   else if(GROUPS[id])drawFurn(cx,pieceOf(p,id).id,X,Y-8,0);
+   else if(GROUPS[id])drawPiece(cx,pieceOf(p,id).id,X,Y-8,0);
    else if(id=='i')drawInner(cx,X,Y-8,0,0);
    else if(PATHS[id])pathArt(cx,X,Y,i%W,i/W|0,0,PATHS[id]);
    else if(id=='Z')pathArt(cx,X,Y,i%W,i/W|0,0,6);
@@ -3694,6 +3764,7 @@ function draw(){
  // Polar: how cold each player here is, as a small blue bar over their head.
  for(const w of mine){const p=G.p[w];if(!p?.on||!(p.cold>.04))continue;const x=Math.round(p.x-7),y=Math.round(p.y-26);
   cx.fillStyle='#1a1628';cx.fillRect(x,y,14,4);cx.fillStyle=p.cold>.7?'#ef5d78':'#6db1f5';cx.fillRect(x+1,y+1,Math.round(12*p.cold),2)}
+ glints();
  for(const b of bits){const x=Math.round(b.x),y=Math.round(b.y);
   if(b.icon=='team'){cx.fillStyle='#ef5d78';cx.fillRect(x+2,y+2,5,8);cx.fillStyle='#f7c948';cx.fillRect(x+9,y+2,5,8)}
   else if(b.icon=='heart')heart(x,y,'#ef5d78');
