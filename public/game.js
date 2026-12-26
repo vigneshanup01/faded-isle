@@ -594,6 +594,33 @@ const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0
 // Roads and cycle tracks are for wheels. Townsfolk keep off them (players may cross).
 // A zebra crossing (floor 6) is road for cars, and the one place on a road townsfolk walk.
 const wheels=i=>G.fl[i]==3||G.fl[i]==5||G.fl[i]==6,carOnly=i=>G.fl[i]==3||G.fl[i]==5,laneOf=f=>f==6?3:f;
+// Two-lane roads: two rows of road side by side (exactly two) make one wide road, a lane each way; traffic keeps left.
+// wideH: on a road running left and right, the row that makes the other lane (+1 below, -1 above), or 0. wideV: the
+// same for a road running up and down (+1 right, -1 left). A zebra crossing counts as road.
+const roadT=(x,y)=>inside(x,y)&&laneOf(G.fl[at(x,y)])==3;
+function wideH(x,y){if(!roadT(x,y)||!(roadT(x-1,y)||roadT(x+1,y)))return 0;const u=roadT(x,y-1);if(u==roadT(x,y+1))return 0;const s=u?-1:1,py=y+s;
+ return(roadT(x-1,py)||roadT(x+1,py))&&!roadT(x,py+s)?s:0}
+function wideV(x,y){if(!roadT(x,y)||!(roadT(x,y-1)||roadT(x,y+1)))return 0;const l=roadT(x-1,y);if(l==roadT(x+1,y))return 0;const s=l?-1:1,px=x+s;
+ return(roadT(px,y-1)||roadT(px,y+1))&&!roadT(px+s,y)?s:0}
+// Keeping left on a two-lane road, going the way dir: [the tile the left lane is in, and the other lane's], or null.
+// Going right, the left lane is the upper row; going left, the lower; going up, the left column; going down, the right.
+function lanesAt(x,y,dir){const tx=Math.floor(x/T),ty=Math.floor((y-3)/T);
+ if(dir>=2){const s=wideH(tx,ty);if(!s)return null;const top=s<0?ty-1:ty,a=at(tx,dir==3?top:top+1),b=at(tx,dir==3?top+1:top);return[a,b]}
+ const s=wideV(tx,ty);if(!s)return null;const lf=s<0?tx-1:tx,a=at(dir==1?lf:lf+1,ty),b=at(dir==1?lf+1:lf,ty);return[a,b]}
+// The other tile of a zebra crossing laid over both lanes, or -1.
+function zebraMate(i){const x=i%W,y=i/W|0;let m=wideH(x,y);if(m&&G.fl[at(x,y+m)]==6)return at(x,y+m);m=wideV(x,y);if(m&&G.fl[at(x+m,y)]==6)return at(x+m,y);return -1}
+// Moving vehicles do not drive through each other. A box for each, round its middle, long the way it faces:
+// [half its length, half its width] for a car, bicycle, motorbike, scooter, and (last) the bus.
+const VBOX=[[11,5],[7,3],[8,3],[7,3],[17,6]];
+const vbox=(x,y,k,d)=>{const[l,w]=VBOX[k];return d>=2?[x-l,y-4-w,x+l,y-4+w]:[x-w,y-4-l,x+w,y-4+l]};
+const vhit=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+// The boxes of every other vehicle on the move: players driving, and the bus.
+function movers(w){const o=[];for(let j=0;j<4;j++){const q=G.p[j];if(j!=w&&q?.on&&q.pose>=6&&q.pose<=9)o.push(vbox(q.x,q.y,q.pose-6,q.dir))}
+ if(G.bus&&busNow)o.push(vbox(busNow.x,busNow.y,4,busNow.dir));return o}
+// Would player w's vehicle, moving from where it is to (x,y), run into another? Moving apart from one it touches is fine.
+function bump(p,w,x,y){const k=p.pose-6,a=vbox(x,y,k,p.dir),b=vbox(p.x,p.y,k,p.dir);
+ for(const o of movers(w))if(vhit(a,o)){if(!vhit(b,o))return true;const cx=(o[0]+o[2])/2,cy=(o[1]+o[3])/2;if(Math.hypot(x-cx,y-4-cy)<=Math.hypot(p.x-cx,p.y-4-cy))return true}
+ return false}
 const npcBlocked=(x,y)=>blocked(x,y)||carOnly(at(x,y));
 const npcFree=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(npcBlocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
 const free=(x,y)=>{for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1])if(blocked(Math.floor(X/T),Math.floor(Y/T)))return false;return true};
@@ -1277,7 +1304,20 @@ function busPlan(){const stops=[];for(let i=0;i<N;i++)if(G.o[i]=='U'){const h=bu
  while(left.length){let best=null,bp=null;for(const t of left){const p=roadPath(here.h,t.h);if(p&&(!bp||p.length<bp.length)){best=t;bp=p}}if(!best)break;legs.push(bp);order.push(best);left=left.filter(t=>t!=best);here=best}
  if(order.length<2)return{stops:order,legs:[],times:[],T:0};
  legs.push(roadPath(here.h,first.h));const times=legs.map(p=>(p.length-1)*T/BUS_SPEED);return{stops:order,legs,times,T:times.reduce((a,b)=>a+b,0)+BUS_WAIT*order.length}}
-function busTick(){
+// Where the bus is (from the clock, the same everywhere), then over into the left lane on a two-lane road: worked out
+// on each device, eased in, and over into the other lane while something stands in its lane just ahead.
+let busOx=0,busOy=0,busLT=0,busTx=0,busTy=0;
+function busTick(){busAt();const dt=Math.min(.1,Math.max(0,now-busLT));busLT=now;if(!busNow){busOx=busOy=0;return}
+ let tx=0,ty=0;const b=busNow;
+ if(b.halt<0){const ln=lanesAt(b.x,b.y,b.dir);if(ln){const here=at(Math.floor(b.x/T),Math.floor((b.y-3)/T));
+   let pick=ln[0];const L=ln[0],X=(L%W-here%W)*T,Y=((L/W|0)-(here/W|0))*T,a2=vbox(b.x+X+DIR[b.dir][0]*22,b.y+Y+DIR[b.dir][1]*22,4,b.dir);
+   const busy=box=>G.p.some(q=>q.on&&q.pose>=6&&q.pose<=9&&vhit(box,vbox(q.x,q.y,q.pose-6,q.dir)))||(G.veh||[]).some(v=>v.by<0&&vhit(box,vbox(v.x,v.y,v.k,v.d)));
+   if(busy(a2))pick=ln[1];tx=(pick%W-here%W)*T;ty=((pick/W|0)-(here/W|0))*T}
+   // Across a junction (no lanes for a tile or two) it holds its lane, while there is road there.
+   else if(roadT(Math.floor((b.x+busTx)/T),Math.floor((b.y+busTy-3)/T))){tx=busTx;ty=busTy}}
+ busTx=tx;busTy=ty;
+ const e=Math.min(1,dt*5);busOx+=(tx-busOx)*e;busOy+=(ty-busOy)*e;b.x+=busOx;b.y+=busOy}
+function busAt(){
  if(!G.bus){busNow=null;return}
  if(now>=busKeyT||!busKey){busKeyT=now+1;let k='',rc=0,rs=0;for(let i=0;i<N;i++){if(G.o[i]=='U')k+=i+',';if(roadAt(i)){rc++;rs+=i}}k+='/'+rc+'/'+rs;if(k!=busKey){busKey=k;busRoute=busPlan()}}
  const R=busRoute;if(!R){busNow=null;return}
@@ -2059,12 +2099,17 @@ function drive(p,w,d,dt){
  if(p.zz||p.inB||!p.on){p.pose=0;return}
  const K=VEH_KIND[p.pose-6];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
  if(!vx&&!vy){p.walk=false;return}
- p.walk=true;p.dir=d[0];const s=K.speed*dt/(vx&&vy?1.414:1);let why=null;const ok=(x,y,h)=>{if(!lane(x,y,K.lane))return false;const r=heldUp(p,x,y,h);if(r)why=r;return !r};
+ p.walk=true;p.dir=d[0];const s=K.speed*dt/(vx&&vy?1.414:1);let why=null;const ok=(x,y,h)=>{if(!lane(x,y,K.lane))return false;const r=heldUp(p,x,y,h)||(bump(p,w,x,y)?'car':null);if(r)why=r;return !r};
  const line=(a,v)=>{const c=Math.floor((a=='x'?p.x:p.y-3)/T)*T+(a=='x'?8:11),dd=c-p[a];if(Math.abs(dd)<.5)return false;const n=p[a]+Math.sign(dd)*Math.min(s,Math.abs(dd));
   if(a=='x'?ok(n,p.y,1):ok(p.x,n,0)){p[a]=n;return true}return false};
  if(vx){if(leash(w,p.x+vx*s)&&ok(p.x+vx*s,p.y,1))p.x+=vx*s;else if(!vy&&!why)line('y')}
  if(vy){if(leash(w,p.x,p.y+vy*s)&&ok(p.x,p.y+vy*s,0))p.y+=vy*s;else if(!vx&&!why)line('x')}
- if(why&&!(sigHint[w+why]>now)){sigHint[w+why]=now+4;hint(why=='red'?'Red light. Wait for green.':'Someone is on the crossing. Let them cross.')}}
+ // On a two-lane road, going straight, it eases over to the left lane, unless something is in the way there.
+ if(K.lane==3&&!vx!=!vy&&!why){const md=vx?(vx>0?3:2):(vy>0?0:1),ln=lanesAt(p.x,p.y,md);
+  if(ln){const a=vx?'y':'x',c=vx?(ln[0]/W|0)*T+11:ln[0]%W*T+8,dd=c-p[a];
+   if(Math.abs(dd)>.5){const n=p[a]+Math.sign(dd)*Math.min(Math.abs(dd),s*.5),nx=a=='x'?n:p.x,ny=a=='y'?n:p.y;
+    if(lane(nx,ny,3)&&!heldUp(p,nx,ny,vx?0:1)&&!bump(p,w,nx,ny))p[a]=n}}}
+ if(why&&!(sigHint[w+why]>now)){sigHint[w+why]=now+4;hint(why=='red'?'Red light. Wait for green.':why=='car'?'Something is in the way. On a two-lane road, steer into the other lane to pass.':'Someone is on the crossing. Let them cross.')}}
 // On the island's own device: the vehicle stays with whoever drives it, and is parked where they were if they stop.
 function vehTick(){parkedNow();if(guest())return;let moved=false;
  for(const v of G.veh){if(v.by<0)continue;const p=G.p[v.by];
@@ -3067,9 +3112,12 @@ const lightAxisAt=lightAxis;
 let stopKey=-1,stops=new Map();
 function stopsNow(){if(stopKey==worldNo)return stops;stopKey=worldNo;stops=new Map();
  for(const i of signals){if(G.o[i]!='J')continue;const X=i%W,Y=i/W|0,a=lightAxis(i);
-  for(const[dx,dy]of DIR){const x=X+dx,y=Y+dy;if(!inside(x,y)||!wheels(at(x,y))||!(a==0?dy:dx))continue;stops.set(at(x,y),a);
-   // A crossing just along the road from it is held too, so the light can stand at the kerb beside the crossing.
-   for(const s of[-1,1]){const u=a==0?x+s:x,v=a==0?y:y+s;if(inside(u,v)&&G.fl[at(u,v)]==6)stops.set(at(u,v),a)}}}return stops}
+  for(const[dx,dy]of DIR){const x0=X+dx,y0=Y+dy;if(!inside(x0,y0)||!wheels(at(x0,y0))||!(a==0?dy:dx))continue;
+   // On a two-lane road the light holds both lanes.
+   const m=a==0?wideH(x0,y0):wideV(x0,y0),held=[[x0,y0]];if(m)held.push(a==0?[x0,y0+m]:[x0+m,y0]);
+   for(const[x,y]of held){stops.set(at(x,y),a);
+    // A crossing just along the road from it is held too, so the light can stand at the kerb beside the crossing.
+    for(const s of[-1,1]){const u=a==0?x+s:x,v=a==0?y:y+s;if(inside(u,v)&&G.fl[at(u,v)]==6)stops.set(at(u,v),a)}}}}return stops}
 // Anyone on foot on tile i: players not driving, townsfolk and pets.
 // True if one of the corners of f's footprint is on tile i (the same corners movement checks).
 const footOn=(f,i)=>{for(const X of[f.x-5,f.x+4.9])for(const Y of[f.y-6,f.y-.1])if(at(Math.floor(X/T),Math.floor(Y/T))==i)return true;return false};
@@ -3079,12 +3127,12 @@ const onFoot=(i,but)=>G.p.some(q=>q!=but&&q.on&&q.pose<6&&!q.inB&&covers(q,i))||
 function heldUp(p,x,y,h){const st=stopsNow();
  for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))continue;const i=at(tx,ty);if(footOn(p,i))continue;
   const a=st.get(i);if(a!=null&&a==(h?0:1)&&sigOf(a)==2)return 'red';
-  if(G.fl[i]==6&&onFoot(i,p))return 'zebra'}
+  if(G.fl[i]==6){const j=zebraMate(i);if(onFoot(i,p)||j>=0&&onFoot(j,p))return 'zebra'}}
  return null}
 // Townsfolk about to step onto a crossing: they wait while a car is on it, or while the light by it is not red.
 function atKerb(f,x,y){const st=stopsNow();
  for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))continue;const i=at(tx,ty);if(G.fl[i]!=6||footOn(f,i))continue;
-  if(G.p.some(q=>q.on&&q.pose>=6&&covers(q,i)))return true;const a=st.get(i);if(a!=null&&sigOf(a)!=2)return true}
+  const j=zebraMate(i);if(G.p.some(q=>q.on&&q.pose>=6&&(covers(q,i)||j>=0&&covers(q,j))))return true;const a=st.get(i);if(a!=null&&sigOf(a)!=2)return true}
  return false}
 // A crossing close by: the way over it to the far side, found a tile at a time.
 function crossing(f,X,Y){const zs=[];for(let y=Y-5;y<=Y+5;y++)for(let x=X-7;x<=X+7;x++)if(inside(x,y)&&G.fl[at(x,y)]==6)zs.push(at(x,y));if(!zs.length)return null;
@@ -3711,7 +3759,13 @@ function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind))
  // Road: dark tarmac, with a thick white dashed line down the middle the way it runs. Along a straight it is one dash a
  // tile; round a corner it bends; where two roads cross (or inside a wide patch of road) the junction is left clear.
  if(kind==3){const L=join(x-1,y),R=join(x+1,y),U=join(x,y-1),D=join(x,y+1),hz=L&&R,vt=U&&D;c.fillStyle=hi;
-  if(hz&&!vt||!vt&&!U&&!D)c.fillRect(X+4,Y+6,8,4);else if(vt&&!hz||!L&&!R)c.fillRect(X+6,Y+4,4,8);
+  // A two-lane road: the dashed line runs along the edge the two lanes share. Where a road meets it, it is left clear.
+  // (Only on the map: the bar's icons draw a road with a join of their own.)
+  const map=arguments.length<8,ph=map?wideH(x,y):0,pv=map?wideV(x,y):0;
+  if(ph&&!pv){if(ph>0)c.fillRect(X+4,Y+14,8,2);else c.fillRect(X+4,Y,8,2)}
+  else if(pv&&!ph){if(pv>0)c.fillRect(X+14,Y+4,2,8);else c.fillRect(X,Y+4,2,8)}
+  else if(ph||pv||map&&(L||R)&&(U||D)&&(wideH(x-1,y)||wideH(x+1,y)||wideV(x,y-1)||wideV(x,y+1))){}
+  else if(hz&&!vt||!vt&&!U&&!D)c.fillRect(X+4,Y+6,8,4);else if(vt&&!hz||!L&&!R)c.fillRect(X+6,Y+4,4,8);
   else if(!hz&&!vt){if(L)c.fillRect(X+4,Y+6,6,4);if(R)c.fillRect(X+6,Y+6,6,4);if(U)c.fillRect(X+6,Y+4,4,6);if(D)c.fillRect(X+6,Y+6,4,6)}}
  // Footpath: four square slabs.
  if(kind==4)for(const[a,b]of[[1,1],[9,1],[1,9],[9,9]]){c.fillStyle=st;c.fillRect(X+a,Y+b,6,6);c.fillStyle=hi;c.fillRect(X+a,Y+b,6,1);c.fillRect(X+a,Y+b,1,6)}
@@ -3751,7 +3805,7 @@ const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
- for(let i=0;i<N;i++){const c=code(i);if(c!=was[i]){was[i]=c;const x=i%W,y=i/W|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(inside(x+a,y+b))dirty[at(x+a,y+b)]=1}}
+ for(let i=0;i<N;i++){const c=code(i);if(c!=was[i]){was[i]=c;const x=i%W,y=i/W|0;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++)if(inside(x+a,y+b))dirty[at(x+a,y+b)]=1}}
  if(!calm&&now-rippleT>.25){rippleT=now;for(let k=0;k<4;k++){const x=gwx+rnd(GW_),y=gwy+rnd(GH_);if(!inside(x,y))continue;const i=at(x,y);if(!G.g[i]&&!G.fl[i]){ripple[i]^=1;dirty[i]=1}}}
  for(let i=0;i<N;i++)if(dirty[i]){dirty[i]=0;paint(i)}
  // Tiles just come into view.
