@@ -1401,6 +1401,7 @@ function useLove(p,w,k){
  {const kd=kidAt(p);if(kd){openKid(k,w,kd);return}}
  if(useThing(p,w,k))return;
  const o=nearestPlayer(w)>=0?nearestPlayer(w):teaMate(w);
+ if(o<0){const kb=G.kids.find(q=>q.carried&&q.lead==w&&kidHungry(q));if(kb){openKid(k,w,kb);return}}
  if(o<0){if(onRug(p)){lieDown(p,w);return}if(windy(p)||p.kite){toggleKite(p,w);return}beep(90,.1);hint('Stand next to another player to hold hands, hug or kiss. Or face a couch, chair, table, kitchen counter, the water or a calmed creature to use it.');return}
  openPick(k,w,o);
 }
@@ -1412,6 +1413,7 @@ function openPick(k,w,to){
  if(bedNear(w)>=0||bedNear(to)>=0)opts.push({act:5,label:love>SLEEP_AT?'Sleep':'Sleep (over '+SLEEP_AT+' love)',locked:love<=SLEEP_AT,sleep:1});
  {const ko=kidOpt(w,to);if(ko)opts.push(ko)}
  for(const kd of G.kids)if(kd.carried&&kd.lead==to&&(w==kd.a||w==kd.b))opts.push({act:-9,label:'Hold '+kd.nm,kidI:G.kids.indexOf(kd)});
+ for(const kd of G.kids)if(kd.carried&&kd.lead==w&&kidHungry(kd))opts.push({act:-10,label:'Feed '+kd.nm+' (1 crop)',kidI:G.kids.indexOf(kd)});
  if(G.meal>0)opts.push({act:8,label:teaParty(w,to)?'Have a tea party':picnic(w,to)?'Have a picnic':'Share a meal'});
  if(G.p[w].pose!=4)opts.push({act:-4,label:'Dance'});
  if(windy(G.p[w])||G.p[w].kite)opts.push({act:-6,label:G.p[w].kite?'Reel the kite in':'Fly a kite'});
@@ -1485,7 +1487,7 @@ function choosePick(){
   if(pick.stall){const k=pick.k;closePick();if(o.st>=0){doCozy(p,w,32,o.st);setTimeout(()=>{if(!pick&&G.o[facing(p)]=='6')openStall(k,w)},350)}return}
  if(pick.roof){closePick();if(o.st>=0){const ri=ITEMS.findIndex(t=>t.id=='r');p.it=ri;guest()?send('p',p,ri,o.st):place(p,o.st)}return}
  if(o.locked){beep(90,.1);hint(o.kid?(o.kid==1?'You have '+KIDS_EACH+' children already. That is a lot of little shoes.':'The island has room for '+KIDS_MAX+' children, and they are all here.'):o.sleep?'Sharing a bed opens up at over '+SLEEP_AT+' love. You have '+loveOf(w,to)+'.':o.spank?'A cheeky spank opens up at over '+SPANK_AT+' love. You have '+loveOf(w,to)+'.':'Kissing opens up at '+KISS_AT+' love. Hold hands and hug to get there.');return}
- closePick();if(o.act==-8){openName(w,4,to);return}if(o.act==-9){guest()?send('c',p,22,o.kidI*8+1):kidAct(w,o.kidI,1);return}if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
+ closePick();if(o.act==-8){openName(w,4,to);return}if(o.act==-9){guest()?send('c',p,22,o.kidI*8+1):kidAct(w,o.kidI,1);return}if(o.act==-10){guest()?send('c',p,22,o.kidI*8+5):kidAct(w,o.kidI,5);return}if(o.act==-4){startDance(p,w);return}if(o.act==-6){toggleKite(p,w);return}if(o.act==-7){doCozy(p,w,12);return}if(o.act==-2){lieDown(p,w);return}if(o.act==-3){standUp(p);return}if(o.act<0)return;
  guest()?send('a',p,o.act,to):loveAct(w,o.act,to);
  if(o.act<3||o.act==5||o.act==8)hint('You asked player '+(to+1)+'. Waiting for a yes...');
 }
@@ -2796,6 +2798,12 @@ function funDraw(k){const F='600 8px "Pixelify Sans",monospace',txt=(s,x,y,c)=>{
 // out of sight into buildings, vehicles and the boat, and to every island. Grown up, they can move into a home of their own. Every device works out where they
 // walk from the players' positions, so only who they are goes online. Grown-ups water dry crops on the way, like pets.
 const KID_AT=500,KIDS_EACH=3,KIDS_MAX=6,KID_NAME=16,KID_YEAR=SEASON_DAYS*4;
+// A baby takes all of a couple's time: their love starts again from KID_LOVE, so the next child is a long way off.
+const KID_LOVE=200;
+// Children (not grown-ups) eat once a day: a crop from the chest, given by a parent. k.fe is the day they last ate.
+const kidHungry=k=>kidStage(k)<4&&k.fe!==G.day;
+const KID_HUNGRY=['(The baby fusses and chews a fist. They are hungry.)','Hungry! Hungry tummy!','I am hungry. Can I have something to eat?','Is there any food? I am starving.'];
+const KID_FED=['(They gum it happily, and fall into a milky doze.)','Yum! All gone!','Thank you! That was really good.','Thanks. I needed that.'];
 const KID_STAGE=[[1,'baby'],[3,'toddler'],[13,'child'],[20,'teenager'],[1e9,'grown-up']];
 // Head width and height, body width and height, legs, for a toddler, a child, a teenager and a grown-up.
 const KID_DIM=[,[4,4,4,3,2],[4,5,6,3,3],[4,6,6,5,3],[4,6,6,6,4]];
@@ -2808,7 +2816,7 @@ const kidAbout=k=>{const y=Math.floor(kidAge(k)),s=kidStage(k);return y?y+(y==1?
 const okKids=v=>(Array.isArray(v)?v:[]).filter(k=>k&&typeof k=='object'&&typeof k.nm=='string'&&k.nm.trim()&&[k.a,k.b].every(n=>Number.isInteger(n)&&n>=0&&n<4)&&k.a<k.b&&Number.isFinite(k.d)).slice(0,KIDS_MAX)
  .map((k,i)=>({id:Number.isInteger(k.id)&&k.id>0?k.id:i+1,nm:clean(k.nm,KID_NAME),a:k.a,b:k.b,d:+k.d,s:(k.s|0)&1023,f:k.f==k.b?k.b:k.a,
   st:Array.isArray(k.st)&&k.st.length==2&&k.st.every(Number.isFinite)?[+k.st[0],+k.st[1]]:null,sn:Number.isInteger(k.sn)?k.sn:null,x:Number.isFinite(k.x)?k.x:null,y:Number.isFinite(k.y)?k.y:null,
-  ho:Array.isArray(k.ho)&&Number.isInteger(k.ho[0])&&k.ho[0]>=0&&k.ho[0]<LEVELS.length&&Number.isInteger(k.ho[1])&&k.ho[1]>=0&&k.ho[1]<N?[k.ho[0],k.ho[1]]:null,aw:!!k.aw}));
+  ho:Array.isArray(k.ho)&&Number.isInteger(k.ho[0])&&k.ho[0]>=0&&k.ho[0]<LEVELS.length&&Number.isInteger(k.ho[1])&&k.ho[1]>=0&&k.ho[1]<N?[k.ho[0],k.ho[1]]:null,aw:!!k.aw,fe:Number.isInteger(k.fe)?k.fe:null}));
 
 // The love menu's option, or why not yet.
 function kidOpt(w,to){if(!(loveOf(w,to)>KID_AT))return null;const n=kidsOf(w,to).length;
@@ -2823,9 +2831,9 @@ function kidAsk(from,to,t){const nm=clean(t,KID_NAME);if(!nm||!Number.isInteger(
  if(mine.includes(to))askIn[to]={from,kind:10,t:now};else tell('ask',from,to,10);
  talk('Player '+(from+1),'Shall we have a child? I would love to call them '+nm+'. Press '+loveKeyFor(to)+' to say yes, or just walk away.',to);}
 function haveKid(from,to,nm){const o=kidOpt(from,to);if(!o||o.locked||!nm)return;const a=Math.min(from,to),b=Math.max(from,to),P=G.p[from];
- const id=G.kids.reduce((m,k)=>Math.max(m,k.id),0)+1;G.kids.push({id,nm,a,b,d:G.day+G.t/DAY,s:rnd(1024),f:from,st:null,sn:0,x:P.x,y:P.y});
- G.love[pairKey(a,b)]=loveOf(a,b)+10;showLove(a,b,3,10);tell('love',a,b,3,10);
- tune([523,659,784,1047]);talk(nm,'(A tiny yawn.) Welcome to the island, '+nm+'! Player '+(a+1)+' and player '+(b+1)+' have a baby. +10 love.');
+ const id=G.kids.reduce((m,k)=>Math.max(m,k.id),0)+1;G.kids.push({id,nm,a,b,d:G.day+G.t/DAY,s:rnd(1024),f:from,st:null,sn:0,x:P.x,y:P.y,fe:G.day});
+ G.love[pairKey(a,b)]=KID_LOVE;
+ tune([523,659,784,1047]);talk(nm,'(A tiny yawn.) Welcome to the island, '+nm+'! Player '+(a+1)+' and player '+(b+1)+' have a baby. A baby takes all your time: your love starts again from '+KID_LOVE+'. Feed them a crop every day.');
  moment('kid'+id,'Player '+(a+1)+' and player '+(b+1)+' had a baby, and called them '+nm+'.');hud();save()}
 
 const KID_GROW=[,'took their first wobbly steps. A toddler now!','is a proper child now, full of questions.','is a teenager now. They still hold your hand, when nobody is looking.','is all grown up! When you are ready, give them a home of their own: bring them into a house with a bed and pick Move in here.'];
@@ -2899,6 +2907,7 @@ const KID_MOVEIN=['My own place! Thank you. Come and visit, any time.','A home o
 const kidAt=p=>G.kids.find(k=>!k.hide&&!k.carried&&Math.hypot(k.x-(p.x+DIR[p.dir][0]*12),k.y-(p.y+DIR[p.dir][1]*12))<12);
 function kidTalk(k,w){const s=kidStage(k),L=k.ho&&k.lead<0?KID_HOMETALK:KID_TALK[s];talk(k.nm+' ('+kidAbout(k)+')',s==0?'(They blow a little bubble at you.)':L[rnd(L.length)],w)}
 function openKid(kk,w,k){const i=G.kids.indexOf(k),mum=w==k.a||w==k.b,opts=[{act:0,label:'Hug'}];
+ if(mum&&kidHungry(k))opts.push({act:5,label:'Feed (1 crop)'});
  if(mum&&(k.st||k.lead!=w))opts.push({act:1,label:kidStage(k)?'Come with me':'Pick up'});
  if(mum&&kidStage(k)==4&&canMoveIn(w,k))opts.push({act:3,label:k.ho?'Move in here instead':'Move in here'});
  if(mum&&k.ho&&k.ho[0]==LV&&k.lead>=0)opts.push({act:4,label:'Go home'});else if(mum&&!k.st&&!(k.ho&&k.lead<0))opts.push({act:2,label:'Stay here'});
@@ -2906,7 +2915,7 @@ function openKid(kk,w,k){const i=G.kids.indexOf(k),mum=w==k.a||w==k.b,opts=[{act
  pick={k:kk,w,to:w,kid:1,kidI:i,opts,sel:0,title:k.nm+', '+kidAbout(k)};beep(560,.03);drawPick()}
 const kidCool={};
 // On the island's own device: a hug, come with me, stay here, move in here, or go home.
-function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>4)return;
+function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>5)return;
  const L=G.p[k.lead],close=Math.hypot(k.x-p.x,k.y-p.y)<44||k.carried&&L&&Math.hypot(L.x-p.x,L.y-p.y)<44;if(!close)return;
  const mum=w==k.a||w==k.b,s=kidStage(k);
  if(act==0){talk(k.nm,KID_HUG[s][rnd(KID_HUG[s].length)],w);tell('kidhug',k.x,k.y);kidHeart(k.x,k.y);
@@ -2915,8 +2924,18 @@ function kidAct(w,i,act){const k=G.kids[i],p=G.p[w];if(!k||!p?.on||act<0||act>4)
  if(act==1){k.f=w;k.st=null;k.aw=!!k.ho;talk(k.nm,KID_COME[s],w);save();return}
  if(act==3){const e=s==4&&canMoveIn(w,k);if(!e)return;k.ho=[LV,e.cells.find(c=>G.o[c]=='e')];k.aw=false;k.st=null;tune([523,659,784,1047]);
   talk(k.nm,KID_MOVEIN[rnd(KID_MOVEIN.length)],w);moment('kidhome'+k.id,k.nm+' moved into a home of their own, on the '+LEVELS[LV].name+'.');save();return}
+ if(act==5){if(!kidHungry(k))return;
+  if(!(G.inv.food>0)){beep(90,.1);talk(k.nm,'There are no crops in the chest. Grow some, or catch a fish.',w);return}
+  G.inv.food--;k.fe=G.day;tune([659,784,1047]);kidHeart(k.x,k.y);tell('kidhug',k.x,k.y);talk(k.nm,KID_FED[s],w);
+  moment('kidfed'+k.id,k.nm+' had their first meal, from player '+(w+1)+'.');hud();save();return}
  if(act==4){if(!k.ho||k.ho[0]!=LV)return;k.aw=false;k.st=null;talk(k.nm,'Home I go. Come round for tea some time.',w);save();return}
  k.st=[k.x,k.y];talk(k.nm,KID_STAY[s],w);save()}
+const hungerSaid={};let hungerT=0;
+function kidHunger(){if(now<hungerT)return;hungerT=now+1;if(B||pick||lastSay)return;
+ for(const k of G.kids){const w=k.lead;if(w==null||w<0||!mine.includes(w)||!kidHungry(k)||hungerSaid[k.id]==G.day)continue;
+  const p=G.p[w];if(!p?.on||asleep(w)||k.st&&Math.hypot(k.x-p.x,k.y-p.y)>60)continue;
+  hungerSaid[k.id]=G.day;beep(520,.06);beep(440,.08,.09);
+  showTalk(k.nm+' ('+kidAbout(k)+')',KID_HUNGRY[kidStage(k)]+(k.carried?' (Press ':' (Face them and press ')+loveKeyFor(w)+' to feed them a crop.)');return}}
 function kidHeart(x,y){if(!calm)bits.push({icon:'heart',x:x-4,y:y-26,vy:-16,t:1})}
 
 // Drawing: a baby in a parent's arms (or a basket), the others in a few rectangles, sized by age.
@@ -2937,7 +2956,7 @@ function drawKid(k,X=k.x,Y=k.y,lead=null){const s=kidStage(k),L=kidLook(k),x=Mat
 function kidTags(seen){cx.font='600 8px "Pixelify Sans",monospace';cx.textAlign='center';
  const show=new Set();for(const w of mine){const p=G.p[w];if(!p?.on||inRoom(p))continue;let best=null,bd=40;for(const k of G.kids){if(k.hide||k.carried)continue;const d=Math.hypot(p.x-k.x,p.y-k.y);if(d<bd){bd=d;best=k}}if(best)show.add(best)}
  for(const k of show){if(!seen(k.x,k.y)||underRoof(k))continue;
-  const s=kidStage(k),D=KID_DIM[s],y=Math.round(k.y)-(k.carried?30:k.nap||!s?12:D[1]+D[3]+D[4]+5);cx.fillStyle='#1a1628';cx.fillText(k.nm,Math.round(k.x)+1,y+1);cx.fillStyle=PC[k.a];cx.fillText(k.nm,Math.round(k.x),y)}
+  const s=kidStage(k),D=KID_DIM[s],y=Math.round(k.y)-(k.carried?30:k.nap||!s?12:D[1]+D[3]+D[4]+5);const tg=kidHungry(k)?k.nm+' (hungry)':k.nm;cx.fillStyle='#1a1628';cx.fillText(tg,Math.round(k.x)+1,y+1);cx.fillStyle=PC[k.a];cx.fillText(tg,Math.round(k.x),y)}
  cx.textAlign='left'}
 // In a room: beside the parent they are with (a baby in their arms).
 function roomKids(k,list){for(const kd of G.kids){const w=kd.lead;if(!(w>=0)||kd.st)continue;const p=G.p[w];if(!p.on||p.bi!=k||p.rx==null||!inRoom(p))continue;
@@ -3624,7 +3643,7 @@ function update(dt){
  for(const k in hp)if(hp[k].shake>0)hp[k].shake-=dt;
  for(const b of bits){b.t-=dt;b.x+=(b.vx||0)*dt;b.vy+=(b.g||0)*dt;b.y+=b.vy*dt}
  if(bits.length)bits=bits.filter(b=>b.t>0);
- kidAI(dt);herdTick(dt);busTick();
+ kidAI(dt);kidHunger();herdTick(dt);busTick();
  if(guest())for(const f of[...folk,...foes,...G.pals,...town])glideTo(f,dt);
  else{
   for(const f of folk){const tx=cx8(f.home),ty=cy8(f.home),dx=tx-f.x,dy=ty-f.y,m=Math.hypot(dx,dy);
