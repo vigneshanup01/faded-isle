@@ -60,7 +60,7 @@ const M_PAL={e:['#62c462','#a3a0ab'],E:['#2c8a56','#6d6a77'],c:['#f3dc9c','#c4c1
 const LEVELS=[
  {name:'Meadow',pal:M_PAL,trees:[tree,bloom,r=>pine(r)],wood:.2,rock:.09,
   hi:'Build on this side. Raw materials grow past the bridge to the east.'},
- {name:'Beach',pal:{e:'#8fd16a',E:'#4ea35a',c:'#f6e3a8',C:'#e9b85e',o:'#39b8e0',O:'#2393c4',u:'#5cc45a',U:'#2f8a4a',q:'#c9b7a0',Q:'#fff3e0'},trees:[palm,palm,tree],wood:.18,rock:.1,sand:.7,
+ {name:'Beach',pal:{e:'#efdca4',E:'#79b45a',c:'#dcc189',C:'#c8a56c',o:'#39b8e0',O:'#2393c4',u:'#5cc45a',U:'#2f8a4a',q:'#c9b7a0',Q:'#fff3e0'},trees:[palm,palm,tree],wood:.18,rock:.1,sand:.7,
   wx:{clear:5,rain:2,storm:2,wind:2},hi:'Watch the tide: at midday the sea comes in over the sand. Floors keep a path dry.'},
  {name:'Jungle',pal:{e:'#3fa64e',E:'#1f6b3c',c:'#d9c27a',C:'#b8963f',o:'#2f8f8a',O:'#226e6a',u:'#3db457',U:'#17603a',q:'#6f8a7a',Q:'#a8d49a'},trees:[tree,bloom,tree],wood:.32,rock:.07,
   wx:{rain:5,storm:2,clear:2,fog:2},hi:'The trees keep it dim even by day, and more creatures come at night. Lamps help.'},
@@ -71,6 +71,8 @@ const LEVELS=[
  {name:'Polar',pal:{e:'#eef4fb',E:'#b9cbe0',c:'#d4e4f2',C:'#a9c4de',o:'#5f9fd0',O:'#3f7fb8',u:'#3f7a6a',U:'#234f48',q:'#a9d4ef',Q:'#f4fbff'},trees:[r=>pine(r,1),r=>pine(r,1),r=>pine(r,1)],wood:.16,rock:.12,
   wx:{snow:6,fog:2,wind:2,clear:1},hi:'The cold gets to you outdoors. Warm up next to a lamp or under a roof.'}];
 const LAST=LEVELS.length-1;
+// How many tiles of sand run along the building land's coast. The beach has a proper one, for the tide to come in over.
+const SHORE=[2,5,2,2,2,2];
 // Bosses: one per level. Each player has to calm it once, one at a time, before the level is done.
 // Saying the same thing twice in a row does nothing, so a boss needs some thought.
 const BOSSES=[
@@ -220,6 +222,8 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'~',name:'Paint',cost:{coin:1},tip:'Face a stone wall and use it to choose a colour: 1 coin a wall tile, for one tile or the whole wall. Scrubbing it off is free'}];
 // The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
 const PATHS={P:3,Q:4,V:5};
+// Flat ground you walk over: it can go right up to a door, in front of it and behind it.
+const flatItem=id=>id=='F'||id=='L'||!!PATHS[id];
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
 const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
  {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}},
@@ -385,7 +389,7 @@ function fresh(lv=0){
  const coast=y=>SEA0-1-Math.round(1+Math.sin(y*.45+a)+Math.sin(y*.17+c)*.8);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   let k;
-  if(x<SEA0)k=x>coast(y)?0:x==coast(y)||x==coast(y)-1||x==0||y==0||y==H-1?1:2;
+  if(x<SEA0)k=x>coast(y)?0:x>coast(y)-SHORE[lv]||x==0||y==0||y==H-1?1:2;
   else k=isleAt(x,y,b,sand);
   g.push(k);
   o.push(k==2?wild(L,x):'');
@@ -542,9 +546,21 @@ function boatTick(dt){
 // Once a level is done, a plane lands on the west of the building land. Everyone has to be next to it to fly.
 // The level you leave is packed away; the one you fly to is unpacked, or made new if nobody has been there yet.
 // The chest and love points come along.
-const planeHere=()=>G.top>0&&strip>=0;
+const planeHere=()=>G.top>0&&strip>=0&&!!G.plane;
 const planeXY=()=>[strip%W*T+16,(strip/W|0)*T+12];
 const atPlane=p=>{const[x,y]=planeXY();return Math.hypot(p.x-x,p.y-y)<60};
+// The plane only comes when someone calls it (N, or the Plane button), so it is not parked over whatever is built on the west side.
+// It lands, waits for everyone, and flies off again once it has dropped them on the next island, or when sent away.
+const planeWho=()=>mine.find(w=>G.p[w]?.on)??mine[0];
+function callPlane(w){
+ if(!(G.top>0)){talk('The plane','There is no plane yet. Once this island\'s creature is calm for good, one comes when you call.',w);return}
+ if(guest()){send('v',G.p[w],255);return}
+ if(!G.plane&&strip<0){talk('The plane','There is nowhere on the west side for the plane to land. Keep some grass free there.',w);return}
+ G.plane=!G.plane;
+ if(G.plane){tune([523,659,784]);talk('The plane','The plane has landed on the west side of the island. Go to it together and press the use key to choose where to fly. N sends it away.',w)}
+ else{if(pick?.plane)closePick();beep(392,.08);beep(330,.1,.1);talk('The plane','The plane has flown off. Press N to call it back.',w)}
+ hud();save()}
+function planeUI(){const b=$('planebtn');if(!b)return;b.hidden=!(G?.top>0);b.textContent=G?.plane?'Plane away':'Call plane'}
 function fly(w,lv){
  if(!planeHere()||!(lv>=0&&lv<=G.top))return;
  const away=G.p.map((p,i)=>i).filter(i=>G.p[i].on&&!atPlane(G.p[i]));
@@ -560,7 +576,7 @@ function fly(w,lv){
  // Everyone steps out next to the plane.
  const[px,py]=planeXY();
  G.p.forEach((p,i)=>{if(!p.on)return;p.cold=0;p.inB=false;p.bi=-1;p.rin=false;const x=px-12+i*8,y=py+16;if(free(x,y)){p.x=x;p.y=y}else home(p);p.tx=p.x;p.ty=p.y;p.jump=true});
- camSnap=true;if(typeof net!='undefined')net.tiles=null;
+ camSnap=true;if(typeof net!='undefined')net.tiles=null;G.plane=false; // it drops everyone off and flies away
  tune([392,523,659,784]);talk(LEVELS[lv].name,(m.won?'Back again. ':'Level '+(lv+1)+'. ')+LEVELS[lv].hi);hud();save();
 }
 
@@ -943,17 +959,20 @@ function pop(i,kind,n){G.inv[kind]+=n;showPop(i,kind,n);tell('pop',i,kind,n)}
 function showPop(i,kind,n){for(let k=0;k<Math.min(n,8);k++)bits.push({icon:kind,x:i%W*T+(k-(Math.min(n,8)-1)/2)*7,y:(i/W|0)*T-4,vy:-16,t:1+k*.1})}
 function chips(i,c){if(!calm)for(let k=0;k<5;k++)bits.push({x:i%W*T+8+rnd(9)-4,y:(i/W|0)*T+6,vx:rnd(50)-25,vy:-30-rnd(20),g:160,t:.4,c})}
 const near=(list,p,r=13)=>list.find(f=>!(f.bi>=0)&&Math.hypot(f.x-(p.x+DIR[p.dir][0]*12),f.y-(p.y+DIR[p.dir][1]*12))<(typeof r=='function'?r(f):r));
+// Someone on the far side of the wall or door you face (or standing in the doorway) is out of reach: F hits the wall or door instead of talking.
+const walled=(p,f)=>{const i=facing(p);if(i<0||!edgeOf(G.o[i]))return false;const[dx,dy]=DIR[p.dir];return (f.x-p.x)*dx+(f.y-p.y)*dy>=(cx8(i)-p.x)*dx+(cy8(i)-p.y)*dy-4};
+const reach=(list,p,r)=>near(list.filter(f=>!walled(p,f)),p,r);
 function hit(p,who){
- const v=near(folk,p);
+ const v=reach(folk,p);
  if(v){const L=FOLK[v.kind];
   if(G.inv.food>=2&&G.fed[v.kind]!=G.day){G.fed[v.kind]=G.day;G.inv.food-=2;pop(at(Math.floor(v.x/T),Math.floor((v.y-3)/T)),...L.gift);talk(L.name,'Two crops, for me? Take '+L.gift[1]+' '+L.gift[0]+'. We are even until tomorrow.',who);hud();save()}
   else talk(L.name,L.say[v.n++%L.say.length]+(G.fed[v.kind]!=G.day&&v.n%3==0?' Bring me two crops and I will trade.':''),who);return}
  if(G.bus&&busNow?.halt>=0&&Math.hypot(busNow.x-(p.x+DIR[p.dir][0]*12),busNow.y-(p.y+DIR[p.dir][1]*12))<20){
   if(G.p.some(q=>q.on&&q.pose==14)){hint('There are people on the bus.');return}G.bus=false;const t=tileOf(p);pop(t,'wood',6);pop(t,'stone',6);beep(180,.08);busKey='';talk('The bus','The bus is off the road for now. Put it back on any time.',who);save();return}
  {const a=animalAt(p);if(a>=0){const K=KINDS[G.farm[a][0]];talk(K.name,K.say[rnd(K.say.length)],who);K.snd();return}}
- const tf=near(town,p,14);
+ const tf=reach(town,p,14);
  if(tf){townTalk(tf,who);return}
- const pal=near(G.pals,p);
+ const pal=reach(G.pals,p);
  if(pal){const K=FOES[pal.kind];talk(K.name,K.pal[rnd(K.pal.length)],who);return}
  p.swing=.18;
  const i=facing(p);if(i<0)return;
@@ -1005,8 +1024,8 @@ function canPlace(p,it){
  if(it.id=='Z')return G.fl[i]==3&&!parked.has(i)&&!anyoneOn(i)&&!G.p.some(q=>q.on&&q.pose>=6&&covers(q,i));
  if(wheels(i)&&!PATHS[it.id]&&VEH[it.id]==null)return false;
  if(it.id=='J')return !G.rf[i]&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i)&&DIR.some(([dx,dy])=>inside(i%W+dx,(i/W|0)+dy)&&wheels(at(i%W+dx,(i/W|0)+dy)));
- if(VEH[it.id]!=null)return G.fl[i]==VEH_KIND[VEH[it.id]].lane&&!anyoneOn(i)&&!parked.has(i)&&G.veh.length<VEH_MAX&&!G.p.some(q=>q.on&&q.pose>=6&&tileOf(q)==i);
- if(solidObj(it.id)&&blocksDoor(i))return false;
+ if(VEH[it.id]!=null)return G.fl[i]==VEH_KIND[VEH[it.id]].lane&&!anyoneOn(i)&&!blocksDoor(i)&&!parked.has(i)&&G.veh.length<VEH_MAX&&!G.p.some(q=>q.on&&q.pose>=6&&tileOf(q)==i);
+ if(solidObj(it.id)&&!flatItem(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
  if(it.id=='e')return !G.o[i]&&!!enclosure(i)&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i);
  if(it.id=='F')return G.fl[i]!=1&&G.fl[i]<3&&!solidObj(G.o[i]);
@@ -1098,7 +1117,7 @@ function usePlace(p,w,k){
   else if(boatOn(facing(p)))hint('The boat is in the way.');
   else if(isWall(it.id)&&i>=0&&G.rf[i]&&!G.o[i])hint('A wall here would bring the roof down. Use the Inner wall to divide a house into rooms.');
   else if(it.id=='r'){roofShown=roofWhy(i).text;hint(roofShown)}
-  else if(i>=0&&solidObj(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
+  else if(i>=0&&solidObj(it.id)&&!flatItem(it.id)&&!G.o[i]&&blocksDoor(i))hint('That would block the door. Leave the tiles in front of and behind a door free.');
   else if(isWall(it.id)&&i>=0&&G.o[i]==it.id)hint('This wall is as tall as it gets.');
   else if(it.id=='9'&&!poor&&i>=0&&!G.o[i]&&!byWater(i))hint('A lighthouse stands at the edge of the land, right beside the water.');
   else if(it.id=='D'&&!poor&&i>=0&&G.rf[i])hint('A tent goes outdoors, not under a roof.');
@@ -2697,6 +2716,10 @@ function holidaySnow(){cx.fillStyle='#fbf6ea';for(let j=0;j<30;j++){const y=((j*
 
 // Opening hours, by the island clock. The hospital never shuts; the club opens at dusk (as before).
 const hourNow=()=>(6+G.t/DAY*24)%24;
+// The island's clock, in 10-minute steps, written the way this computer writes the time (12 or 24 hours).
+const ISLE_FMT=new Intl.DateTimeFormat([],{hour:'2-digit',minute:'2-digit'}),isleStep=()=>Math.floor(hourNow()*6)%144;let isleWas=-1;
+const isleTime=()=>{const m=isleStep()*10;return ISLE_FMT.format(new Date(2000,0,1,m/60|0,m%60))};
+const clockText=()=>(LV==0?SEASONS[season()]+', day ':'Day ')+G.day+' · '+isleTime()+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':'')+(clockRate()<1?', time slowed':'');
 const amPm=h=>h%24==0?'midnight':h==12?'noon':(h%12||12)+(h<12?'am':'pm');
 const HOURS={9:[8,16],1:[9,18],2:[12,24],4:[11,23],5:[8,20],6:[6,22],7:[8,20],8:[6,18]};for(const k in HOURS)BLD[k].open=HOURS[k];
 function bldOpen(R){if(R.night)return clubOpen();if(!R.open)return true;const h=hourNow(),[a,b]=R.open;return b>a?h>=a&&h<b:h>=a||h<b}
@@ -3237,20 +3260,22 @@ function nightLights(dark,cam,camy){
 
 // Slow growth, so nobody can run out for good.
 let grow=0,tick=0,worldNo=0,settling=true;
+// How many times faster rocks and boulders come back than they first did: about a rock every 3 seconds, not 14.
+const STONE_RATE=5;
 function regrow(){
  const busy=i=>people().some(q=>covers(q,i))||folk.some(f=>f.open.includes(i));
  for(let i=0;i<N;i++)if(G.o[i]=='S'&&Math.random()<.12&&!busy(i))G.o[i]='T';
  // Raw materials only ever come back past the bridge, on open ground, so the building land stays tidy.
- // About a rock every 15 seconds while there are fewer than 20, a young tree while there are fewer than 28,
+ // About a rock every 3 seconds (STONE_RATE) while there are fewer than 20, a young tree while there are fewer than 28,
  // and now and then a big boulder while there are fewer than 4. Not right next to anyone, not in a doorway and not inside a room.
  const count=k=>{let n=0;for(let i=0;i<N;i++)if(i%W>=MZ&&(G.o[i]==k||(k=='T'&&G.o[i]=='S')))n++;return n};
  const grow1=k=>{
   const near=i=>G.p.some(p=>p.on&&Math.hypot(p.x-cx8(i),p.y-cy8(i))<30),spots=[];
   for(let i=0;i<N;i++)if(i%W>=MZ&&G.g[i]==2&&!G.o[i]&&!G.fl[i]&&!busy(i)&&!near(i)&&!blocksDoor(i))spots.push(i);
   for(let k2=0;k2<4&&spots.length;k2++){const n=rnd(spots.length),i=spots[n];if(!enclosure(i)){G.o[i]=k;break}spots.splice(n,1)}};
- if(count('R')<20&&Math.random()<.35)grow1('R');
+ for(let e=.35*STONE_RATE;e>0&&count('R')<20;e--)if(Math.random()<Math.min(1,e))grow1('R');
  if(count('T')<28&&Math.random()<.3)grow1('S');
- if(count('B')<4&&Math.random()<.04)grow1('B');
+ if(count('B')<4&&Math.random()<.04*STONE_RATE)grow1('B');
  save();
 }
 // Rain waters dry crops. In winter everything grows slower.
@@ -3372,7 +3397,7 @@ function levelDone(){
  G.won=true;recolour();tune([523,659,784,1047]);moment('lvl'+G.lvl,'The colour came back to the '+LEVELS[G.lvl].name+'.');
  if(G.lvl>=LAST){tell('end');ending();return}
  G.top=Math.max(G.top,G.lvl+1);
- talk(LEVELS[G.lvl].name,BOSSES[G.lvl].name+' is calm for good. A plane has landed on the west side of the island. Go to it together to fly on to the '+LEVELS[G.lvl+1].name+'.');
+ talk(LEVELS[G.lvl].name,BOSSES[G.lvl].name+' is calm for good. Now a plane comes when you call it: press N, or Call plane at the top. It lands on the west side; go to it together to fly on to the '+LEVELS[G.lvl+1].name+'.');
 }
 function ending(){
  tune([523,659,784,1047,784,1047]);
@@ -3522,7 +3547,7 @@ function advice(){
  const boss=foes.find(f=>f.kind=='boss');
  if(boss)return FOES.boss.name+' is here. Face it and hit to talk. Each player calms it once, one at a time.'+(G.beat.length?' Still to go: player '+stillToFace().map(i=>i+1).join(' and ')+'.':'');
  if(foes.length)return 'Face a creature and hit to talk to it. Lamps keep most of them off your crops.';
- if(G.won)return G.lvl<LAST||G.top>0?'This island is done. The plane on the west side flies you to the other islands.':'The island is awake. Keep building as long as you like.';
+ if(G.won)return G.lvl<LAST||G.top>0?'This island is done. Press N to call the plane, which flies you to the other islands.':'The island is awake. Keep building as long as you like.';
  if(G.step<4)return HINTS[G.step];
  if(!G.harvest)return G.o.some(o=>'0123xyz'.includes(o||'-'))?'Hit a crop to water it. It needs water three times before it is ripe.':'Plant a crop on grass. Villagers trade for them, and creatures love them.';
  if(G.pct>=100)return 'The town is big enough. Tonight '+FOES.boss.name+' comes. Get some crops ready.';
@@ -3531,9 +3556,9 @@ function advice(){
 let hintT=0,phase='';
 function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
-function hud(){
+function hud(){planeUI();
  for(const k of RES){setText('n'+k,G.inv[k]);if(FARM_GOODS.includes(k))$('n'+k).parentNode.hidden=!G.inv[k]}
- setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',(LV==0?SEASONS[season()]+', day ':'Day ')+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':'')+(clockRate()<1?', time slowed':''));
+ setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',clockText());
  setText('wx',WX[G.wx.k]);$('p2leave').hidden=!!net.role||mine.length<2||!G.p[mine[1]]?.on;setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
  mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
@@ -3628,7 +3653,9 @@ const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]||c==EMO_K
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input'))return;
  if(e.key=='Escape'&&pick){e.preventDefault();closePick();return}
  if((e.code in PIANO_KEYS||e.code in PIANO_OCT)&&!pick&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){e.preventDefault();if(!e.repeat)pianoDigit(e.code,e.shiftKey);return}
+ if(e.code=='KeyN'&&!isKey(e.code)){e.preventDefault();if(!e.repeat&&started&&!B&&!pick&&$('end').hidden)callPlane(planeWho());return}
  if(isKey(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}});
+$('planebtn').onclick=e=>{e.currentTarget.blur();if(started&&!B&&!pick)callPlane(planeWho())};
 addEventListener('keyup',e=>release(e.code));
 addEventListener('blur',()=>{down[0]=[];down[1]=[]});
 // Mouse, for player 1: left click hits, right click places. The player first turns towards the click,
@@ -3732,6 +3759,7 @@ function update(dt){
  boatTick(dt);sleepTick(dt);hazards(dt);camera(dt);roofLive();
  const ph=G.day+(isNight()?'n':G.t>=DUSK&&G.t<NIGHT?'d':'')+foes.length;if(ph!=phase){phase=ph;hud()}
  if(hintT>0&&(hintT-=dt)<=0)hud();
+ if(isleStep()!=isleWas){isleWas=isleStep();setText('clock',clockText())}
  if(B)battle(dt);
  else if(lastSay){sayT+=dt;const n=Math.min(lastSay.text.length,Math.floor(sayT*38));
   if(n!=shown){shown=n;fillSay(lastSay.who,lastSay.text.slice(0,n));if(n%3==1)beep(lastSay.who=='Ghost'?330:lastSay.who=='Frog'?160:240,.03)}
@@ -3910,8 +3938,11 @@ function lintel(i,x,y,X){
  const walls=side.filter(j=>j>=0&&isWall(G.o[j]));if(!walls.length)return;
  const n=Math.min(...walls.map(ht));if(n<2)return;const o=G.o[walls[0]],same=j=>side.includes(j)&&G.o[j]==o;
  const s=WALL[o][(same(i-1)?1:0)|(same(i+1)?2:0)|(same(i-W)?4:0)|(same(i+W)?8:0)];
+ // Over a painted stone wall it takes the paint of the wall beside it (the first one, if they differ).
+ const pc=o=='s'?walls.map(j=>G.paint[j]).find(v=>v!=null):null;
  cx.save();cx.beginPath();cx.rect(X,0,16,y*T-4);cx.clip();
- for(let L=1;L<n;L++)put(cx,s,X,y*T-8-L*8,tint[i]);
+ if(pc!=null)cx.drawImage(paintedWall(WALL.s.indexOf(s),n,pc,tint[i]>=.5?0:1),X,y*T-8-(n-1)*8);
+ else for(let L=1;L<n;L++)put(cx,s,X,y*T-8-L*8,tint[i]);
  cx.restore();
 }
 function heart(x,y,c){cx.fillStyle=c;cx.fillRect(x+1,y,2,1);cx.fillRect(x+4,y,2,1);cx.fillRect(x,y+1,7,2);cx.fillRect(x+1,y+3,5,1);cx.fillRect(x+2,y+4,3,1);cx.fillRect(x+3,y+5,1,1)}
