@@ -26,13 +26,13 @@
   <span title="Meals, cooked at a kitchen counter"><canvas id="imeal" width="16" height="16"></canvas><b id="nmeal">0</b></span>
   <span id="lvl">1. Meadow</span><span id="clock" title="The day and the time on the island. An hour here takes 10 seconds, or a minute inside a town building.">Spring, day 1 · 06:00</span><span id="wx" title="Weather">Clear</span><span id="pct" title="Homes with someone living in them, and how much of the building land has its colour back. The boss comes when both are reached.">0/4 homes · 0/25%</span>
  </div>
- <button id="online">Play online</button><button id="mic" aria-pressed="false" title="Voice: people close by hear you when their mic is on too" hidden>Mic off</button><button id="snd">Sound on</button><button id="peace" aria-pressed="false" title="No creatures come ashore at night">Peaceful off</button><button id="planebtn" title="Call the plane to the west side, or send it away (N)" hidden>Call plane</button><button id="bookbtn">Memories</button><button id="photo" title="Save a picture of the island">Photo</button><button id="reset">New island</button><button id="quit" hidden>Leave game</button>
+ <button id="online">Play online</button><button id="mic" aria-pressed="false" title="Voice: people close by hear you when their mic is on too" hidden>Mic off</button><button id="snd">Sound on</button><button id="peace" aria-pressed="false" title="No creatures come ashore at night">Peaceful off</button><button id="phonebtn" title="Send a quick message to the others (P, or J for player 2)" hidden>Phone</button><button id="planebtn" title="Call the plane to the west side, or send it away (N)" hidden>Call plane</button><button id="bookbtn">Memories</button><button id="photo" title="Save a picture of the island">Photo</button><button id="reset">New island</button><button id="quit" hidden>Leave game</button>
  <time id="now" aria-label="Time on this computer" title="Time on this computer"></time>
 </header>
 <div id="stage"><div id="wrap">
  <canvas id="view" width="384" height="240" role="img" aria-label="The island, seen from above"></canvas>
  <div id="say" aria-live="polite" hidden></div>
- <div id="love" aria-live="polite" hidden></div>
+ <div id="love" aria-live="polite" hidden></div><div id="phone" role="status" aria-live="polite" hidden></div>
  <div id="intro"><strong>Faded Isle</strong><p>The island has lost its colour. Build, farm and make odd friends to bring it back.</p><div><button id="go">Play here</button> <button id="goonline">Play online</button></div></div>
  <div id="end" hidden><strong>All of it stays in</strong><p>The Eraser let go of the last colour, and the sea turned blue.</p><p id="endtext"></p><button id="keep">Keep playing</button></div>
 </div></div>
@@ -43,9 +43,9 @@
 </section>
 <footer>
  <section class="p1"><h2 id="h1"><span id="l1">Player 1</span> <b class="lv" id="v1"></b> <i id="t1"></i></h2><div class="bar" id="b0"></div>
-  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face<span class="more"> (sit, cook, fish, pet, notes, piano, bath, hammock, gifts and more)</span>, or love: hold hands, hug, kiss</span> <span><kbd>Q</kbd> emote: a heart, a note, a wave</span> <span><kbd>N</kbd> call the plane</span> <span><kbd>1</kbd>–<kbd>7</kbd> at the piano: C to B, with <kbd>Shift</kbd> for sharps, <kbd>-</kbd> <kbd>=</kbd> octave</span></p></section>
+  <p class="keys"><span><kbd>W A S D</kbd> move</span> <span><kbd>F</kbd> or left click: hit, water, talk</span> <span><kbd>G</kbd> or right click: place</span> <span><kbd>R</kbd> next item</span> <span><kbd>E</kbd> use what you face<span class="more"> (sit, cook, fish, pet, notes, piano, bath, hammock, gifts and more)</span>, or love: hold hands, hug, kiss</span> <span><kbd>Q</kbd> emote: a heart, a note, a wave</span> <span><kbd>N</kbd> call the plane</span> <span><kbd>P</kbd> phone</span> <span><kbd>1</kbd>–<kbd>7</kbd> at the piano: C to B, with <kbd>Shift</kbd> for sharps, <kbd>-</kbd> <kbd>=</kbd> octave</span></p></section>
  <section class="p2" id="sec2"><h2 id="h2"><span id="l2">Player 2</span> <b class="lv" id="v2"></b> <i id="t2"></i><button id="p2leave" type="button" hidden>Leave</button></h2><div class="bar" id="b1"></div>
-  <p class="keys"><span><kbd>Arrows</kbd> move</span> <span><kbd>,</kbd> hit, water, talk</span> <span><kbd>.</kbd> place</span> <span><kbd>/</kbd> next item</span> <span><kbd>L</kbd> use, or love</span> <span><kbd>K</kbd> emote</span></p></section>
+  <p class="keys"><span><kbd>Arrows</kbd> move</span> <span><kbd>,</kbd> hit, water, talk</span> <span><kbd>.</kbd> place</span> <span><kbd>/</kbd> next item</span> <span><kbd>L</kbd> use, or love</span> <span><kbd>K</kbd> emote</span> <span><kbd>J</kbd> phone</span></p></section>
 </footer>
 <div id="pad"><div>
  <i></i><button data-k="KeyW" aria-label="Up">▲</button><i></i>

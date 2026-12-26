@@ -12,7 +12,8 @@ const rnd=n=>Math.floor(Math.random()*n);
 // Palette: letter -> [colour, faded grey]
 const P={k:['#1a1628','#1a1628'],w:['#fbf6ea','#d9d6de'],s:['#8f97b8','#8d8a96'],b:['#3f8fe0','#5c5966'],
  B:['#2f6fc4','#524f5c'],g:['#62c462','#a3a0ab'],G:['#2c8a56','#6d6a77'],n:['#a5633f','#7d7a87'],
- N:['#74402f','#5a5764'],y:['#f7c948','#c9c6cf'],p:['#ef5d78','#8d8a96'],a:['#f3dc9c','#c4c1ca']};
+ N:['#74402f','#5a5764'],y:['#f7c948','#c9c6cf'],p:['#ef5d78','#8d8a96'],a:['#f3dc9c','#c4c1ca'],
+ r:['#b8456a',greyOf('#b8456a')],R:['#7e2c4c',greyOf('#7e2c4c',true)]};
 // Each level paints the land with its own letters: e E ground, c C shore, o O water, u U leaves, q Q rock.
 // Their grey copies are worked out from the colour, so the faded world looks alike everywhere.
 function greyOf(hex,dark){const n=parseInt(hex.slice(1),16),l=.3*(n>>16)+.59*(n>>8&255)+.11*(n&255),v=Math.round(dark?.45*l+30:.75*l+45);
@@ -231,7 +232,8 @@ const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:
  {id:'m',name:'Fireplace',cost:{stone:4,wood:1}},
  {id:'n',name:'Piano',cost:{wood:4,stone:1}},{id:'j',name:'Music box',cost:{wood:1,stone:1}},{id:'a',name:'Clock',cost:{wood:2,stone:1}},
  {id:'q',name:'Mailbox',cost:{wood:2}},{id:'A',name:'Bathtub',cost:{stone:3}},{id:'H',name:'Hammock',cost:{wood:2,seed:1}},
- {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}},{id:'K',name:'Campfire',cost:{wood:2,stone:2}}];
+ {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}},{id:'K',name:'Campfire',cost:{wood:2,stone:2}},
+ {id:'!',name:'Big armchair',cost:{wood:4,seed:1}}];
 // What the Outdoors item can put up. Each is its own thing on the island once placed; hitting it gives the cost back.
 const OUTS=[{id:'6',name:'Market stall',cost:{wood:4,stone:2}},{id:'4',name:'Sawmill',cost:{wood:8,stone:4}},{id:'5',name:'Quarry',cost:{wood:4,stone:8}},
  {id:'9',name:'Lighthouse',cost:{wood:4,stone:10}},{id:'D',name:'Tent',cost:{wood:3,wool:1}},
@@ -248,6 +250,12 @@ const COST=Object.fromEntries([...ITEMS,...FURN,...OUTS,...FARM].map(i=>[i.id,i.
 // so the pieces take no room on the sprite sheet. Each fits the 16 x 24 box a thing stands in: the tile, and 8 pixels above it.
 // [colour, x, y, width, height]
 const FURN_ART={
+ // a big wingback armchair in deep velvet, wide enough for two to squeeze in
+ '!':[['k',3,0,10,1],['k',1,1,14,13],['R',4,1,8,1],['R',2,2,12,11],['r',4,2,8,10],['R',5,4,1,1],['R',10,4,1,1],['R',7,7,2,1],['R',5,10,1,1],['R',10,10,1,1],
+  ['k',0,5,2,10],['R',1,6,1,8],['k',14,5,2,10],['R',14,6,1,8],
+  ['k',0,12,4,9],['k',12,12,4,9],['r',1,13,2,7],['r',13,13,2,7],['p',1,13,2,1],['p',13,13,2,1],['R',1,18,2,2],['R',13,18,2,2],
+  ['k',3,14,10,7],['r',4,15,8,3],['p',4,15,8,1],['R',4,18,8,2],
+  ['k',1,20,14,2],['n',2,20,12,1],['k',2,22,2,2],['k',12,22,2,2],['N',2,22,1,1],['N',13,22,1,1]],
  c:[['k',0,9,16,12],['B',1,10,14,5],['b',1,10,14,1],['B',1,13,3,7],['B',12,13,3,7],['b',1,13,3,1],['b',12,13,3,1],['b',4,15,8,4],['B',8,15,1,4],['k',1,21,2,2],['k',13,21,2,2]],
  t:[['k',0,12,16,6],['n',1,13,14,4],['a',1,13,14,1],['N',1,16,14,1],['k',1,18,3,5],['k',12,18,3,5],['N',2,18,1,4],['N',13,18,1,4],['k',9,9,4,4],['w',10,10,2,2],['p',4,11,3,2]],
  b:[['k',1,1,14,22],['N',2,2,12,20],['n',2,8,12,1],['n',2,14,12,1],['n',2,20,12,2],
@@ -316,7 +324,7 @@ function drawRug(c,X,Y,b,m){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect
  if(!(b&1))for(let y=U+1;y<D-1;y+=2)r('w',0,y,1,1);if(!(b&2))for(let y=U+1;y<D-1;y+=2)r('w',15,y,1,1)}
 const rugBits=i=>{const x=i%W,y=i/W|0,g=j=>G.o[j]=='g';return(x&&g(i-1)?1:0)|(x<W-1&&g(i+1)?2:0)|(y&&g(i-W)?4:0)|(y<H-1&&g(i+W)?8:0)};
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={U:1.5,E:1.5,I:1.5,6:1.5,4:1.5,5:1.5,9:4.5,D:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5};
+const REACH={U:1.5,E:1.5,I:1.5,6:1.5,4:1.5,5:1.5,9:4.5,D:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5,'!':1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food','coin','egg','milk','wool','apple','honey'];
 // The goods that are not building materials are drawn as a few rectangles, so they take no room on the sprite sheet.
@@ -1524,15 +1532,18 @@ let pillowSeen='';
 function drawPick(){
  const box=$('love');if(!pick){box.hidden=true;return}
  const b=document.createElement('b');
- if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null||pick.emo||pick.quiz||pick.kid){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
+ if(pick.pillow){b.textContent=pick.title;b.style.color=PC[pick.to]}else if(pick.roof||pick.palI!=null||pick.emo||pick.quiz||pick.kid||pick.phone){b.textContent=pick.title;b.style.color='#f7c948'}else if(pick.plane){b.textContent='Fly where?';b.style.color='#f7c948'}else{b.textContent='Player '+(pick.to+1)+' ('+loveOf(pick.w,pick.to)+' love)';b.style.color=PC[pick.to]}
  const row=document.createElement('div');row.className=pick.pillow?'acts lines':'acts';
  pick.opts.forEach((o,n)=>{const btn=document.createElement('button');btn.textContent=o.label;btn.ariaPressed=n==pick.sel;if(o.locked)btn.ariaDisabled='true';
   btn.onclick=()=>{pick.sel=n;choosePick()};row.append(btn)});
  box.replaceChildren(b,row);box.hidden=false;
+ // A long menu scrolls inside its box: keep the chosen one in sight.
+ const sb=row.children[pick.sel];if(sb&&box.scrollHeight>box.clientHeight){const t=sb.offsetTop,h=sb.offsetHeight;if(t<box.scrollTop+8)box.scrollTop=t-30;else if(t+h>box.scrollTop+box.clientHeight-8)box.scrollTop=t+h-box.clientHeight+12}
 }
 function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
+ if(pick.phone){closePick();if(o.m>=0)phoneSend(w,o.m);return}
  if(pick.emo){closePick();if(o.e>=0)emote(w,o.e);return}
  if(pick.quiz){closePick();quizLast=null;guest()?send('c',p,19,o.j):quizAnswer(w,o.j);return}
  if(pick.kid){const i=pick.kidI;closePick();if(o.act>=0)guest()?send('c',p,22,i*8+o.act):kidAct(w,i,o.act);return}
@@ -1662,7 +1673,7 @@ function handsTick(){
 // The love key (E or L) uses whatever you face first: sit on a couch or chair, cook at the kitchen counter, read or leave
 // a note on a table, fish in the water, adopt or pet a calmed creature, give a meal to a townsperson. Standing on a rug,
 // with nobody close by, you lie down. With nothing to use and someone next to you, it opens the love menu.
-const SEAT={c:1,h:1,A:1},MEAL_MAX=9,NOTE_MAX=80,NOTES_MAX=24,BOOK_MAX=60;
+const SEAT={c:1,h:1,A:1,'!':1},MEAL_MAX=9,NOTE_MAX=80,NOTES_MAX=24,BOOK_MAX=60;
 const FESTS=['Blossom Fair','Lantern Night','Harvest Supper','Winter Lights'];
 // Only the first island has seasons; the festival on the others is the lantern one.
 const festName=()=>LV?FESTS[1]:FESTS[season()];
@@ -1673,7 +1684,7 @@ const VISITS=['Mind if I sit a while? What a lovely place.','I was passing, and 
 let fishing={},star=null,glows=[],noteAt=-1,noteBy=0,cozyT=0;
 // Who sits on seat i: a player ({w}) or a townsperson ({f}).
 // A bathtub and a couch fit two; a chair, one.
-const TWO={A:1,c:1};
+const TWO={A:1,c:1,'!':1};
 const bathers=i=>[0,1,2,3].filter(w=>{const p=G.p[w];return p.on&&p.pose==1&&!p.zz&&tileOf(p)==i});
 function sitterAt(i){for(let w=0;w<4;w++){const p=G.p[w];if(p.on&&p.pose==1&&!p.zz&&tileOf(p)==i)return{w}}for(const f of town)if(f.sit==i)return{f};return null}
 const onRug=p=>G.o[tileOf(p)]=='g';
@@ -1725,11 +1736,13 @@ function useThing(p,w,k){
 // Your own pet: pet it, or let it go back to wandering the island.
 function openPal(k,w,f){const n=petName(f);
  pick={k,w,palI:G.pals.indexOf(f),opts:[{act:5,label:'Pet'},{act:-5,label:'Name'},{act:6,label:'Let it go'},{act:-1,label:'Cancel'}],sel:0,title:n+' (your pet)'};beep(560,.03);drawPick()}
+// A TV close enough to a seat to come on when someone sits there (the same reach as tvNear).
+const tvBy=i=>{const x=i%W,y=i/W|0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++)if(inside(x+dx,y+dy)&&G.o[at(x+dx,y+dy)]=='v'&&Math.hypot(dx,dy)*T<72)return true;return false};
 function sitDown(p,w,i){
  const tub=G.o[i]=='A',s=sitterAt(i),with_=TWO[G.o[i]]&&s?.w!=null&&bathers(i).length==1?s.w:-1;
- if(s&&with_<0){beep(90,.1);hint(tub?'The bath is full.':G.o[i]=='c'&&s.w!=null?'The couch is full.':'Someone is sitting there.');return}
+ if(s&&with_<0){beep(90,.1);hint(tub?'The bath is full.':TWO[G.o[i]]&&s.w!=null?'The '+(G.o[i]=='c'?'couch':'armchair')+' is full.':'Someone is sitting there.');return}
  p.sx=p.x;p.sy=p.y;p.x=p.tx=cx8(i);p.y=p.ty=cy8(i);p.pose=1;p.dir=0;p.walk=false;beep(392,.05);
- hint(with_>=0&&!tub?'You sit down next to player '+(with_+1)+(tvNear(i)?', and the TV comes on':'')+'. Love grows while you sit together. Move to get up.':with_>=0?'You climb in with player '+(with_+1)+'. Bubbles everywhere.'+(LV==5?' It warms you right up.':'')+' Move to get out.':G.o[i]=='A'?'A warm bath, with bubbles. There is room for two.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvNear(i)?', and the TV comes on':'')+'.'+(G.o[i]=='c'?' There is room for two.':'')+' Sit next to someone a while and love grows. Move to get up.')}
+ hint(with_>=0&&!tub?'You sit down next to player '+(with_+1)+(tvBy(i)?', and the TV comes on':'')+'. Love grows while you sit together. Move to get up.':with_>=0?'You climb in with player '+(with_+1)+'. Bubbles everywhere.'+(LV==5?' It warms you right up.':'')+' Move to get out.':G.o[i]=='A'?'A warm bath, with bubbles. There is room for two.'+(LV==5?' It warms you right up.':'')+' Move to get out.':'You sit down'+(tvBy(i)?', and the TV comes on':'')+'.'+(TWO[G.o[i]]?' There is room for two.':'')+' Sit next to someone a while and love grows. Move to get up.')}
 function standUp(p){
  if(p.pose==1||p.pose==2&&G.o[tileOf(p)]=='H'){const s=p.sx!=null&&free(p.sx,p.sy)?[p.sx,p.sy]:freeNear(p.x,p.y+16);if(s){p.x=p.tx=s[0];p.y=p.ty=s[1]}else home(p)}
  if(p.pose==3)delete fishing[G.p.indexOf(p)];
@@ -1989,11 +2002,49 @@ function rainbow(t){const a=Math.min(1,t/6,(70-t)/10)*.3;if(a<=0)return;cx.save(
 function constellations(){const sh=skyShapes();cx.save();cx.strokeStyle='rgba(251,246,234,.22)';cx.lineWidth=1;cx.beginPath();
  for(const[c,ox,oy]of sh)for(const[a,b]of c.l){cx.moveTo(ox+c.p[a][0]+1,oy+c.p[a][1]+1);cx.lineTo(ox+c.p[b][0]+1,oy+c.p[b][1]+1)}cx.stroke();cx.restore();
  cx.fillStyle='#fbf6ea';for(const[c,ox,oy]of sh)for(const[x,y]of c.p)cx.fillRect(ox+x,oy+y,2,2)}
-// A photo: the picture as it is now, twice the size, saved as a file. The big copy is let go straight after.
-$('photo').onclick=e=>{e.currentTarget.blur();if(!G)return;draw();const c=document.createElement('canvas');c.width=VW*2;c.height=VH*2;const x=c.getContext('2d');
- x.imageSmoothingEnabled=false;x.drawImage(view,0,0,c.width,c.height);
- c.toBlob(b=>{c.width=c.height=0;if(!b){hint('Could not take the photo.');return}const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='faded-isle-day-'+G.day+'.png';
-  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);beep(1200,.04);beep(900,.06,.05);hint('Photo saved to your downloads.')},'image/png')};
+// A photo of the whole island, as it is now: the camera visits each screen-sized piece in turn (4 across, 3 down), each is copied
+// into one picture, and the camera goes back. Inside a town building or facing a creature it is the screen, twice the size.
+// The big copy (about 4.4 MB while it is made) is let go straight after.
+$('photo').onclick=e=>{e.currentTarget.blur();if(!G)return;const whole=!B&&roomHere()<0,c=document.createElement('canvas');c.width=whole?W*T:VW*2;c.height=whole?H*T:VH*2;const x=c.getContext('2d');
+ x.imageSmoothingEnabled=false;
+ if(whole){const sx=camX,sy=camY;for(let ty=0;ty<H*T;ty+=VH)for(let tx=0;tx<W*T;tx+=VW){camX=Math.min(tx,W*T-VW);camY=Math.min(ty,H*T-VH);draw();x.drawImage(view,camX,camY)}camX=sx;camY=sy;draw()}
+ else{draw();x.drawImage(view,0,0,c.width,c.height)}
+ c.toBlob(b=>{c.width=c.height=0;if(!b){hint('Could not take the photo.');return}const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='faded-isle-'+LEVELS[G.lvl].name.toLowerCase()+'-day-'+G.day+'.png';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);beep(1200,.04);beep(900,.06,.05);hint(whole?'A photo of the whole island, saved to your downloads.':'Photo saved to your downloads.')},'image/png')};
+
+// ---------- the phone ----------
+// P (player 1) or J (player 2), or the Phone button: a few quick messages to everyone else. Each arrives with a buzz
+// and a banner in the sender's colour at the top of the picture, and online it goes in the chat log too.
+// A guest only sends which message; the host works out the words (where they are, what the chest is short of) and sends them round.
+const PHONE_KEY=['KeyP','KeyJ'],PHONE=['Come home!',null,'Will you fetch some materials?','Come over here!','On my way!','I love you \u2665'];
+const PLACES={'6':'by the market stall','9':'by the lighthouse','4':'by the sawmill','5':'by the quarry','U':'at the bus stop','K':'by the campfire','D':'by the tent','I':'by the beehives','E':'by the fruit trees'};
+let phoneT=[-9,-9,-9,-9],phoneBox=0;
+function placeOf(p){const i=tileOf(p),x=i%W,y=i/W|0;
+ if(p.bi>=0&&BLD[p.bi])return 'at the '+BLD[p.bi].name.toLowerCase();
+ if(p.inB)return 'on the boat';if(p.pose==14)return 'on the bus';if(p.pose>=6)return 'out for a ride';
+ if(p.rin||enclosure(i))return G.rf[i]||p.rin?'at home':'in a house that still needs a roof';
+ if(x>SEA1)return 'on the materials island';
+ if(!G.g[i]&&!G.fl[i])return 'swimming in the sea';
+ for(let r=1;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(!inside(x+dx,y+dy))continue;const j=at(x+dx,y+dy);
+  if(PLACES[G.o[j]])return PLACES[G.o[j]];if(bldMap[j]>0)return 'outside the '+BLD[bldMap[j]-1].name.toLowerCase();if(docks.includes(j))return 'at the pier'}
+ if(G.g[i]==1)return 'on the beach';if(G.fl[i]==3)return 'on the road';
+ const col=x<ZONE/3?'west':x<ZONE*2/3?'':'east',row=y<H/3?'north':y<H*2/3?'':'south',d=row+(row&&col?'-':'')+col;
+ return d?'in the '+d+' of the island':'in the middle of the island'}
+function phoneText(w,j){if(j==1)return "I'm "+placeOf(G.p[w])+'.';
+ if(j==2){const k=G.inv.wood<=G.inv.stone?'wood':'stone';return 'Will you fetch some materials? We are low on '+k+' ('+(G.inv[k]|0)+' left).'}return PHONE[j]}
+function openPhone(k,w){const p=G.p[w];if(!p?.on)return;
+ const opts=PHONE.map((t,m)=>({m,label:m==1?"I'm "+placeOf(p):t}));opts.push({m:-1,label:'Cancel'});
+ pick={k,w,phone:1,opts,sel:0,title:'Send a message'};beep(880,.03);drawPick()}
+function phoneSend(w,j){if(!(j>=0&&j<PHONE.length))return;
+ if(guest()){if(now-phoneT[w]<2){hint('Wait a moment before sending another.');return}phoneT[w]=now;send('m',G.p[w],j);return}phoneSay(w,j)}
+function phoneSay(w,j){if(!(j>=0&&j<PHONE.length)||!G.p[w]?.on)return;
+ if(now-phoneT[w]<2){if(mine.includes(w))hint('Wait a moment before sending another.');return}phoneT[w]=now;
+ const text=phoneText(w,j);phoneShow(w,text);tell('ph',w,text)}
+function phoneShow(w,text){const b=$('phone');if(!b)return;const who=document.createElement('b');who.textContent='Player '+(w+1)+': ';who.style.color=PC[w];
+ b.replaceChildren(who,text);b.style.borderColor=PC[w];b.hidden=false;clearTimeout(phoneBox);phoneBox=setTimeout(()=>b.hidden=true,6000);
+ beep(1047,.05);beep(1319,.05,.08);beep(1047,.05,.2);beep(1319,.05,.28);
+ if(typeof net!='undefined'&&net.role&&typeof addChat=='function')addChat(w,text)}
+function phoneUI(){const b=$('phonebtn');if(b)b.hidden=!(G?.p?.filter(p=>p.on).length>1)}
 
 // ---------- the little things ----------
 // Golden hour and sunrise, morning dew, puddles, snowmen and sandcastles, kites, a campfire with stories, tea parties,
@@ -2003,7 +2054,7 @@ const STORIES=['When I was small, the sea glowed green at night. My gran said it
  'I once got lost in fog so thick I walked into my own house. Twice.','Long ago two people built a house here with no door. They just liked the windows.',
  'There is a star that only comes out on the coldest night of winter. I have seen it once.','My grandad swore the rocks across the water sing at low tide. I have never been brave enough to check.',
  'A long time ago a cat lived in the lighthouse, and it kept the light on by itself. Nobody knows how.','The best soup I ever had was made of nothing but stones and good company.'];
-const COSY='glpmcbevjanAthokK',COSY_SAY=['A bit bare in here, but it has potential.','Nice and simple. A rug would be lovely.','This is getting homely.','Oh, it is so cosy in here.','I could stay all day. Such a cosy room.','The cosiest room on the island. I am not leaving.'];
+const COSY='glpmcbevjanAthokK!',COSY_SAY=['A bit bare in here, but it has potential.','Nice and simple. A rug would be lovely.','This is getting homely.','Oh, it is so cosy in here.','I could stay all day. Such a cosy room.','The cosiest room on the island. I am not leaving.'];
 let puddleW=0,splashT=0,campAt=-1,roomSeen=new Map(),roomShown=-1;
 const snowy=()=>LV==5||LV==0&&season()==3,coldOut=snowy;
 const windy=p=>G.wx.k=='wind'&&!G.rf[tileOf(p)];
@@ -2016,7 +2067,7 @@ const teaMate=w=>{for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&teaParty(w,o))return o
 // Someone at the piano close by: townsfolk stop to listen.
 const listening=f=>G.p.find(p=>p.on&&p.pose==5&&Math.hypot(p.x-f.x,p.y-f.y)<90)||null;
 // Napping: sitting on a couch at night a while.
-const napping=p=>p.pose==1&&G.o[tileOf(p)]=='c'&&isNight()&&now-(p.sitT??now)>20;
+const napping=p=>p.pose==1&&(G.o[tileOf(p)]=='c'||G.o[tileOf(p)]=='!')&&isNight()&&now-(p.sitT??now)>20;
 // A snowman on snow (in winter, or on the polar island), a sandcastle on sand. They melt or wash away in three days.
 const buildable=i=>i>=0&&i%W<SEA0&&!G.o[i]&&!G.fl[i]&&!G.rf[i]&&!anyoneOn(i)&&!boatOn(i)&&!blocksDoor(i)&&(G.g[i]==1||G.g[i]==2&&(snowy()||LV==3));
 function build(w,p,i){if(!buildable(i))return;const snow=snowy();G.o[i]=snow?'X':'Y';if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w,String(G.day)];
@@ -2852,7 +2903,7 @@ function funTick(dt){
    moment('arm'+pairKey(g.a,g.b),'Player '+(g.a+1)+' and player '+(g.b+1)+' arm wrestled at the gym.'+(win>=0?' Player '+(win+1)+' won.':' It was a draw.'));hud();
    funOver((win>=0?'Player '+(win+1)+' wins, '+Math.max(g.ca,g.cb)+' to '+Math.min(g.ca,g.cb)+'!':'A draw! Equally strong.')+' Good sports, both of you: +2 love.','Coach Max',[g.a,g.b])}}}
 // What the island's device tells everyone about the games and emotes.
-function funEvent(e){const k=e[0];if(k=='kidhug'){if(num(e[1],0,W*T)&&num(e[2],0,H*T))kidHeart(e[1],e[2]);return}
+function funEvent(e){const k=e[0];if(k=='ph'){if(num_(e[1],0,3))phoneShow(e[1]|0,String(e[2]).slice(0,140));return}if(k=='kidhug'){if(num(e[1],0,W*T)&&num(e[2],0,H*T))kidHeart(e[1],e[2]);return}
  if(k=='emo'&&num_(e[1],0,3)&&!mine.includes(e[1]))showEmote(e[1],e[2]|0);
  if(k=='quiz'&&e[1]==net.slot&&QUIZ[e[2]]&&num_(e[3],0,3)&&num_(e[5],0,5))quizOpen(e[1],e[2],e[3],e[4]?1:0,e[5]);
  if(k=='dance'&&num_(e[1],1,1e6)&&num_(e[2],0,15))danceBegin(e[1],[0,1,2,3].filter(j=>e[2]>>j&1));
@@ -3193,9 +3244,10 @@ function drawLight(c,X,Y,m,on){const r=(k,x,y,w,h)=>{c.fillStyle=k;c.fillRect(X+
 
 // ---------- cosy drawing ----------
 // Someone on a couch or chair: the top half of them, then the front of the seat over their legs.
-function seated(i,o,X,Y,m){const s=sitterAt(i);if(!s)return;
- if(s.w!=null){const ws=TWO[o]?bathers(i):[s.w];ws.forEach((w,k)=>{const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X+(ws.length>1?k*8-4:0),Y+(o=='c'?2:o=='A'?4:-1),16,13)})}else drawNpc(s.f,Y+(o=='c'?17:14));
- cx.save();cx.beginPath();cx.rect(X,Y+(o=='c'?14:13),16,11);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore();if(o=='A')bubbles(X,Y);if(s.w!=null&&napping(G.p[s.w]))hammockZs(X+2,Y+10)}
+const SIT_AT={c:[2,14,17],A:[4,13,14],'!':[4,13,17]};
+function seated(i,o,X,Y,m){const s=sitterAt(i);if(!s)return;const[sy,fy,ny]=SIT_AT[o]||[-1,13,14];
+ if(s.w!=null){const ws=TWO[o]?bathers(i):[s.w];ws.forEach((w,k)=>{const h=HERO[w][0][0];cx.drawImage(sheet,h.x,h.y,16,13,X+(ws.length>1?k*8-4:0),Y+sy,16,13)})}else drawNpc(s.f,Y+ny);
+ cx.save();cx.beginPath();cx.rect(X,Y+fy,16,24-fy);cx.clip();drawFurn(cx,o,X,Y,m);cx.restore();if(o=='A')bubbles(X,Y);if(s.w!=null&&napping(G.p[s.w]))hammockZs(X+2,Y+10)}
 // A TV comes on while someone sits close by. Four little shows, in turn: the sea, a heart, a fish, the night sky.
 const tvNear=i=>{const x=cx8(i),y=cy8(i);for(const p of G.p)if(p.on&&p.pose==1&&Math.hypot(p.x-x,p.y-y)<72)return true;return town.some(f=>f.sit>=0&&Math.hypot(f.x-x,f.y-y)<72)};
 function tvScreen(i,X,Y){if(!tvNear(i))return;const k=calm?0:(now/2.5|0)%4,t=now,r=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(X+x,Y+y,w,h)};
@@ -3556,7 +3608,7 @@ function advice(){
 let hintT=0,phase='';
 function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
-function hud(){planeUI();
+function hud(){planeUI();phoneUI();
  for(const k of RES){setText('n'+k,G.inv[k]);if(FARM_GOODS.includes(k))$('n'+k).parentNode.hidden=!G.inv[k]}
  setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',clockText());
  setText('wx',WX[G.wx.k]);$('p2leave').hidden=!!net.role||mine.length<2||!G.p[mine[1]]?.on;setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
@@ -3628,8 +3680,8 @@ function press_(code){
   // The love menu takes this player's keys while it is open: left and right choose, love key picks, hit cancels.
   // The plane menu is the other way round: hit flies, the love key closes it. Up and down choose too.
   if(pick&&pick.w==w){
-   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof||pick.emo||pick.quiz){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
-   else if(pick.emo||pick.quiz?code==LOVE_KEY[k]||code==EMO_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.bld?code==LOVE_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow&&!pick.quiz)closePick();
+   if(code in MOVE[k]){const d=MOVE[k][code];if(d>=2||pick.plane||pick.pillow||pick.roof||pick.emo||pick.quiz||pick.phone){pick.sel=(pick.sel+(d==3||d==0?1:pick.opts.length-1))%pick.opts.length;beep(500,.02);drawPick()}}
+   else if(pick.emo||pick.quiz||pick.phone?code==LOVE_KEY[k]||code==EMO_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.bld?code==LOVE_KEY[k]||ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.roof?ACT[k][code]==useHit||ACT[k][code]==usePlace:pick.pillow?ACT[k][code]==useHit||code==LOVE_KEY[k]:pick.plane?ACT[k][code]==useHit:code==LOVE_KEY[k])choosePick();else if(!pick.pillow&&!pick.quiz)closePick();
    return}
   if(code==EMO_KEY[k]){if(!B&&p.on)openEmote(k,w);return}
   // In a building: the love key and hit talk or use what is in front; nothing gets built.
@@ -3653,8 +3705,11 @@ const isKey=c=>[0,1].some(k=>c in MOVE[k]||c in ACT[k]||c==LOVE_KEY[k]||c==EMO_K
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target.matches?.('input'))return;
  if(e.key=='Escape'&&pick){e.preventDefault();closePick();return}
  if((e.code in PIANO_KEYS||e.code in PIANO_OCT)&&!pick&&mine.some(w=>G.p[w]?.on&&G.p[w].pose==5)){e.preventDefault();if(!e.repeat)pianoDigit(e.code,e.shiftKey);return}
+ {const pk=PHONE_KEY.indexOf(e.code);if(pk>=0&&!isKey(e.code)){e.preventDefault();const w=mine[pk];
+  if(!e.repeat&&started&&!B&&$('end').hidden&&w!=null&&G.p[w]?.on){if(pick?.phone&&pick.w==w)closePick();else if(!pick)openPhone(pk,w)}return}}
  if(e.code=='KeyN'&&!isKey(e.code)){e.preventDefault();if(!e.repeat&&started&&!B&&!pick&&$('end').hidden)callPlane(planeWho());return}
  if(isKey(e.code)){e.preventDefault();if(!e.repeat)press(e.code)}});
+$('phonebtn').onclick=e=>{e.currentTarget.blur();const w=planeWho();if(started&&!B&&!pick&&G.p[w]?.on)openPhone(0,w)};
 $('planebtn').onclick=e=>{e.currentTarget.blur();if(started&&!B&&!pick)callPlane(planeWho())};
 addEventListener('keyup',e=>release(e.code));
 addEventListener('blur',()=>{down[0]=[];down[1]=[]});
@@ -3772,7 +3827,7 @@ function update(dt){
  for(const f of fx)f.t-=dt;if(fx.length)fx=fx.filter(f=>f.t>0);
  for(const w in askIn)if(now-askIn[w].t>ASK_T)delete askIn[w];
  if(pick?.at!=null&&(!G.p[pick.w]?.on||tileOf(G.p[pick.w])!=pick.at))closePick();
- if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof||pick.emo||pick.quiz?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
+ if(pick&&(pick.palI!=null?B||!G.p[pick.w]?.on||!G.pals[pick.palI]||G.pals[pick.palI].own!=pick.w||Math.hypot(G.pals[pick.palI].x-G.p[pick.w].x,G.pals[pick.palI].y-G.p[pick.w].y)>60:pick.roof||pick.emo||pick.quiz||pick.phone?B||!G.p[pick.w]?.on:pick.plane?B||!G.p[pick.w].on||!atPlane(G.p[pick.w]):B||!G.p[pick.to].on||gap(pick.w,pick.to)>LOVE_NEAR+16))closePick();
  music(dt);ambience(dt);starTick(dt);localTick(dt);littleTick(dt);vehTick();bldNow();clubMusic(dt);if(!guest())roomTick(dt);funTick(dt);
 }
 // Nudge around corners, so one-tile doorways are easy to walk through.
@@ -3849,7 +3904,7 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU';
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU!';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.

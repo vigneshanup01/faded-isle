@@ -12,7 +12,7 @@
 const net={role:null,code:'',slot:0,home:null,ws:null,tries:0,hop:0,clock:0,tiles:null,stats:'',motion:'',order:null,timer:null,ping:0,ready:false,want:null};
 const myId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');
 const HZ=12,Q=32; // updates a second, and position steps per pixel
-const FKIND=['smudge','moth','scribble','boss'],AKIND=['h','p','b','e','r','a','v','k','c'],OUT=['calm','shoo','faint'];
+const FKIND=['smudge','moth','scribble','boss'],AKIND=['h','p','b','e','r','a','v','k','c','m'],OUT=['calm','shoo','faint'];
 $('netabout').textContent='Up to four people can share an island, one on each device. No account needed: host an island and send your friends the link.';
 
 const num=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
@@ -208,6 +208,7 @@ function fromGuest(v){
   if(kind=='a'&&(a==7?b<3:(a<=6||a==8||a==9)&&b<=3))loveAct(s,a,b);
   if(kind=='c')cozy(s,a,b);
   if(kind=='v')a==255?callPlane(s):fly(s,a);
+  if(kind=='m')phoneSay(s,a);
   if(kind=='k'&&a>=1&&a<=3&&b<=1)boatAct(s,a,b)}
 }
 // Room for everyone's position: 4 bytes each (villagers included, however many rooms there are), and 5 a player.

@@ -23,7 +23,10 @@ canvas{image-rendering:pixelated;display:block}
 #say{position:absolute;left:4%;right:4%;bottom:4%;background:#0f0c1a;border:4px solid var(--text);padding:10px 14px;font-size:18px;min-height:76px}
 #say b{color:var(--gold);font-weight:600}
 #say.top{bottom:auto;top:4%}
-#love{position:absolute;left:50%;top:4%;transform:translateX(-50%);background:#0f0c1a;border:4px solid var(--pink);padding:8px 12px;font-size:17px;max-width:92%;z-index:1}
+#love{position:absolute;left:50%;top:4%;transform:translateX(-50%);background:#0f0c1a;border:4px solid var(--pink);padding:8px 12px;font-size:17px;max-width:92%;max-height:92%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;z-index:1}
+#phone{position:absolute;left:50%;top:3%;transform:translateX(-50%);background:#0f0c1a;border:3px solid var(--gold);padding:6px 12px 6px 30px;font-size:16px;max-width:90%;z-index:2}
+#phone::before{content:'';position:absolute;left:10px;top:50%;width:8px;height:13px;margin-top:-8px;border:2px solid var(--text);border-radius:2px;background:linear-gradient(var(--line),var(--line)) 1px 2px/4px 6px no-repeat}
+#phone b{font-weight:600}
 #love .acts{margin-top:6px}#love .acts.lines{flex-direction:column;align-items:stretch}#love .lines button{text-align:left;min-height:34px}#love button[aria-disabled=true]{opacity:.55}
 #now{font-size:20px;font-weight:600;padding:0 2px 0 6px;font-variant-numeric:tabular-nums}
 #wx{color:var(--soft)}#lvl{color:var(--gold);font-weight:600}
