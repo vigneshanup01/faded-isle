@@ -216,7 +216,7 @@ function netTick(dt){
  if(typeof voiceTick=='function')voiceTick(dt);
  if(!net.role)return;
  if((net.ping-=dt)<=0){net.ping=10;say('p')}
- if(net.role=='guest')G.t=Math.min(DAY-.01,G.t+dt);
+ if(net.role=='guest')G.t=Math.min(DAY-.01,G.t+dt*clockRate());
  if((net.hop-=dt)>0||net.ws?.readyState!=1||!net.ready)return;net.hop=1/HZ;
  let k=0;const u8=v=>buf.setUint8(k++,v),xy=f=>{const[x,y]=toNet(f);buf.setUint16(k,Math.max(0,x*Q));buf.setUint16(k+2,Math.max(0,y*Q));k+=4};
  // Send bytes only if they differ from the last ones.

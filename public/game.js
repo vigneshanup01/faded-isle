@@ -361,6 +361,10 @@ let PILLOW=[
 
 // ---------- world ----------
 const DAY=240,DUSK=150,NIGHT=165,DAWN=230; // seconds
+// Inside the town buildings the clock runs IN_SLOW times slower, so there is time to enjoy them: outside an hour of
+// the day takes 10 seconds, inside one takes a minute. Only while everyone playing is in a building (any town building;
+// houses do not count), so nobody outside is slowed down. Every device works it out the same way, from where everyone is.
+const IN_SLOW=6,clockRate=()=>{const on=G.p.filter(p=>p.on);return on.length&&on.every(p=>inRoom(p))?1/IN_SLOW:1};let slowWas=false;
 let G,tint=new Float32Array(N),goal=new Uint8Array(N),hp={},bits=[],folk=[],foes=[],mine=[0,1],B=null,
  started=false,now=0,sayT=0,lastSay=null,shown=-1,foeId=1,
  hands=[],asks=[],askIn={},fx=[],pick=null,cool={},flash=0,wxWas='',revealed=new Set(),houseSet=new Set(),revKey='',camX=0,camY=0,camSnap=true,lamps=[],signals=[],homes=0,colourPct=0,town=[],townId=0,townT=0,tideWas=false;
@@ -2326,10 +2330,11 @@ function enterBld(p,w,b){const R=BLD[b.k];
  if(!bldOpen(R)){beep(90,.1);hint('Closed. The '+R.name.toLowerCase()+' is open '+openText(R)+'.');return}
  const crew=mine.filter(m=>G.p[m]?.on);for(const m of crew){const q=G.p[m];if(q.pose>=6||q.inB||q.zz){beep(90,.1);hint('Player '+(m+1)+' needs to come along too. Everyone on this keyboard goes in together.');return}}
  crew.forEach((m,j)=>joinRoom(G.p[m],m,b.k,j));tune([523,659]);
- hint('The '+R.name.toLowerCase()+'. Walk out through the door at the bottom to leave.')}
+ const sl=clockRate()<1;if(sl){slowWas=true;hud()}
+ hint('The '+R.name.toLowerCase()+'. '+(sl?'Time runs slower in here: an hour takes a minute. ':'')+'Walk out through the door at the bottom to leave.')}
 function joinRoom(q,m,k,j=0){const R=BLD[k];if(q.pose)standUp(q);q.kite=false;q.walk=false;hands=hands.filter(h=>h[0]!=m&&h[1]!=m);
  q.bi=k;q.rin=true;q.rx=R.w*T/2+(j?7:-7);q.ry=R.d*T-4;q.dir=1;q.pose=0;q.work=0;doCozy(q,m,15,k)}
-function leaveBld(w,quiet){const R=BLD[G.p[w].bi];for(const m of mine){const q=G.p[m];if(!q?.on||q.bi<0)continue;
+function leaveBld(w,quiet){closing=null;const R=BLD[G.p[w].bi];for(const m of mine){const q=G.p[m];if(!q?.on||q.bi<0)continue;
  q.bi=-1;q.rin=false;q.pose=0;q.work=0;q.walk=false;q.dir=0;doCozy(q,m,16,0);if(!free(q.x,q.y)){const s=freeNear(q.x,q.y);if(s){q.x=q.tx=s[0];q.y=q.ty=s[1]}}}
  camSnap=true;if(!quiet&&R)beep(330,.05)}
 // On the island's own device: who is in which building.
@@ -2354,8 +2359,22 @@ function bldServe(w,c){const p=G.p[w];
 function roomBox(R,x,y,me){if(x<5||x>R.w*T-5||y<9||y>R.d*T)return false;
  for(const q of R.props)if(!FLATP[q[0]]&&x+5>q.X&&x-5<q.X+q.Wd&&y>q.Y&&y-6<q.Y+q.Ht)return false;
  for(const n of R.npcs)if(!n.sit&&!n.lie&&Math.abs(n.X-x)<9&&y>n.Y-5&&y-6<n.Y)return false;return true}
+// What the one in charge of each building says at closing time (the hospital never closes), and how many seconds
+// there are to say goodbye before everyone walks out.
+const CLOSING=[,
+ 'The museum is closing for the day. Thank you for visiting! The keepsakes will still be here tomorrow.',
+ 'That was the last show. The cinema is closing now. See you tomorrow!',
+ 'Is that the sun? Last song is done, the club is closing. Out you go, see you tonight!',
+ 'The kitchen is closed and we are closing up. Thank you for dining with us. See you tomorrow!',
+ 'Shh... the library is closing. The books will wait for you. See you tomorrow!',
+ 'That is it for today! The gym is closing. Rest those muscles, see you tomorrow!',
+ 'The shop is closing. See you tomorrow!',
+ 'We are closing up, the last cups are gone! See you tomorrow!',
+ 'Class dismissed! The school is closing for the day. See you tomorrow!'],CLOSE_WAIT=3;let closing=null;
 function roomMove(p,w,d,dt,moved){const R=BLD[p.bi];if(!R||!bldOf(p.bi)){leaveBld(w,true);return}
- if(!bldOpen(R)){hint(R.night?'The sun is up, and the club is closing. Out you go!':'Closing time at the '+R.name.toLowerCase()+'. See you tomorrow!');leaveBld(w);return}
+ // Closing time: the one in charge says goodbye, and a few seconds later everyone walks out.
+ if(!bldOpen(R)){if(closing?.k!=p.bi){closing={k:p.bi,t:now+CLOSE_WAIT};beep(660,.06);beep(523,.08,.1);showTalk(R.npcs[0].n,CLOSING[p.bi]||'We are closing now. See you tomorrow!')}
+  if(now>=closing.t){closing=null;hint(R.night?'The sun is up, and the club is closing. Out you go!':'Closing time at the '+R.name.toLowerCase()+'. See you tomorrow!');leaveBld(w);return}}
  if(funBusy(w)){p.walk=false;return}
  if(p.work>0){p.walk=true;if((p.work-=dt)<=0){p.work=0;p.walk=false;p.fit=G.day;stepOff(p,R);tune([523,659,784]);hint('Done! You feel strong. You walk quicker for the rest of the day.')}return}
  if(p.pose){p.walk=false;if(!moved)return;p.pose=0;stepOff(p,R);return}
@@ -3514,7 +3533,7 @@ function hint(t){$('hint').textContent=t;hintT=2.5}
 function setText(id,t){if($(id).textContent!=t)$(id).textContent=t}
 function hud(){
  for(const k of RES){setText('n'+k,G.inv[k]);if(FARM_GOODS.includes(k))$('n'+k).parentNode.hidden=!G.inv[k]}
- setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',(LV==0?SEASONS[season()]+', day ':'Day ')+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':''));
+ setText('pct',G.won?'Town done':homes+'/'+HOMES_NEED[LV]+' homes · '+colourPct+'/'+COLOUR_NEED+'%');setText('clock',(LV==0?SEASONS[season()]+', day ':'Day ')+G.day+(isNight()?', night':G.t>=DUSK&&G.t<NIGHT?', dusk':'')+(clockRate()<1?', time slowed':''));
  setText('wx',WX[G.wx.k]);$('p2leave').hidden=!!net.role||mine.length<2||!G.p[mine[1]]?.on;setText('lvl',(LV+1)+'. '+LEVELS[LV].name);
  mine.forEach((w,k)=>{const l=[];for(let o=0;o<4;o++)if(o!=w&&loveOf(w,o))l.push((l.length?'':'Love: ')+'P'+(o+1)+' '+loveOf(w,o));setText('v'+(k+1),l.join(', '))});
  $('sec2').hidden=mine.length<2;
@@ -3692,13 +3711,14 @@ function update(dt){
  for(const b of bits){b.t-=dt;b.x+=(b.vx||0)*dt;b.vy+=(b.g||0)*dt;b.y+=b.vy*dt}
  if(bits.length)bits=bits.filter(b=>b.t>0);
  kidAI(dt);kidHunger();herdTick(dt);busTick();
+ {const sl=clockRate()<1;if(sl!=slowWas){slowWas=sl;hud();if(sl&&mine.some(w=>inRoom(G.p[w])))hint('Time runs slower in here: an hour takes a minute instead of ten seconds.')}}
  if(guest())for(const f of[...folk,...foes,...G.pals,...town])glideTo(f,dt);
  else{
   for(const f of folk){const tx=cx8(f.home),ty=cy8(f.home),dx=tx-f.x,dy=ty-f.y,m=Math.hypot(dx,dy);
    if(m>1){f.x+=dx/m*14*dt;f.y+=dy/m*14*dt}else if((f.wait-=dt)<0){f.wait=1.5+Math.random()*3;
     const o=f.open.filter(i=>Math.abs(i%W-f.home%W)+Math.abs((i/W|0)-(f.home/W|0))==1);if(o.length)f.home=o[rnd(o.length)]}}
   foeAI(dt);palAI(dt);townTick(dt);cozyTick(dt);
-  const was=G.t;G.t+=dt;
+  const was=G.t;G.t+=dt*clockRate();
   if(was<NIGHT&&G.t>=NIGHT)nightfall();
   if(G.t>=DAWN&&foes.some(f=>f.by<0)){if(foes.some(f=>f.kind=='boss'&&f.by<0))talk(FOES.boss.name,'It slips back into the water before sunrise. It will be back tomorrow night.');foes=foes.filter(f=>f.by>=0);hud()}
   if(G.t>=DAY){G.t=0;G.day++;net.clock=0;const newSeason=(G.day-1)%SEASON_DAYS==0;
