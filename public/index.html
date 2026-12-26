@@ -64,6 +64,8 @@
  <form id="noteform"><label for="notein">Leave a note for whoever comes by</label><input id="notein" maxlength="80" autocomplete="off" placeholder="Back soon. The soup is still warm."><div class="row"><button>Leave note</button><button type="button" id="notetake">Take it away</button><button type="button" id="noteclose">Close</button></div></form>
 </dialog>
 <dialog id="book" aria-labelledby="bookt"><h2 id="bookt">Memories</h2>
+ <div class="row tabs"><button id="tabmem" aria-pressed="true">Memories</button><button id="tabach" aria-pressed="false">Achievements</button></div>
+ <div id="achbox" hidden><p>Reached: <span id="achn"></span></p><ul id="achlist"></ul></div>
  <div id="us" hidden></div>
  <p id="bookempty">Nothing yet. Firsts and special nights on the island are written down here.</p>
  <ol id="booklist"></ol>

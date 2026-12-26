@@ -89,3 +89,8 @@ kbd{font:inherit;color:var(--text);border:1px solid var(--soft);padding:0 5px}
  .keys{display:grid;gap:5px;margin-top:12px}
 }
 #us{display:grid;gap:8px;margin:10px 0 4px}#us b{color:var(--gold);font-weight:600}#us p{margin:2px 0 0}
+
+.tabs{margin:10px 0 0}.tabs button{flex:1}.tabs button[aria-pressed="true"]{outline:2px solid var(--gold)}.off{display:none!important}
+#achlist{margin:8px 0 14px;padding-left:0;list-style:none;max-height:min(55vh,420px);overflow-y:auto;display:grid;gap:8px}
+#achlist li{opacity:.75}#achlist li.done{opacity:1}#achlist b{font-weight:600}#achlist li.done b{color:var(--gold)}#achlist span{float:right;font-size:14px}
+#achlist i{display:block;height:3px;margin-top:3px;background:var(--gold);max-width:100%}
