@@ -156,7 +156,7 @@ function receive(d){
  if(m.k=='b'&&Array.isArray(m.b)){G.book=okBook(m.b);if($('book').open)showBook()}
 }
 // Everything from the network is checked before use: it is another person's data.
-function setTile(i,c){const L=CODES.length;if(!num(c,0,L*21-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
+function setTile(i,c){const L=CODES.length;if(!num(c,0,L*30-1)||!Number.isInteger(c))return;const o=c%L,g=(c-o)/L;G.o[i]=o?CODES[o]:'';G.g[i]=g%3;G.fl[i]=g/3|0}
 function readStats(m){
  // Twelve of most things is plenty; villagers are one per room, so the island itself is their limit.
  const arr=(v,n=12)=>Array.isArray(v)?v.slice(0,n):[],keep=(list,test,make)=>list.find(test)||make();

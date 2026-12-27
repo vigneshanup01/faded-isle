@@ -21,7 +21,7 @@ function greyOf(hex,dark){const n=parseInt(hex.slice(1),16),l=.3*(n>>16)+.59*(n>
 let LV=0;
 // Each path's colours: base, surface, the light marks (the road's white dashes), kerb. Grey copies as for everything else.
 // Footpath: joints, slab, light, kerb. Cycle track: grit, surface, line, kerb.
-const PATHC={3:['#24212b','#24212b','#f4f1ea','#4b4656'],4:['#9d927f','#e2d8c3','#f4eddf','#776a59'],5:['#8a4740','#b65a4d','#f6ede6','#5a2d2a']};
+const PATHC={3:['#24212b','#24212b','#f4f1ea','#4b4656'],4:['#9d927f','#e2d8c3','#f4eddf','#776a59'],5:['#8a4740','#b65a4d','#f6ede6','#5a2d2a'],7:['#3e3a49','#3e3a49','#f7c948','#5f5970']};
 for(const k in PATHC)PATHC[k]=[PATHC[k],PATHC[k].map(c=>greyOf(c))];
 function setPalette(lv){for(const[k,v]of Object.entries(LEVELS[lv].pal))P[k]=Array.isArray(v)?v:[v,greyOf(v,k=='o'||k=='O')]}
 
@@ -215,14 +215,17 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'8',name:'Scooter',cost:{wood:2,stone:3},tip:'Built on a road, and rides only on roads, at an easy pace. Face it and press the love key to get on. A second player can ride on the back'},
  {id:'O',name:'Bicycle',cost:{wood:2,stone:1},tip:'Built on a cycle track, and rides only on those. Face it and press the love key to get on. A second player can ride on the back'},
  {id:'Z',name:'Zebra crossing',cost:{stone:1},tip:'Paint it on a road. Townsfolk cross the road there, and cars stop for anyone on it'},
+ {id:'=',name:'Parking road',cost:{stone:1},tip:'A slow road with speed bumps, to lead to a car park: everything drives at half speed on it. It joins up with roads and car parks'},
+ {id:'#',name:'Car park',cost:{stone:6},tip:'Six parking spaces, three along the top and three along the bottom, with a lane across the middle: 4 tiles wide and 6 deep, built whole. It belongs to the nearest town building or house. Drive into a space and get out to park neatly; visitors park there too'},
  {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'},
  {id:'W',name:'Town building',cost:{},tip:'A hospital, museum, cinema, party club, restaurant, library, gym, shop, café or school, built whole. One of each per island. Place it to choose which; its door goes on the square you face'},
  {id:'+',name:'Outdoors',cost:{},tip:'Things that stand outside and do a job: a market stall to sell your goods for coins, a sawmill and a quarry that make wood and stone, a lighthouse, a tent to sleep out in, bus stops and a bus to go round them. Place it to choose which'},
  {id:'%',name:'Tools',cost:{},tip:'Make an axe, a pickaxe or a shovel, once, for everyone to share. Use it to choose which'},
  {id:'&',name:'Farm',cost:{},tip:'Animals, a fruit tree and a beehive. A hen lays an egg a day, a sheep gives wool and a cow gives milk; a fruit tree grows apples and bees make honey. Face one and press the love key to collect, and sell it all at the market stall. Place it to choose which'},
  {id:'~',name:'Paint',cost:{coin:1},tip:'Face a stone wall and use it to choose a colour: 1 coin a wall tile, for one tile or the whole wall. Scrubbing it off is free'}];
-// The three kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track.
-const PATHS={P:3,Q:4,V:5};
+// The kinds of path, by item, and the floor number each one is: 3 road, 4 footpath, 5 cycle track, 7 parking road.
+// (6 is a zebra crossing, and 8 and 9 a car park: see parking.)
+const PATHS={P:3,Q:4,V:5,'=':7};
 // Flat ground you walk over: it can go right up to a door, in front of it and behind it.
 const flatItem=id=>id=='F'||id=='L'||!!PATHS[id];
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
@@ -462,7 +465,7 @@ const pack=s=>({i2:1,pa:s.paint||{},pd:s.prod||{},gl:s.glint||[],pt:s.prodT,fm:s
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
- if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
+ if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456789'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
  const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},prod:n==N?okProd(m.pd):{},glint:n==N?okGlint(m.gl):[],farm:n==N?okFarm(m.fm):[],got:n==N?okGot(m.gt):{},bus:n==N&&!!m.bs,prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
@@ -609,6 +612,78 @@ const TIDE_IN=70,TIDE_OUT=120,tideUp=()=>LV==1&&G.t>=TIDE_IN&&G.t<TIDE_OUT;
 const ground_=i=>G.g[i]==1&&!G.fl[i]&&tideUp()?0:G.g[i];
 // Parked cars and bikes stand in the way too (see vehicles).
 const parked=new Set();
+// ---------- parking ----------
+// A car park is LOT_W tiles wide and LOT_D deep: three spaces along the top, a lane two tiles deep across the middle (open
+// at both ends, where a parking road or a road joins it) and three spaces along the bottom. A car seen from the front is a
+// little wider than a tile, so the three spaces share 4 tiles. It is kept in the floor map, so it is saved and goes online
+// like any path: its top-left tile is floor 8 and the rest floor 9. Nothing else is stored.
+// It belongs to the nearest town building or house whose door is within LOT_REACH tiles, one car park each.
+// Townsfolk visiting that building or house come by car: their car stands in a free space while they are in.
+const LOT_W=4,LOT_D=6,LOT_REACH=10,LOT_HITS=10,LOT_BAY=LOT_W*16/3,LOT_COST=6;
+let lotSig=-1,lotBld='',lotEnc=-1,lotList=[],lotCars=[];const lotHit={};
+const slowFloor=f=>f>=7;
+// The car park tile i is part of: its top-left corner. Car parks never overlap, so the first corner found is the one.
+function lotAt(i){if(!(i>=0&&i<N)||G.fl[i]<8)return null;const x=i%W,y=i/W|0;
+ for(let dy=0;dy<LOT_D;dy++)for(let dx=0;dx<LOT_W;dx++){const X=x-dx,Y=y-dy;if(X>=0&&Y>=0&&G.fl[at(X,Y)]==8)return{x:X,y:Y,i:at(X,Y)}}return null}
+// Every car park, and whose it is. Worked out again only when a car park, a building or a house changes.
+function lotsNow(){bldNow();let n=0,sum=0;for(let i=0;i<N;i++)if(G.fl[i]==8){n++;sum+=i}const sig=n*N*N+sum;
+ if(sig==lotSig&&bldKey==lotBld&&(!n||encVer==lotEnc))return lotList;lotSig=sig;lotBld=bldKey;lotEnc=encVer;
+ const lots=[];if(n)for(let i=0;i<N;i++)if(G.fl[i]==8)lots.push({x:i%W,y:i/W|0,i,own:null});if(!lots.length)return lotList=lots;
+ const cands=(G.bld||[]).map(b=>({k:b.k,door:doorOf_(b),name:'the '+BLD[b.k].name.toLowerCase()})),seen=new Set();
+ // A house: a door with a closed room on one side and the open island on the other.
+ for(let i=0;i<N;i++){if(G.o[i]!='d'||i%W>=ZONE)continue;let inn=null,out=false;
+  for(const[dx,dy]of DIR){const x=i%W+dx,y=(i/W|0)+dy;if(!inside(x,y))continue;const j=at(x,y);if(edgeOf(G.o[j]))continue;const e=enclosure(j);if(e)inn=e;else out=true}
+  if(!inn||!out)continue;const h=Math.min(...inn.cells);if(seen.has(h))continue;seen.add(h);cands.push({h,door:i})}
+ const pairs=[];for(const L of lots)for(const c of cands){const d=Math.hypot(c.door%W-(L.x+LOT_W/2-.5),(c.door/W|0)-(L.y+LOT_D/2-.5));if(d<=LOT_REACH)pairs.push([d,L,c])}
+ pairs.sort((a,b)=>a[0]-b[0]);const used=new Set();for(const[,L,c]of pairs)if(!L.own&&!used.has(c)){L.own=c;used.add(c)}
+ return lotList=lots}
+const lotHere=i=>{const L=lotAt(i);return L&&lotsNow().find(q=>q.i==L.i)||null};
+const lotName=L=>L?.own?L.own.h!=null?'the car park at home':L.own.name+' car park':'the car park';
+// Space b (0 to 2 along the top, 3 to 5 along the bottom): where a car stands in it, nose in.
+const bayXY=(L,b)=>({x:L.x*T+(b%3+.5)*LOT_BAY,y:(L.y+(b<3?0:4))*T+24,d:b<3?1:0});
+function bayTaken(L,b,skip){const q=bayXY(L,b);
+ return (G.veh||[]).some(v=>v!=skip&&v.by<0&&Math.abs(v.x-q.x)<9&&Math.abs(v.y-q.y)<12)||lotCars.some(c=>c.L==L.i&&c.b==b)}
+const bayFree=L=>[0,1,2,3,4,5].filter(b=>!bayTaken(L,b)).length;
+// The free space nearest p, for vehicle v, or -1 if the car park is full.
+function freeBay(L,p,v){let best=-1,bd=1e9;for(let b=0;b<6;b++){if(bayTaken(L,b,v))continue;const q=bayXY(L,b),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=b}}return best}
+// Parking v where p got out: in a car park it rolls into the space p is in, or the nearest free one.
+function parkAt(v,p){const L=lotHere(tileOf(p)),b=L&&v.k!=1?freeBay(L,p,v):-1;if(b>=0){const q=bayXY(L,b);v.x=q.x;v.y=q.y;v.d=q.d;return L}v.x=p.x;v.y=p.y;v.d=p.dir;return null}
+// The visitors' cars, worked out the same way on every device from the townsfolk (who is in which building or house).
+// A car keeps its space while its owner stays; a new one takes the first free space nobody is standing or driving in.
+function lotTick(){const lots=lotsNow();if(!lots.length){if(lotCars.length)lotCars=[];return}
+ const byOwn=new Map();for(const L of lots)if(L.own)byOwn.set(L.own.h!=null?'h'+L.own.h:'b'+L.own.k,L);
+ const want=[];for(const f of town){let key=null;if(f.bi>=0)key='b'+f.bi;else if(f.sit>=0&&SEAT[G.o[f.sit]]&&f.sit%W<ZONE){const e=enclosure(f.sit);if(e)key='h'+Math.min(...e.cells)}
+  const L=key&&byOwn.get(key);if(L)want.push([f,L])}
+ want.sort((a,b)=>a[0].id-b[0].id);lotCars=lotCars.filter(c=>want.some(([f,L])=>f.id==c.id&&L.i==c.L));
+ for(const[f,L]of want){if(lotCars.some(c=>c.id==f.id))continue;
+  for(let b=0;b<6;b++){if(bayTaken(L,b))continue;const q=bayXY(L,b);if(G.p.some(p=>p.on&&Math.abs(p.x-q.x)<14&&p.y>q.y-28&&p.y<q.y+10))continue;
+   lotCars.push({id:f.id,L:L.i,b,x:q.x,y:q.y,d:q.d,col:TOWNSFOLK[f.k]?.shirt||VEH_COL[f.k%5],tile:at(Math.floor(q.x/T),Math.floor((q.y-3)/T))});break}}}
+// Where a car park would go: the square you face is the middle of its near edge (facing up or down), or the near end of its lane.
+function lotSpot(p){const i=facing(p);if(i<0)return null;const x=i%W,y=i/W|0;return[{x:x-1,y},{x:x-1,y:y-LOT_D+1},{x:x-LOT_W+1,y:y-2},{x,y:y-2}][p.dir]}
+function lotWhy(p){const s=lotSpot(p);if(!s||s.x<1||s.y<1||s.x+LOT_W>SEA0-1||s.y+LOT_D>H-2)return'room';bldNow();const fronts=new Set((G.bld||[]).map(b=>doorOf_(b)+W));
+ for(let y=s.y;y<s.y+LOT_D;y++)for(let x=s.x;x<s.x+LOT_W;x++){const i=at(x,y),o=G.o[i];
+  if(!G.g[i]||G.fl[i]&&G.fl[i]!=2||o&&o!='S'&&o!='f'||G.rf[i]||bldMap[i]||parked.has(i)||docks.includes(i)||boatOn(i)||anyoneOn(i)||town.some(f=>covers(f,i))||blocksDoor(i)||fronts.has(i))return'room'}
+ return null}
+function buildLot(p){const s=lotSpot(p),w=G.p.indexOf(p);for(let y=s.y;y<s.y+LOT_D;y++)for(let x=s.x;x<s.x+LOT_W;x++){const i=at(x,y);G.o[i]='';G.h[i]=0;G.fl[i]=x==s.x&&y==s.y?8:9;delete hp[i]}
+ tune([392,523,659]);moment('lot'+LV,'The first car park opened, on the '+LEVELS[LV].name+'.');const L=lotHere(at(s.x,s.y));
+ talk('Car park',(L?.own?'This is '+lotName(L)+'.':'Built. Put it within '+LOT_REACH+' tiles of a town building or a house door, and it is theirs.')+' Drive into a space and get out to park.',w)}
+// Hit a car park ten times in a row to take it up; the stone comes back. Not while a vehicle stands or drives in it.
+function hitLot(i,who){const L=lotAt(i);if(!L)return false;const In=(x,y)=>x>=L.x*T&&x<(L.x+LOT_W)*T&&y>L.y*T&&y<=(L.y+LOT_D)*T+3;
+ if((G.veh||[]).some(v=>In(v.x,v.y))||G.p.some(q=>q.on&&q.pose>=6&&In(q.x,q.y))){beep(90,.1);hint('Drive the vehicles out of the car park first.');if(who>=0&&!mine.includes(who))talk('Car park','Drive the vehicles out of it first.',who);return true}
+ const h=lotHit[L.i]??={n:0,t:-9};if(now-h.t>4)h.n=0;h.t=now;h.n++;beep(150,.06);chips(i,'s');tell('chip',i,'s');
+ if(h.n==1){const t='Hit it '+LOT_HITS+' times in a row to take the car park up. The stone comes back.';hint(t);if(who>=0&&!mine.includes(who))talk('Car park',t,who)}
+ if(h.n<LOT_HITS)return true;delete lotHit[L.i];
+ for(let y=L.y;y<L.y+LOT_D;y++)for(let x=L.x;x<L.x+LOT_W;x++)G.fl[at(x,y)]=0;
+ lotCars=lotCars.filter(c=>c.L!=L.i);parkedNow();pop(i,'stone',LOT_COST);tune([523,392,262]);changed();return true}
+// The look: lines round three spaces at the top and three at the bottom, and a big P painted in the lane. Drawn whole at (X,Y);
+// each tile of it is painted with the rest clipped away.
+function lotArt(c,X,Y,m){const mo=PATHC[7][m][0],li=PATHC[3][m][2];c.fillStyle=mo;c.fillRect(X,Y,LOT_W*T,LOT_D*T);c.fillStyle=li;
+ for(const a of[1,21,43,62]){c.fillRect(X+a,Y+1,1,30);c.fillRect(X+a,Y+65,1,30)}c.fillRect(X+1,Y+1,62,1);c.fillRect(X+1,Y+94,62,1);
+ c.fillRect(X+27,Y+40,2,16);c.fillRect(X+27,Y+40,8,2);c.fillRect(X+35,Y+42,2,6);c.fillRect(X+27,Y+48,8,2)}
+function lotPiece(c,X,Y,x,y,m){const L=lotAt(at(x,y));if(!L)return;c.save();c.beginPath();c.rect(X,Y,16,16);c.clip();lotArt(c,X-(x-L.x)*T,Y-(y-L.y)*T,m);c.restore()}
+function lotGhost(p,w){const s=lotSpot(p);if(!s)return;const X=s.x*T,Y=s.y*T,Wp=LOT_W*T,Hp=LOT_D*T;
+ if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.5;lotArt(cx,X,Y,0);cx.globalAlpha=1;return}
+ cx.fillStyle='rgba(239,93,120,.25)';cx.fillRect(X,Y,Wp,Hp);cx.fillStyle='#ef5d78';cx.fillRect(X,Y,Wp,1);cx.fillRect(X,Y+Hp-1,Wp,1);cx.fillRect(X,Y,1,Hp);cx.fillRect(X+Wp-1,Y,1,Hp)}
 const blocked=(x,y)=>!inside(x,y)||(!G.g[at(x,y)]&&!G.fl[at(x,y)])||solidObj(G.o[at(x,y)])||locked(at(x,y))||parked.has(at(x,y))||(bldNow(),bldMap[at(x,y)]>0);
 // Locks. Doors have no height, so a door's height is 1 while it is locked: saved and sent online like a wall's.
 const locked=i=>G.o[i]=='d'&&G.h[i]>0,tileOf=p=>at(Math.floor(p.x/T),Math.floor((p.y-3)/T));
@@ -621,11 +696,12 @@ const wading=p=>{const i=at(Math.floor(p.x/T),Math.floor((p.y-3)/T));return i>=0
 // A player's feet are a 10x6 box centred on x, ending at y.
 // Roads and cycle tracks are for wheels. Townsfolk keep off them (players may cross).
 // A zebra crossing (floor 6) is road for cars, and the one place on a road townsfolk walk.
-const wheels=i=>G.fl[i]==3||G.fl[i]==5||G.fl[i]==6,carOnly=i=>G.fl[i]==3||G.fl[i]==5,laneOf=f=>f==6?3:f;
+// The parking road (7) and car parks (8, 9) are road too, for cars, motorbikes and scooters, at half speed. The bus keeps to real roads.
+const wheels=i=>G.fl[i]>=3&&G.fl[i]!=4,carOnly=i=>G.fl[i]==3||G.fl[i]==5||G.fl[i]>=7,laneOf=f=>f==6||f>=7?3:f;
 // Two-lane roads: two rows of road side by side (exactly two) make one wide road, a lane each way; traffic keeps left.
 // wideH: on a road running left and right, the row that makes the other lane (+1 below, -1 above), or 0. wideV: the
 // same for a road running up and down (+1 right, -1 left). A zebra crossing counts as road.
-const roadT=(x,y)=>inside(x,y)&&laneOf(G.fl[at(x,y)])==3;
+const roadT=(x,y)=>inside(x,y)&&(G.fl[at(x,y)]==3||G.fl[at(x,y)]==6);
 function wideH(x,y){if(!roadT(x,y)||!(roadT(x-1,y)||roadT(x+1,y)))return 0;const u=roadT(x,y-1);if(u==roadT(x,y+1))return 0;const s=u?-1:1,py=y+s;
  return(roadT(x-1,py)||roadT(x+1,py))&&!roadT(x,py+s)?s:0}
 function wideV(x,y){if(!roadT(x,y)||!(roadT(x,y-1)||roadT(x,y+1)))return 0;const l=roadT(x-1,y);if(l==roadT(x+1,y))return 0;const s=l?-1:1,px=x+s;
@@ -984,7 +1060,7 @@ function hit(p,who){
  if(pal){const K=FOES[pal.kind];talk(K.name,K.pal[rnd(K.pal.length)],who);return}
  p.swing=.18;
  const i=facing(p);if(i<0)return;
- if(unbuildVeh(i,who)||hitBld(i,who))return;
+ if(unbuildVeh(i,who)||hitBld(i,who)||hitLot(i,who))return;
  const o=G.o[i];
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
@@ -1021,6 +1097,7 @@ function canPlace(p,it){
  if(it.id=='d'&&G.o[i]=='d')return insideOf(p,i)&&!anyoneOn(i);
  for(const k in it.cost)if(G.inv[k]<it.cost[k])return false;
  if(it.bld!=null)return !bldWhy(p,it.bld);
+ if(it.id=='#')return !lotWhy(p);
  if(deepSea(i)||boatOn(i)||!G.g[i]&&!G.fl[i])return false;
  if(it.id=='bus')return !G.bus&&roadAt(i)&&!anyoneOn(i)&&!parked.has(i)&&G.o.includes('U');
  if(ANIMAL[it.id]!=null)return G.farm.length<FARM_MAX&&!G.rf[i]&&!wheels(i)&&!blocked(i%W,i/W|0);
@@ -1064,8 +1141,9 @@ function place(p,style){
  else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
  else if(it.bld!=null)buildBld(p,it.bld);
  else if(VEH[it.id]!=null)buildVeh(p,it,i);
+ else if(it.id=='#')buildLot(p);
  else if(it.id=='Z'){G.fl[i]=6;moment('zebra'+LV,'The first zebra crossing was painted, on the '+LEVELS[LV].name+'.')}
- else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+['road','footpath','cycle track'][k-3]+' was laid, on the '+LEVELS[LV].name+'.')}
+ else if(PATHS[it.id]){const k=PATHS[it.id];G.fl[i]=k;if(G.o[i]=='S')G.o[i]='';moment('path'+k+LV,'The first '+{3:'road',4:'footpath',5:'cycle track',7:'parking road'}[k]+' was laid, on the '+LEVELS[LV].name+'.')}
  else if(it.id=='L'){G.fl[i]=2;G.g[i]=2;if(G.o[i]=='S')G.o[i]=''}else if(ANIMAL[it.id]!=null)addAnimal(ANIMAL[it.id],i,G.p.indexOf(p));
  else if(it.id=='bus'){G.bus=true;busKey='';moment('bus0','The island bus started its rounds.');beep(98,.25,0,.05,'sawtooth');beep(131,.2,.2,.04,'sawtooth');
   talk('The bus','The island bus is running! It goes round every bus stop the roads join up, and waits a moment at each. Stand by a stop and press the love key to get on.',G.p.indexOf(p))}
@@ -1120,6 +1198,7 @@ function usePlace(p,w,k){
   else if(it.id=='J'&&!poor&&i>=0&&!G.o[i]&&!wheels(i))hint(G.rf[i]?'A traffic light goes outside.':'A traffic light stands right beside a road or cycle track.');
   else if(it.id=='J'&&!poor&&i>=0&&wheels(i))hint('Not on the road: a traffic light stands beside it.');
   else if(it.bld!=null){const why=bldWhy(p,it.bld);hint(why=='built'?'This island has a '+it.name.toLowerCase()+' already. One of each.':why=='face'?'Face up, towards where it should stand: its front door goes on the square you face.':'The '+it.name.toLowerCase()+' needs clear land '+it.w+' wide and '+it.d+' deep beyond the square you face: no trees, walls, paths, water or people.')}
+  else if(it.id=='#')hint('A car park needs clear land '+LOT_W+' wide and '+LOT_D+' deep where you face: no trees, walls, paths, water or people, and not in front of a door.');
   else if(VEH[it.id]!=null)hint(G.veh.length>=VEH_MAX?'That is as many vehicles as the island has room for ('+VEH_MAX+').':it.id=='O'?'A bicycle is built on an empty cycle track tile.':'A '+VEH_KIND[VEH[it.id]].name+' is built on an empty road tile.');
   else if(facing(p)>=0&&!G.g[facing(p)]&&!G.fl[facing(p)])hint('Nothing can be built on the water. Take the boat across.');
   else if(boatOn(facing(p)))hint('The boat is in the way.');
@@ -1324,7 +1403,7 @@ function hiveBees(i,X,Y,m){if(G.day>(G.got[i]??-1)){cx.fillStyle=P.k[m];cx.fillR
 // from the clock, the same on every device, like the farm animals, so nothing about it goes over the network but G.bus.
 // Riding it is pose 14: the flags byte already tells everyone, and each device keeps its own riders on its own bus.
 const BUS_SPEED=110,BUS_WAIT=6;let busRoute=null,busKey='',busNow=null,busKeyT=0;
-const roadAt=i=>i>=0&&i<N&&laneOf(G.fl[i])==3;
+const roadAt=i=>i>=0&&i<N&&(G.fl[i]==3||G.fl[i]==6);
 const besideRoad=i=>DIR.some(([dx,dy])=>{const x=i%W+dx,y=(i/W|0)+dy;return inside(x,y)&&roadAt(at(x,y))});
 function busHalt(s){for(const[dx,dy]of DIR){const x=s%W+dx,y=(s/W|0)+dy;if(inside(x,y)&&roadAt(at(x,y)))return at(x,y)}return -1}
 function roadPath(a,b){if(a==b)return[a];const prev=new Int16Array(N).fill(-1);prev[a]=a;const q=[a];
@@ -1765,7 +1844,7 @@ function cookHere(p,w){
 function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=30&&a<50){work(w,a,b,p);return}if(a>=15&&a<=17){bldCozy(w,a,b);return}if(a>=18&&a<=21){funCozy(w,a,b);return}if(a==22){kidAct(w,b>>3,b&7);return}const i=facing(p);
  // Into a vehicle, and out of it (the one getting out was in it, where they are now).
  if(a==13){const v=G.veh[b];if(v&&(v.by<0||v.by==w)&&Math.hypot(p.x-v.x,p.y-v.y)<40&&!G.veh.some(q=>q!=v&&q.by==w)){v.by=w;p.pose=6+v.k;v.lx=v.x;v.ly=v.y;v.ld=v.d;parkedNow()}return}
- if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.x=p.x;v.y=p.y;v.d=p.dir}else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
+ if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane))parkAt(v,p);else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
  if(a==1){if(G.o[i]!='k'||G.inv.food<2||G.meal>=MEAL_MAX)return;G.inv.food-=2;G.meal++;steam(i);tell('steam',i);
   moment('cook','The first meal was cooked, at the kitchen counter.');talk('Kitchen','A warm meal, ready to share. Press '+loveKeyFor(w)+' next to someone to eat it together, or give it to a townsperson.',w);hud();save();return}
  if(a==2){if(!fishable(i)||now-(cool['f'+w]??-9)<2)return;cool['f'+w]=now;pop(tileOf(p),'food',1);moment('fish'+w,'Player '+(w+1)+' caught a fish.');hud();save();return}
@@ -2025,9 +2104,10 @@ function placeOf(p){const i=tileOf(p),x=i%W,y=i/W|0;
  if(p.rin||enclosure(i))return G.rf[i]||p.rin?'at home':'in a house that still needs a roof';
  if(x>SEA1)return 'on the materials island';
  if(!G.g[i]&&!G.fl[i])return 'swimming in the sea';
+ {const L=lotHere(i);if(L)return 'in '+lotName(L)}
  for(let r=1;r<=3;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(!inside(x+dx,y+dy))continue;const j=at(x+dx,y+dy);
   if(PLACES[G.o[j]])return PLACES[G.o[j]];if(bldMap[j]>0)return 'outside the '+BLD[bldMap[j]-1].name.toLowerCase();if(docks.includes(j))return 'at the pier'}
- if(G.g[i]==1)return 'on the beach';if(G.fl[i]==3)return 'on the road';
+ if(G.g[i]==1)return 'on the beach';if(G.fl[i]==3||G.fl[i]==7)return 'on the road';
  const col=x<ZONE/3?'west':x<ZONE*2/3?'':'east',row=y<H/3?'north':y<H*2/3?'':'south',d=row+(row&&col?'-':'')+col;
  return d?'in the '+d+' of the island':'in the middle of the island'}
 function phoneText(w,j){if(j==1)return "I'm "+placeOf(G.p[w])+'.';
@@ -2135,7 +2215,7 @@ const okVeh=(v,withBy)=>(Array.isArray(v)?v:[]).slice(0,VEH_MAX).map(e=>Array.is
  .filter(v=>v&&Number.isInteger(v.k)&&VEH_KIND[v.k]&&num_(v.x,0,W*T)&&num_(v.y,0,H*T)).map(v=>({k:v.k,x:+v.x,y:+v.y,d:v.d>=0&&v.d<=3?v.d|0:0,c:v.c>=0&&v.c<5?v.c|0:0,by:Number.isInteger(v.by)&&v.by>=0&&v.by<4?v.by:-1}));
 const vehTile=v=>at(Math.floor(v.x/T),Math.floor((v.y-3)/T));
 // Tiles with a parked vehicle on them: nobody walks or drives through those. Worked out each frame (there are at most 8).
-function parkedNow(){parked.clear();for(const v of G.veh||[])if(v.by<0)parked.add(vehTile(v))}
+function parkedNow(){parked.clear();for(const v of G.veh||[])if(v.by<0)parked.add(vehTile(v));for(const c of lotCars)parked.add(c.tile)}
 const vehAt=i=>(G.veh||[]).findIndex(v=>v.by<0&&vehTile(v)==i);
 // Every corner of someone's footprint on the right kind of path, with nothing parked there.
 function lane(x,y,k){for(const X of[x-5,x+4.9])for(const Y of[y-6,y-.1]){const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(!inside(tx,ty))return false;const i=at(tx,ty);if(laneOf(G.fl[i])!=k||parked.has(i))return false}return true}
@@ -2148,9 +2228,10 @@ const vroom=k=>k==0?(beep(98,.25,0,.05,'sawtooth'),beep(131,.2,.2,.04,'sawtooth'
  k==2?(beep(110,.15,0,.05,'sawtooth'),beep(147,.15,.12,.05,'sawtooth'),beep(196,.18,.26,.04,'sawtooth')):(beep(220,.1,0,.04,'square'),beep(262,.12,.1,.04,'square'));
 function getOut(p,w){const t=tileOf(p);if(G.p.some((q,o)=>o!=w&&q.on&&q.pose!=10+w&&covers(q,t))){beep(90,.1);hint('Someone is in the way. Move along a little to park.');return}
  if(G.fl[t]==6){beep(90,.1);hint('No parking on a zebra crossing. Move along a little.');return}const vi=G.veh.findIndex(v=>v.by==w),j=vi>=0?vi:p.veh??-1,v=G.veh[j];
+ const lot=v&&v.k!=1?lotHere(t):null;if(lot&&freeBay(lot,p,v)<0){beep(90,.1);const n=lotName(lot);hint(n[0].toUpperCase()+n.slice(1)+' is full. Park on a road nearby.');return}
  doCozy(p,w,14,j>=0?j:0);
- if(v){v.x=p.x;v.y=p.y;v.d=p.dir;v.by=-1}p.pose=0;p.walk=false;p.veh=null;parkedNow();
- stepAside(p,false);beep(330,.05);hint(v?.k?'You get off the '+VEH_KIND[v.k].name+'.':'You park the car and get out.')}
+ if(v){parkAt(v,p);v.by=-1}p.pose=0;p.walk=false;p.veh=null;parkedNow();
+ stepAside(p,false);beep(330,.05);hint(lot?(v.k?'You park the '+VEH_KIND[v.k].name:'You park')+' in '+lotName(lot)+'. '+bayFree(lot)+' of 6 spaces free.':v?.k?'You get off the '+VEH_KIND[v.k].name+'.':'You park the car and get out.')}
 // Out to the side (left or right of the way it faces), off the road if there is room; failing that, anywhere close.
 // The one driving tries one side first, and whoever rode with them the other.
 function stepAside(p,other){const X=Math.floor(p.x/T),Y=Math.floor((p.y-3)/T),sides=p.dir<2?[[1,0],[-1,0]]:[[0,1],[0,-1]];if(other)sides.reverse();let s=null;
@@ -2173,7 +2254,7 @@ function drive(p,w,d,dt){
  if(p.zz||p.inB||!p.on){p.pose=0;return}
  const K=VEH_KIND[p.pose-6];let vx=0,vy=0;for(const k of d){vx+=DIR[k][0];vy+=DIR[k][1]}
  if(!vx&&!vy){p.walk=false;return}
- p.walk=true;p.dir=d[0];const s=K.speed*dt/(vx&&vy?1.414:1);let why=null;const ok=(x,y,h)=>{if(!lane(x,y,K.lane))return false;const r=heldUp(p,x,y,h)||(bump(p,w,x,y)?'car':null);if(r)why=r;return !r};
+ p.walk=true;p.dir=d[0];const s=K.speed*dt*(slowFloor(G.fl[tileOf(p)])?.5:1)/(vx&&vy?1.414:1);let why=null;const ok=(x,y,h)=>{if(!lane(x,y,K.lane))return false;const r=heldUp(p,x,y,h)||(bump(p,w,x,y)?'car':null);if(r)why=r;return !r};
  const line=(a,v)=>{const c=Math.floor((a=='x'?p.x:p.y-3)/T)*T+(a=='x'?8:11),dd=c-p[a];if(Math.abs(dd)<.5)return false;const n=p[a]+Math.sign(dd)*Math.min(s,Math.abs(dd));
   if(a=='x'?ok(n,p.y,1):ok(p.x,n,0)){p[a]=n;return true}return false};
  if(vx){if(leash(w,p.x+vx*s)&&ok(p.x+vx*s,p.y,1))p.x+=vx*s;else if(!vy&&!why)line('y')}
@@ -2185,7 +2266,7 @@ function drive(p,w,d,dt){
     if(lane(nx,ny,3)&&!heldUp(p,nx,ny,vx?0:1)&&!bump(p,w,nx,ny))p[a]=n}}}
  if(why&&!(sigHint[w+why]>now)){sigHint[w+why]=now+4;hint(why=='red'?'Red light. Wait for green.':why=='car'?'Something is in the way. On a two-lane road, steer into the other lane to pass.':'Someone is on the crossing. Let them cross.')}}
 // On the island's own device: the vehicle stays with whoever drives it, and is parked where they were if they stop.
-function vehTick(){parkedNow();if(guest())return;let moved=false;
+function vehTick(){lotTick();parkedNow();if(guest())return;let moved=false;
  for(const v of G.veh){if(v.by<0)continue;const p=G.p[v.by];
   if(p?.on&&!p.zz&&p.pose==6+v.k){if(lane(p.x,p.y,VEH_KIND[v.k].lane)){v.lx=p.x;v.ly=p.y;v.ld=p.dir}continue}
   if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;moved=true}
@@ -2203,7 +2284,7 @@ function unbuildVeh(i,who){const vi=vehAt(i);if(vi<0)return false;const v=G.veh[
 // The look, drawn with rectangles: an open-top car with the driver's head showing, and two-wheelers (a bicycle, a motorbike,
 // a scooter) with the rider on top. w is the one driving and pw whoever rides along (-1 for nobody): in the car beside
 // the driver (behind them, seen from the side), on two wheels behind the rider.
-function drawVeh(c,v,w,pw=-1){const x=Math.round(v.x),y=Math.round(v.y),col=VEH_COL[v.c||0],side=v.d>=2,r=v.d==3?1:-1,R=(a,b,wd,h,f)=>{c.fillStyle=f;c.fillRect(side&&r<0?2*x-a-wd:a,b,wd,h)};
+function drawVeh(c,v,w,pw=-1){const x=Math.round(v.x),y=Math.round(v.y),col=v.col||VEH_COL[v.c||0],side=v.d>=2,r=v.d==3?1:-1,R=(a,b,wd,h,f)=>{c.fillStyle=f;c.fillRect(side&&r<0?2*x-a-wd:a,b,wd,h)};
  const K='#1a1628',M='#8d8a96',shine='rgba(255,255,255,.4)',lamp=v.d==0?'#f7c948':'#ef5d78';
  c.fillStyle='rgba(26,22,40,.3)';c.fillRect(x-(v.k?7:11),y-1,v.k?14:22,2);
  if(v.k==0){
@@ -3589,7 +3670,7 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='7'||name=='8'){x.save();x.scale(.8,.8);drawVeh(x,{k:VEH[name],x:10,y:17,d:3,c:name=='7'?4:1},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(GOODS_ART[name]){goodsArt(x,name,0,0);return}if(name=='+'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawFurn(x,'6',0,0,0);x.restore();return}if(TOOL_ICON[name]){for(const[k,a,b,w,h]of TOOL_ICON[name]){x.fillStyle=P[k][0];x.fillRect(a,b,w,h)}return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='7'||name=='8'){x.save();x.scale(.8,.8);drawVeh(x,{k:VEH[name],x:10,y:17,d:3,c:name=='7'?4:1},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(GOODS_ART[name]){goodsArt(x,name,0,0);return}if(name=='+'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawFurn(x,'6',0,0,0);x.restore();return}if(TOOL_ICON[name]){for(const[k,a,b,w,h]of TOOL_ICON[name]){x.fillStyle=P[k][0];x.fillRect(a,b,w,h)}return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='#'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#f4f1ea';r('#3e3a49',0,0,16,16);for(const a of[0,5,10,15]){r(L,a,0,1,5);r(L,a,11,1,5)}r(L,0,0,16,1);r(L,0,15,16,1);r('#ef5d78',6,1,3,4);r('#3f8fe0',5,5,6,6);r(L,7,6,1,4);r(L,7,6,3,1);r(L,9,6,1,3);r(L,7,8,3,1);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
  b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
@@ -3858,7 +3939,7 @@ function ring(cam,camy){const RW=GW_*T,RH=GH_*T,sx=cam%RW,sy=camy%RH,w1=Math.min
 // Paths (road, footpath, cycle track): drawn in code, in colour or grey, with a kerb on the sides that do not join the same kind.
 // Half coloured, the colour comes in square by square, the same way as the sprites.
 const pathAt=(x,y)=>inside(x,y)?G.fl[at(x,y)]:0,onFootpath=p=>pathAt(Math.floor(p.x/T),Math.floor((p.y-3)/T))==4;
-function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind)){const[mo,st,hi,ed]=PATHC[laneOf(kind)][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);
+function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind)){const[mo,st,hi,ed]=PATHC[kind>=7?7:laneOf(kind)][m];c.fillStyle=mo;c.fillRect(X,Y,16,16);if(kind>=8)lotPiece(c,X,Y,x,y,m);
  // Road: dark tarmac, with a thick white dashed line down the middle the way it runs. Along a straight it is one dash a
  // tile; round a corner it bends; where two roads cross (or inside a wide patch of road) the junction is left clear.
  if(kind==3){const L=join(x-1,y),R=join(x+1,y),U=join(x,y-1),D=join(x,y+1),hz=L&&R,vt=U&&D;c.fillStyle=hi;
@@ -3876,6 +3957,8 @@ function pathArt(c,X,Y,x,y,m,kind,join=(a,b)=>laneOf(pathAt(a,b))==laneOf(kind))
  if(kind==5){c.fillStyle=st;c.fillRect(X+1,Y+1,14,14);const h=join(x-1,y)||join(x+1,y),v=join(x,y-1)||join(x,y+1);c.fillStyle=hi;
   if(h||!v){c.fillRect(X+1,Y+7,5,2);c.fillRect(X+10,Y+7,5,2)}if(v){c.fillRect(X+7,Y+1,2,5);c.fillRect(X+7,Y+10,2,5)}}
  // Zebra crossing: white bars along the way the cars go, so you step across them.
+ // Parking road: lighter tarmac, with a black and yellow speed bump right across it every third tile.
+ if(kind==7){const h=join(x-1,y)&&join(x+1,y),v=join(x,y-1)&&join(x,y+1);if(h!=v&&(h?x:y)%3==0)for(let k=0;k<7;k++){c.fillStyle=k&1?'#1a1628':hi;h?c.fillRect(X+6,Y+1+k*2,4,2):c.fillRect(X+1+k*2,Y+6,2,4)}}
  if(kind==6){c.fillStyle=PATHC[5][m][2];const h=join(x-1,y)||join(x+1,y)||!(join(x,y-1)||join(x,y+1));for(let k=0;k<5;k++)h?c.fillRect(X+2,Y+1+k*3,12,2):c.fillRect(X+1+k*3,Y+2,2,12)}
  c.fillStyle=ed;if(!join(x,y-1))c.fillRect(X,Y,16,1);if(!join(x,y+1))c.fillRect(X,Y+15,16,1);if(!join(x-1,y))c.fillRect(X,Y,1,16);if(!join(x+1,y))c.fillRect(X+15,Y,1,16)}
 function pathTile(c,X,Y,x,y,t,kind){if(t>=1){pathArt(c,X,Y,x,y,0,kind);return}pathArt(c,X,Y,x,y,1,kind);if(t<=0)return;
@@ -4144,6 +4227,7 @@ function draw(){
  for(const k of G.kids)if(n<62&&!k.hide&&seen(k.x,k.y)&&!underRoof(k))actor(n++,null,0,0,k.carried?k.y+.5:k.y,false,()=>drawKid(k));
  if(G.boat?.dx!=null)actor(n++,null,0,0,G.boat.dy,false,drawBoat);
  for(const v of G.veh)if(v.by<0&&n<62&&seen(v.x,v.y))actor(n++,null,0,0,v.y,false,()=>drawVeh(cx,v,null));
+ for(const c of lotCars)if(n<62&&seen(c.x,c.y))actor(n++,null,0,0,c.y,false,()=>drawVeh(cx,{k:0,x:c.x,y:c.y,d:c.d,col:c.col},null));
  if(busNow&&n<92&&seen(busNow.x,busNow.y))actor(n++,null,0,0,busNow.y,false,drawBus);
  for(const h of herd)if(n<92&&seen(h.x,h.y))actor(n++,null,0,0,h.y,false,()=>drawAnimal(h));
  for(const b of G.bld)if(n<99&&bldSeen(b,cam,camy))actor(n++,null,0,0,(b.y+BLD[b.k].d)*T-1,false,()=>drawBld(cx,b));
@@ -4184,7 +4268,7 @@ function draw(){
  for(const f of foes){if(underRoof(f))continue;const s=S[f.kind],k=f.kind=='boss'?2:1;cx.drawImage(sheet,s.x,s.y,16,16,Math.round(f.x-8*k),Math.round(f.y-15*k-(calm?0:Math.abs(Math.sin(now*3+f.id))*2)),16*k,16*k);
   if(f.by>=0){cx.fillStyle=PC[f.by]||'#fff';cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-10),3,5);cx.fillRect(Math.round(f.x-1),Math.round(f.y-15*k-4),3,2)}}
  // A see-through preview of the item each player here is about to place
- if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz||p.pose)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;if(id=='W'){bldGhost(p,w);continue}
+ if(started)for(const w of mine){const p=G.p[w];if(!p.on||p.inB||p.zz||p.pose)continue;const i=facing(p);if(i<0)continue;const X=i%W*T,Y=(i/W|0)*T,id=ITEMS[p.it].id;if(id=='W'){bldGhost(p,w);continue}if(id=='#'){lotGhost(p,w);continue}
   if(canPlace(p,ITEMS[p.it])){cx.globalAlpha=.45;
    if(id=='r'){const r=roofSpot(i);for(const c of r.cells)blit(cx,S.r,c%W*T,(c/W|0)*T-8*r.h+4)}
    else if(isWall(id)&&G.o[i]==id)blit(cx,S[id],X,Y-8-8*ht(i));
