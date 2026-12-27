@@ -219,7 +219,7 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
  {id:'#',name:'Car park',cost:{stone:6},tip:'Six parking spaces, three along the top and three along the bottom, with a lane across the middle: 4 tiles wide and 6 deep, built whole. It belongs to the nearest town building or house. Drive into a space and get out to park neatly; visitors park there too'},
  {id:'J',name:'Traffic light',cost:{wood:1,stone:2},tip:'Stands beside a road or cycle track. On red, nothing drives onto the road beside it. Lights round a crossroads take turns'},
  {id:'W',name:'Town building',cost:{},tip:'A hospital, museum, cinema, party club, restaurant, library, gym, shop, café or school, built whole. One of each per island. Place it to choose which; its door goes on the square you face'},
- {id:'+',name:'Outdoors',cost:{},tip:'Things that stand outside and do a job: a market stall to sell your goods for coins, a sawmill and a quarry that make wood and stone, a lighthouse, a tent to sleep out in, bus stops and a bus to go round them. Place it to choose which'},
+ {id:'+',name:'Outdoors',cost:{},tip:'Things that stand outside and do a job: a market stall to sell your goods for coins, a sawmill and a quarry that make wood and stone, a lighthouse, a tent to sleep out in, bus stops and a bus to go round them, and a noticeboard with jobs for the day. Place it to choose which'},
  {id:'%',name:'Tools',cost:{},tip:'Make an axe, a pickaxe or a shovel, once, for everyone to share. Use it to choose which'},
  {id:'&',name:'Farm',cost:{},tip:'Animals, a fruit tree and a beehive. A hen lays an egg a day, a sheep gives wool and a cow gives milk; a fruit tree grows apples and bees make honey. Face one and press the love key to collect, and sell it all at the market stall. Place it to choose which'},
  {id:'~',name:'Paint',cost:{coin:1},tip:'Face a stone wall and use it to choose a colour: 1 coin a wall tile, for one tile or the whole wall. Scrubbing it off is free'}];
@@ -240,7 +240,7 @@ const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:
 // What the Outdoors item can put up. Each is its own thing on the island once placed; hitting it gives the cost back.
 const OUTS=[{id:'6',name:'Market stall',cost:{wood:4,stone:2}},{id:'4',name:'Sawmill',cost:{wood:8,stone:4}},{id:'5',name:'Quarry',cost:{wood:4,stone:8}},
  {id:'9',name:'Lighthouse',cost:{wood:4,stone:10}},{id:'D',name:'Tent',cost:{wood:3,wool:1}},
- {id:'U',name:'Bus stop',cost:{wood:2,stone:2}},{id:'bus',name:'Bus',cost:{wood:6,stone:6}}];
+ {id:'U',name:'Bus stop',cost:{wood:2,stone:2}},{id:'bus',name:'Bus',cost:{wood:6,stone:6}},{id:'@',name:'Noticeboard',cost:{wood:3}}];
 // What the Farm item can bring: three animals, bought with coins, that wander near where they were put, and two things that stand.
 const FARM=[{id:'hen',name:'Hen',cost:{coin:5}},{id:'sheep',name:'Sheep',cost:{coin:10}},{id:'cow',name:'Cow',cost:{coin:15}},
  {id:'E',name:'Fruit tree',cost:{seed:1}},{id:'I',name:'Beehive',cost:{wood:3}}];
@@ -301,6 +301,8 @@ const FURN_ART={
  // a beehive: two straw-yellow boxes under a little roof, on legs, with a dark way in
  'I':[['k',2,9,12,13],['y',3,10,10,10],['N',3,13,10,1],['N',3,17,10,1],['a',3,10,10,1],['k',1,7,14,3],['n',2,8,12,1],['k',7,18,2,2],['k',3,21,2,2],['k',11,21,2,2]],
  // a bus stop: a pole with a round blue sign, and the timetable
+ '@':[['k',2,12,3,12],['N',3,12,1,11],['k',11,12,3,12],['N',12,12,1,11],['k',0,1,16,13],['n',1,2,14,11],['N',1,12,14,1],
+  ['w',2,3,4,6],['k',3,5,2,1],['k',3,7,2,1],['y',7,3,3,4],['w',11,4,3,6],['k',11,6,2,1],['p',3,3,1,1],['p',8,3,1,1],['p',12,4,1,1],['b',7,8,3,3]],
  'U':[['k',7,7,2,16],['s',7,8,1,14],['k',3,0,10,8],['b',4,1,8,6],['w',5,2,6,3],['b',6,3,4,1],['k',9,12,5,6],['w',10,13,3,4],['k',10,14,3,1],['k',2,22,12,1]],
  // a tent: a blue canvas triangle with a dark opening
  'D':[['k',7,6,2,2],['k',6,8,4,2],['k',5,10,6,2],['k',4,12,8,2],['k',3,14,10,2],['k',2,16,12,2],['k',1,18,14,5],
@@ -441,7 +443,7 @@ function upgrade(s){
  tidy(s);if(!s.isle2){bigIsle(s,lv0);s.isle2=1}
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;for(const k of RES)s.inv[k]=Math.max(0,+s.inv[k]||0);
- s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);s.prod=okProd(s.prod);s.glint=okGlint(s.glint);s.farm=okFarm(s.farm);s.got=okGot(s.got);s.bus=!!s.bus;s.fit=okFit(s.fit);s.wr=Number.isInteger(s.wr)?(s.wr|1)&127:1;s.cnt=okCnt(s.cnt);s.ach=okAch(s.ach);s.prodT=Number.isFinite(s.prodT)?s.prodT:Date.now();
+ s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);s.prod=okProd(s.prod);s.glint=okGlint(s.glint);s.farm=okFarm(s.farm);s.got=okGot(s.got);s.bus=!!s.bus;s.fit=okFit(s.fit);s.wr=Number.isInteger(s.wr)?(s.wr|1)&127:1;s.cnt=okCnt(s.cnt);s.ach=okAch(s.ach);s.jobs=okJobs(s.jobs);s.prodT=Number.isFinite(s.prodT)?s.prodT:Date.now();
  s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);s.rs=list(s.rs,v=>v>=0&&v<=3);
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
@@ -1064,7 +1066,7 @@ function hit(p,who){
  const o=G.o[i];
  if(o=='S'||GROW[o])return;
  if(WET[o]){G.o[i]=WET[o];beep(620,.07);chips(i,'b');tell('chip',i,'b');save();return}
- if(o=='3'){G.o[i]='';G.harvest++;pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
+ if(o=='3'){G.o[i]='';G.harvest++;jobDo(who,'crop');pop(i,'food',2);pop(i,'seed',1);tune([523,784]);changed();return}
  if(!o&&G.glint.includes(i)){dig(i,who);return}
  if(!o){if(G.fl[i]&&!anyoneOn(i)&&!(G.fl[i]==6&&parked.has(i))){const k=G.fl[i];G.fl[i]=k==6?3:0;pop(i,k==2?'seed':k>=3?'stone':'wood',1);beep(180,.08);changed()}return}
  if(bedLike(o)&&G.sleep.some(z=>z[2]==i)){hint('Someone is sleeping in it.');return}
@@ -1083,9 +1085,9 @@ function hit(p,who){
  delete hp[i];
  if(isWall(o)&&ht(i)>1){G.h[i]=ht(i)-1;for(const[k,v]of Object.entries(COST[o]))pop(i,k,v);changed();return}
  if(isWall(o))G.h[i]=0;
- if(o=='T'){G.o[i]=i%W>=MZ?'S':'';pop(i,'wood',3);pop(i,'seed',1);cnt('tree');G.step=Math.max(G.step,1);beep(130,.15)}
- else if(o=='R'){G.o[i]='';pop(i,'stone',3);cnt('rock')}
- else if(o=='B'){G.o[i]='';pop(i,'stone',8);cnt('rock')}
+ if(o=='T'){G.o[i]=i%W>=MZ?'S':'';pop(i,'wood',3);pop(i,'seed',1);cnt('tree');jobDo(who,'tree');G.step=Math.max(G.step,1);beep(130,.15)}
+ else if(o=='R'){G.o[i]='';pop(i,'stone',3);cnt('rock');jobDo(who,'rock')}
+ else if(o=='B'){G.o[i]='';pop(i,'stone',8);cnt('rock');jobDo(who,'rock')}
  else{G.o[i]='';G.h[i]=0;delete G.things[i];delete G.notes[i];delete G.paint[i];for(const[k,v]of Object.entries(COST[o]))pop(i,k,v)}
  changed();
 }
@@ -1148,7 +1150,7 @@ function place(p,style){
  else if(it.id=='bus'){G.bus=true;busKey='';moment('bus0','The island bus started its rounds.');beep(98,.25,0,.05,'sawtooth');beep(131,.2,.2,.04,'sawtooth');
   talk('The bus','The island bus is running! It goes round every bus stop the roads join up, and waits a moment at each. Stand by a stop and press the love key to get on.',G.p.indexOf(p))}
  else{G.o[i]=it.id;G.h[i]=isWall(it.id)?1:0}
- delete hp[i];G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');if(it.id=='6')moment('stall','The first market stall opened.');if(it.id=='4'||it.id=='5')moment('mill'+it.id,'The first '+(it.id=='4'?'sawmill':'quarry')+' started work.');if(it.id=='9')moment('lighthouse','The first lighthouse was lit.');if(it.id=='E'){G.got[i]=G.day+1;moment('fruit','The first fruit tree was planted.')}if(it.id=='I'){G.got[i]=G.day;moment('hive','The first beehive went up.')}if(it.id=='U')moment('busstop','The first bus stop went up.');if(isWall(it.id))cnt('wall');if(it.id=='J')moment('light'+LV,'The first traffic light went up, on the '+LEVELS[LV].name+'.');
+ delete hp[i];{const w=G.p.indexOf(p);if(PATHS[it.id]||it.id=='Z')jobDo(w,'path');if(isWall(it.id))jobDo(w,'wall')}G.step=Math.max(G.step,it.id=='d'?3:2);if(it.id=='m')moment('fire','The first fire crackled in a fireplace.');if(it.id=='6')moment('stall','The first market stall opened.');if(it.id=='4'||it.id=='5')moment('mill'+it.id,'The first '+(it.id=='4'?'sawmill':'quarry')+' started work.');if(it.id=='9')moment('lighthouse','The first lighthouse was lit.');if(it.id=='E'){G.got[i]=G.day+1;moment('fruit','The first fruit tree was planted.')}if(it.id=='I'){G.got[i]=G.day;moment('hive','The first beehive went up.')}if(it.id=='U')moment('busstop','The first bus stop went up.');if(it.id=='@'){moment('board','The first noticeboard went up.');talk('Noticeboard','Every morning three jobs go up on it, for all of you to share. Do all three in one day for coins and love, and more for days in a row. Face it and press the love key to read them.',G.p.indexOf(p))}if(isWall(it.id))cnt('wall');if(it.id=='J')moment('light'+LV,'The first traffic light went up, on the '+LEVELS[LV].name+'.');
  if(it.id=='G'){const w=G.p.indexOf(p);if(Object.keys(G.things).length<THINGS_MAX)G.things[i]=[w];talk('Gift','Wrapped and ready. Someone else can open it: they face it and press the love key.',w)}
  changed();
 }
@@ -1277,19 +1279,19 @@ function work(w,a,b,p){const i=facing(p);
  if(a==34){const o=G.o[i];if(o!='E'&&o!='I')return;const g=G.got[i]??-1;
   if(o=='E'){if(G.day<g){talk('Fruit tree','Still a sapling. By tomorrow it will be a proper little tree, and the day after there will be apples.',w);return}
    if(G.day<=g){talk('Fruit tree','No apples yet. They will be ripe tomorrow.',w);return}
-   G.got[i]=G.day;pop(i,'apple',3);cnt('fruit',3);moment('apple','Player '+(w+1)+' picked the first apples.')}
+   G.got[i]=G.day;pop(i,'apple',3);cnt('fruit',3);jobDo(w,'farm',3);moment('apple','Player '+(w+1)+' picked the first apples.')}
   else{if(G.day<=g){talk('Beehive','The bees are busy. There will be honey tomorrow. They make more with flowers or crops close by.',w);return}
-   const n=1+(bloomsNear(i)?1:0);G.got[i]=G.day;pop(i,'honey',n);cnt('fruit',n);if(n<2)talk('Beehive','A jar of honey. Plant flowers or crops close by and the bees will make two.',w);moment('honey','Player '+(w+1)+' collected the first honey.')}
+   const n=1+(bloomsNear(i)?1:0);G.got[i]=G.day;pop(i,'honey',n);cnt('fruit',n);jobDo(w,'farm',n);if(n<2)talk('Beehive','A jar of honey. Plant flowers or crops close by and the bees will make two.',w);moment('honey','Player '+(w+1)+' collected the first honey.')}
   tune([440,554,659]);hud();save();return}
  if(a==35){const A=G.farm[b];if(!A)return;const K=KINDS[A[0]];
   if(A[2]>=G.day){talk(K.name,K.done,w);K.snd();return}
-  A[2]=G.day;const h=herd[b],j=h?at(Math.floor(h.x/T),Math.floor((h.y-3)/T)):A[1];pop(j>=0&&j<N?j:A[1],K.good,1);cnt('farm');K.snd();tune([523,659,784]);
+  A[2]=G.day;const h=herd[b],j=h?at(Math.floor(h.x/T),Math.floor((h.y-3)/T)):A[1];pop(j>=0&&j<N?j:A[1],K.good,1);cnt('farm');jobDo(w,'farm');K.snd();tune([523,659,784]);
   moment('good'+A[0],'Player '+(w+1)+' collected the first '+K.good+'.');hud();save();return}
  if(a==33){const o=G.o[i];if(o!='4'&&o!='5')return;const n=G.prod[i]|0,what=o=='4'?'wood':'stone',name=o=='4'?'Sawmill':'Quarry';
   if(!n){const mins=Math.max(1,Math.ceil((MILL_MS-(Date.now()-G.prodT))/60000));talk(name,'Hard at work. The next '+(o=='4'?'log':'stone')+' is ready in about '+mins+' minute'+(mins>1?'s':'')+'. It keeps working while you are away, up to '+MILL_MAX+'.',w);return}
   G.prod[i]=0;pop(i,what,n);cnt('mill',n);tune([440,554,659]);hud();save();return}
  if(a==32){const g=SELL[b];if(!g||G.o[i]!='6')return;const n=Math.min(5,G.inv[g]|0);if(!n)return;
-  G.inv[g]-=n;pop(tileOf(p),'coin',n*PRICE[g]);cnt('sold',n*PRICE[g]);tune([784,988]);moment('sold','The first coins came in, at the market stall.');hud();save();return}
+  G.inv[g]-=n;pop(tileOf(p),'coin',n*PRICE[g]);cnt('sold',n*PRICE[g]);jobDo(w,'sold',n*PRICE[g]);tune([784,988]);moment('sold','The first coins came in, at the market stall.');hud();save();return}
 }
 
 // ---------- mills, treasure, the lighthouse and tents ----------
@@ -1321,7 +1323,7 @@ function workTick(){
 const TRINKETS=['A piece of sea glass, green as a bottle.','A tiny brass compass. It points at the café.','A shell with a pearl still in it.','An old key. Nobody knows what it opens.'];
 function dig(i,w){
  if(!hasTool(2)){talk('The sand','Something glints in the sand. Make a shovel (Tools) to dig it up.',w);return}
- G.glint=G.glint.filter(j=>j!=i);cnt('dig');chips(i,'a');tell('chip',i,'a');beep(200,.08);const r=Math.random();let say;
+ G.glint=G.glint.filter(j=>j!=i);cnt('dig');jobDo(w,'dig');chips(i,'a');tell('chip',i,'a');beep(200,.08);const r=Math.random();let say;
  if(r<.4){const n=3+rnd(6);pop(i,'coin',n);say='A little pouch of old coins: '+n+'.'}
  else if(r<.65){const n=2+rnd(3);pop(i,'seed',n);say='A buried bag of seeds: '+n+'.'}
  else if(r<.8){pop(i,'wood',4);pop(i,'stone',4);say='Driftwood and smooth stones, washed up and buried.'}
@@ -1490,7 +1492,7 @@ function dressTick(){for(let w=0;w<4;w++){const o=G.fit?.[w]|0;if(worn[w]===o)co
 // ---------- achievements ----------
 // Goals for the whole island, with progress. Counted on the island's device (G.cnt) and sent with the stats, so everyone's
 // book shows the same. Each one, once reached, goes in the memories too.
-const CNT_KEYS=['wall','tree','rock','sold','farm','fruit','mill','dig','lesson','pct','town'];
+const CNT_KEYS=['wall','tree','rock','sold','farm','fruit','mill','dig','lesson','pct','town','board'];
 const cnt=(k,n=1)=>{if(!guest())G.cnt[k]=(G.cnt[k]|0)+n};
 const okCnt=v=>{const o={};if(v&&typeof v=='object')for(const k of CNT_KEYS)if(Number.isInteger(v[k])&&v[k]>0)o[k]=Math.min(v[k],1e9);return o};
 const c_=k=>G.cnt[k]|0;
@@ -1505,7 +1507,7 @@ const ACH=[
  ['pet','Best friends','Adopt a pet.',1,()=>Object.keys(G.seen).some(k=>/^pet\d/.test(k))?1:0],['swim','Making a splash','Go for a swim.',1,()=>G.seen.swim?1:0],
  ['bus','All aboard','Ride the bus.',1,()=>G.seen.bus?1:0],['school','Top of the class','Get 10 lessons right at the school.',10,()=>c_('lesson')],
  ['dress','Dressed up','Have 3 outfits in the wardrobe, besides everyday clothes.',3,()=>{let n=0;for(let j=1;j<OUTFITS.length;j++)n+=G.wr>>j&1;return n}],
- ['explore','Explorer','Open all six islands.',6,()=>Math.min(6,(G.top|0)+1)]];
+ ['explore','Explorer','Open all six islands.',6,()=>Math.min(6,(G.top|0)+1)],['team','Team players','Do all the island board jobs on 10 days.',10,()=>c_('board')]];
 const okAch=v=>{const o={};if(v&&typeof v=='object')for(const a of ACH)if(Number.isInteger(v[a[0]]))o[a[0]]=v[a[0]];return o};
 function achTick(){if(guest())return;G.cnt.pct=Math.max(G.cnt.pct|0,G.pct|0);G.cnt.town=Math.max(G.cnt.town|0,G.bld.length);
  const got=[];for(const[id,name,,n,val]of ACH)if(G.ach[id]==null&&val()>=n){G.ach[id]=G.day;moment('ach'+id,'Achievement: '+name+'.');got.push(id)}if(got.length){cheer(got);save()}}
@@ -1521,6 +1523,51 @@ function showAch(){const box=$('achlist');if(!box)return;let got=0;
  $('achn').textContent=got+' of '+ACH.length}
 function bookTab(ach){$('tabmem').setAttribute('aria-pressed',!ach);$('tabach').setAttribute('aria-pressed',ach);for(const id of['us','bookempty','booklist'])$(id).classList.toggle('off',ach);$('achbox').hidden=!ach;if(ach)showAch()}
 $('tabmem').onclick=()=>bookTab(false);$('tabach').onclick=()=>bookTab(true);
+
+// ---------- the island board ----------
+// Once a noticeboard is up, three jobs go up every morning for everyone to share: two kinds of work, and one thing to do
+// together (when two or more are playing). Each counts who did how much. All three in one day pays coins, more for days
+// in a row, and love for everyone playing. Kept on the island's own device (G.jobs) and sent with the stats.
+// [what it says, how many, the work it is (w) or a thing done together (u), when it can come up]
+const JOBS={
+ tree:['Fell trees',6,'w',()=>true],rock:['Break rocks',6,'w',()=>true],path:['Lay path tiles',10,'w',()=>true],
+ wall:['Put up walls',8,'w',()=>true],fish:['Catch fish',3,'w',()=>true],crop:['Harvest crops',4,'w',()=>G.harvest>0],
+ sold:['Earn coins at the market stall',12,'w',()=>!!G.seen.stall],farm:['Collect from the farm',3,'w',()=>G.farm.length>0||G.o.includes('E')||G.o.includes('I')],
+ dig:['Dig up buried treasure',2,'w',()=>hasTool(2)],
+ hug:['Hug each other',3,'u',()=>true],dance:['Dance together a while',3,'u',()=>true],sit:['Sit together a while',4,'u',()=>true],
+ meal:['Share a meal',1,'u',()=>G.harvest>0||G.meal>0],ride:['Go for a ride together',3,'u',()=>G.veh.length>0],fire:['Sit by a fire together',3,'u',()=>G.o.includes('m')||G.o.includes('K')]};
+const okJobs=v=>{const J={d:0,j:[],s:0,ld:0};if(!v||typeof v!='object')return J;
+ if(num_(v.d,1,1e7)&&Array.isArray(v.j))J.j=v.j.filter(e=>Array.isArray(e)&&Object.hasOwn(JOBS,e[0])&&Array.isArray(e[1])&&e[1].length==4&&e[1].every(n=>num_(n,0,1e6))).slice(0,3).map(e=>[e[0],e[1].map(n=>n|0)]);
+ if(J.j.length)J.d=v.d|0;J.s=num_(v.s,0,1e6)?v.s|0:0;J.ld=num_(v.ld,0,1e7)?v.ld|0:0;return J};
+const jobSum=e=>e[1][0]+e[1][1]+e[1][2]+e[1][3],jobDone=e=>jobSum(e)>=JOBS[e[0]][1];
+// Days in a row so far, and the pay for doing all three: 10 coins, and 2 more for each day of the run, up to 20.
+const jobRun=J=>J.ld>=G.day-1?J.s:0,jobPay=s=>10+2*Math.min(Math.max(s,1)-1,5);
+function jobsTick(){if(guest()||!G.seen.board||G.jobs.d==G.day)return;const was=jobCopy(),two=G.p.filter(p=>p.on).length>1;
+ const pool=k=>Object.keys(JOBS).filter(id=>JOBS[id][2]==k&&JOBS[id][3]()).sort(()=>Math.random()-.5);
+ const ids=two?[...pool('w').slice(0,2),...pool('u').slice(0,1)]:pool('w').slice(0,3);
+ G.jobs.d=G.day;G.jobs.j=ids.map(id=>[id,[0,0,0,0]]);jobNote(was,G.jobs);save()}
+const jobCopy=()=>({...G.jobs,j:G.jobs.j.map(e=>[e[0],[...e[1]]])});
+// Player w did n of job id. On the island's own device only.
+function jobDo(w,id,n=1){const J=G.jobs;if(guest()||!(w>=0&&w<4)||!J||J.d!=G.day||J.ld==J.d)return;const e=J.j.find(e=>e[0]==id);if(!e||jobDone(e))return;
+ const was=jobCopy();e[1][w]+=n;
+ if(J.j.every(jobDone)){J.s=J.ld==J.d-1?J.s+1:1;J.ld=J.d;const pay=jobPay(J.s),on=[0,1,2,3].filter(o=>G.p[o].on);
+  pop(tileOf(G.p[w]),'coin',pay);cnt('board');
+  for(let x=0;x<on.length;x++)for(let y=x+1;y<on.length;y++){const a=on[x],b=on[y];G.love[pairKey(a,b)]=loveOf(a,b)+5;showLove(a,b,3,5);tell('love',a,b,3,5)}
+  moment('board1','The island board: every job done in one day, for the first time.');
+  if([3,7,14,30].includes(J.s))moment('board'+J.s,'The island board: all the jobs done '+J.s+' days in a row.');hud();save()}
+ jobNote(was,J)}
+// What changed on the board, told to whoever is looking: new jobs, a job done, all done. Guests see it from the stats.
+function jobNote(a,b){if(b.d!=a.d){if(a.d&&b.j.length)hint('New jobs are up on the island board for day '+b.d+'. Read them at a noticeboard.');return}
+ if(b.ld==b.d&&a.ld!=b.d){tune([523,659,784,1047,1319]);hint('Island board: all '+b.j.length+' jobs done! '+jobPay(b.s)+' coins, and love for everyone.'+(b.s>1?' '+b.s+' days in a row.':''));return}
+ b.j.forEach((e,k)=>{if(jobDone(e)&&a.j[k]&&!jobDone(a.j[k])){tune([659,784]);hint('Island board: "'+JOBS[e[0]][0]+'" is done. '+b.j.filter(jobDone).length+' of '+b.j.length+'.')}})}
+let jobKnown=false;function jobsGot(v){const a=G.jobs,b=okJobs(v);G.jobs=b;if(jobKnown&&a)jobNote(a,b);jobKnown=true}
+function openBoard(k,w){const J=G.jobs,run=jobRun(J);
+ if(J.d!=G.day||!J.j.length){talk('Noticeboard','Nothing up yet. New jobs go up every morning.',w);return}
+ const who=o=>o==w?'you':'player '+(o+1);
+ const opts=J.j.map(e=>{const[say,n,kind]=JOBS[e[0]],t=jobSum(e),by=[0,1,2,3].filter(o=>e[1][o]>0);
+  return{label:(t>=n?'\u2713 ':'')+say+': '+Math.min(t,n)+' of '+n+(kind=='w'&&by.length>1?' ('+by.map(o=>who(o)+' '+e[1][o]).join(', ')+')':'')}});
+ opts.push({label:J.ld==J.d?'All done today! New jobs tomorrow.':'All '+J.j.length+': '+jobPay(J.ld==J.d-1?J.s+1:1)+' coins, and love'});
+ pick={k,w,roof:1,board:1,opts,sel:opts.length-1,title:'Island board, day '+G.day+(run?' ('+run+' day'+(run>1?'s':'')+' in a row)':'')};beep(560,.03);drawPick()}
 
 // ---------- swimming ----------
 // Players can swim in the water round the islands, but not out into the open sea between them: that is what the boat is for.
@@ -1622,6 +1669,7 @@ function drawPick(){
 function closePick(){pick=null;const box=$('love');if(box)box.hidden=true}
 function choosePick(){
  if(!pick)return;const{w,to}=pick,o=pick.opts[pick.sel],p=G.p[w];
+ if(pick.board){closePick();return}
  if(pick.phone){closePick();if(o.m>=0)phoneSend(w,o.m);return}
  if(pick.emo){closePick();if(o.e>=0)emote(w,o.e);return}
  if(pick.quiz){closePick();quizLast=null;guest()?send('c',p,19,o.j):quizAnswer(w,o.j);return}
@@ -1792,6 +1840,7 @@ function useThing(p,w,k){
  if(o=='6'){openStall(k??0,w);return true}
  if(o=='o'){openWardrobe(k??0,w);return true}
  if(o=='U'){busInfo(w);return true}
+ if(o=='@'){openBoard(k??0,w);return true}
  if(o=='4'||o=='5'||o=='E'||o=='I'){doCozy(p,w,o=='E'||o=='I'?34:33);return true}
  if(o=='9'){hint('A lighthouse. At night its beam sweeps the sea, it keeps the creatures back like a big lamp, and the boat sails quicker by its light, in fog too.');return true}
  if(o=='t'){openNote(w,i);return true}
@@ -1847,7 +1896,7 @@ function cozy(w,a,b){const p=G.p[w];if(!p?.on)return;if(a>=30&&a<50){work(w,a,b,
  if(a==14){const v=G.veh[b]?.by==w?G.veh[b]:G.veh.find(q=>q.by==w);if(v){if(lane(p.x,p.y,VEH_KIND[v.k].lane))parkAt(v,p);else if(v.lx!=null){v.x=v.lx;v.y=v.ly;v.d=v.ld}v.by=-1;p.pose=0;parkedNow();save()}return}
  if(a==1){if(G.o[i]!='k'||G.inv.food<2||G.meal>=MEAL_MAX)return;G.inv.food-=2;G.meal++;steam(i);tell('steam',i);
   moment('cook','The first meal was cooked, at the kitchen counter.');talk('Kitchen','A warm meal, ready to share. Press '+loveKeyFor(w)+' next to someone to eat it together, or give it to a townsperson.',w);hud();save();return}
- if(a==2){if(!fishable(i)||now-(cool['f'+w]??-9)<2)return;cool['f'+w]=now;pop(tileOf(p),'food',1);moment('fish'+w,'Player '+(w+1)+' caught a fish.');hud();save();return}
+ if(a==2){if(!fishable(i)||now-(cool['f'+w]??-9)<2)return;cool['f'+w]=now;pop(tileOf(p),'food',1);jobDo(w,'fish');moment('fish'+w,'Player '+(w+1)+' caught a fish.');hud();save();return}
  if(a==3){const f=town.find(f=>f.id==b);if(!f||G.meal<1||Math.hypot(f.x-p.x,f.y-p.y)>40)return;G.meal--;const P_=TOWNSFOLK[f.k],g=['wood','stone','seed'][f.k%3];
   pop(tileOf(p),g,3);f.wait=Math.max(f.wait,3);talk(P_.name,THANKS[f.k%THANKS.length]+' Here, take some '+g+'.',w);moment('meal'+f.k,'Player '+(w+1)+' gave '+P_.name+' a warm meal.');hud();save();return}
  if(a==4){const with_=[];for(let o=0;o<4;o++)if(o!=w&&G.p[o].on&&G.p[o].pose==2&&gap(w,o)<=24){with_.push(o);usAdd(w,o,'wish');const key=pairKey(w,o);G.love[key]=loveOf(w,o)+3;showLove(w,o,10,3);tell('love',w,o,10,3)}
@@ -1868,7 +1917,7 @@ function cozyTick(dt){if((cozyT+=dt)<1)return;cozyT=0;
   if((cool[key]=(cool[key]||0)+1)<(bath?6:sit||kite?10:dance||ride?8:12))continue;cool[key]=0;const kind=sit?8:dance?12:kite?15:ride?18:7;
   G.love[pairKey(a,b)]=loveOf(a,b)+1;usAdd(a,b,bath?'bath':sit?'sit':dance?'dance':kite?'kite':ride?'ride':'fire');showLove(a,b,kind,1);tell('love',a,b,kind,1);
   moment((bath?'ba':sit?'c':dance?'d':kite?'k':ride?'r':'f')+pairKey(a,b),'Player '+(a+1)+' and player '+(b+1)+(bath?' shared a bath.':sit?' sat together a while.':dance?' danced together.':kite?' flew their kites together.':ride?' went for a ride together.':' kept warm by the fire together.'));hud()}
- reqTick();melt();stories()}
+ reqTick();jobsTick();melt();stories()}
 // Lying on a rug under a clear night sky, now and then a star shoots across. Each player can wish on it once.
 const gazing=()=>mine.some(w=>{const p=G.p[w];return p?.on&&p.pose==2&&clearSky(p)});
 function starTick(dt){if(star&&(star.t-=dt)<=0)star=null;
@@ -2096,7 +2145,7 @@ $('photo').onclick=e=>{e.currentTarget.blur();if(!G)return;const whole=!B&&roomH
 // and a banner in the sender's colour at the top of the picture, and online it goes in the chat log too.
 // A guest only sends which message; the host works out the words (where they are, what the chest is short of) and sends them round.
 const PHONE_KEY=['KeyP','KeyJ'],PHONE=['Come home!',null,'Will you fetch some materials?','Come over here!','On my way!','I love you \u2665'];
-const PLACES={'6':'by the market stall','9':'by the lighthouse','4':'by the sawmill','5':'by the quarry','U':'at the bus stop','K':'by the campfire','D':'by the tent','I':'by the beehives','E':'by the fruit trees'};
+const PLACES={'6':'by the market stall','9':'by the lighthouse','4':'by the sawmill','5':'by the quarry','U':'at the bus stop','K':'by the campfire','D':'by the tent','I':'by the beehives','E':'by the fruit trees','@':'by the noticeboard'};
 let phoneT=[-9,-9,-9,-9],phoneBox=0;
 function placeOf(p){const i=tileOf(p),x=i%W,y=i/W|0;
  if(p.bi>=0&&BLD[p.bi])return 'at the '+BLD[p.bi].name.toLowerCase();
@@ -2810,7 +2859,7 @@ const US=[['hug','hug','hugs'],['kiss','kiss','kisses'],['hands','time holding h
  ['wish','wish on a star','wishes on a star'],['gift','gift','gifts'],['quiz','quiz','quizzes'],['danceoff','dance-off','dance-offs'],['arm','arm wrestle','arm wrestles'],['ride','ride together','rides together'],['spank','cheeky spank','cheeky spanks']];
 const LOVE_TITLES=[[0,'Just met'],[5,'Friends'],[KISS_AT,'Sweethearts'],[40,'Head over heels'],[SLEEP_AT,'Soulmates'],[250,'Two halves of one heart'],[500,'Forever and always']];
 const titleOf=n=>LOVE_TITLES.filter(t=>n>=t[0]).at(-1)[1];
-function usAdd(a,b,what){if(guest()||a==b||!(a>=0&&b>=0)||!what)return;const u=G.us[pairKey(a,b)]??={d:G.day,c:{},q:0};u.c[what]=(u.c[what]|0)+1;return u}
+function usAdd(a,b,what){if(guest()||a==b||!(a>=0&&b>=0)||!what)return;const u=G.us[pairKey(a,b)]??={d:G.day,c:{},q:0};u.c[what]=(u.c[what]|0)+1;jobDo(Math.min(a,b),what=='bath'?'sit':what);return u}
 const okUs=v=>{const o={};if(v&&typeof v=='object'&&!Array.isArray(v))for(const k in v){const e=v[k];if(!/^[0-3]-[0-3]$/.test(k)||!e||typeof e!='object')continue;const c={};
  if(e.c&&typeof e.c=='object')for(const n in e.c)if(/^[a-z0-9]{1,10}$/.test(n)&&num_(e.c[n],0,1e7)&&Object.keys(c).length<40)c[n]=e.c[n]|0;
  o[k]={d:num_(e.d,1,1e7)?e.d|0:1,c,q:num_(e.q,0,6)?e.q|0:0}}return o};
@@ -3987,7 +4036,7 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU!';
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU!@';
 const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
