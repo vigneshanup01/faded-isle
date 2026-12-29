@@ -201,7 +201,7 @@ function heroDraw(c,who,dir,fr,o){return r=>{
 const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprite(16,20,heroDraw(c,who,dir,fr,0),1))));
 
 // ---------- items ----------
-const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'^',name:'Marble floor',cost:{stone:2},tip:'Smooth marble tiles: a floor like any other, only grander. Lay it over a wooden floor to change it (you get the wood back), or a wooden floor over marble to change it back'},{id:'_',name:'Carpet',cost:{wool:1},tip:'Soft carpet tiles made from wool, in ten patterns: place it to choose which. A floor like any other (rooms, roofs, doorways), only cosier. Lay it over another floor to change it, and that floor comes back to you'},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
+const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'^',name:'Marble floor',cost:{stone:2},tip:'Smooth marble tiles: a floor like any other, only grander. Lay it over a wooden floor to change it (you get the wood back), or a wooden floor over marble to change it back'},{id:'_',name:'Carpet',cost:{coin:2},tip:'Soft carpet tiles in ten patterns: place it to choose which. A floor like any other (rooms, roofs, doorways), only cosier. Lay it over another floor to change it, and that floor comes back to you'},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
  {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},
  {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
@@ -242,7 +242,7 @@ const CARPET_LOOK=[
  ['Teal zigzag',['#2f8f8a','#7fd0c4','#226c68'],[[0,0,0,16,16],...zig(1,1),...zig(2,9)]],
  ['Grey tartan',['#7d8494','#5f6575','#c05050'],[[0,0,0,16,16],[1,3,0,3,16],[1,0,3,16,3],[1,11,0,1,16],[1,0,11,16,1],[2,8,0,1,16],[2,0,8,16,1]]],
  ['Patterned rug',['#8a2c2c','#2c3a6b','#d9a441'],[[0,0,0,16,16],[1,7,2,2,1],[1,5,3,6,1],[1,3,4,10,1],[1,2,5,12,6],[1,3,11,10,1],[1,5,12,6,1],[1,7,13,2,1],[2,7,5,2,1],[2,5,7,6,2],[2,7,10,2,1],[0,7,7,2,2],[2,0,0,1,1],[2,15,0,1,1],[2,0,15,1,1],[2,15,15,1,1]]]];
-const CARPETS=CARPET_LOOK.map(([name],n)=>({id:'_',n,name,cost:{wool:1}}));
+const CARPETS=CARPET_LOOK.map(([name],n)=>({id:'_',n,name,cost:{coin:2}}));
 // Each colour by day and faded (as the rest of the palette): the faded one a grey of the same lightness.
 const CARPET_PAL=CARPET_LOOK.map(([,cols])=>cols.map(h=>{const v=parseInt(h.slice(1),16),L=.2126*(v>>16)+.7152*(v>>8&255)+.0722*(v&255),g=Math.max(40,Math.min(235,1.1*L-53))|0;return[h,'rgb('+g+','+(g-3)+','+(g+8)+')']}));
 // A floor's kind: 0 wood, 1 marble, 2 and up a carpet.
@@ -1171,7 +1171,7 @@ function place(p,style){
  if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells){G.rf[c]=r.h;G.rs[c]=style&3}tune([392,523,659]);
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p));moment('roof'+LV,'The first roof went on, on the '+LEVELS[LV].name+'.')}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
- else if(it.id=='F'||it.id=='^'||it.id=='_'){if(G.fl[i]==1)pop(i,...(G.mb[i]>1?['wool',1]:G.mb[i]?['stone',2]:['wood',1]));G.fl[i]=1;const k=flKind(it);if(k)G.mb[i]=k;else delete G.mb[i];if(k==1)moment('marble','The first marble floor was laid.');if(k>1)moment('carpet','The first carpet was laid: '+it.name.toLowerCase()+'.');if(G.o[i]=='S')G.o[i]=''}
+ else if(it.id=='F'||it.id=='^'||it.id=='_'){if(G.fl[i]==1)pop(i,...(G.mb[i]>1?['coin',2]:G.mb[i]?['stone',2]:['wood',1]));G.fl[i]=1;const k=flKind(it);if(k)G.mb[i]=k;else delete G.mb[i];if(k==1)moment('marble','The first marble floor was laid.');if(k>1)moment('carpet','The first carpet was laid: '+it.name.toLowerCase()+'.');if(G.o[i]=='S')G.o[i]=''}
  else if(it.bld!=null)buildBld(p,it.bld);
  else if(VEH[it.id]!=null)buildVeh(p,it,i);
  else if(it.id=='#')buildLot(p);
