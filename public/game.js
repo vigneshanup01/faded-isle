@@ -13,7 +13,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const P={k:['#1a1628','#1a1628'],w:['#fbf6ea','#d9d6de'],s:['#8f97b8','#8d8a96'],b:['#3f8fe0','#5c5966'],
  B:['#2f6fc4','#524f5c'],g:['#62c462','#a3a0ab'],G:['#2c8a56','#6d6a77'],n:['#a5633f','#7d7a87'],
  N:['#74402f','#5a5764'],y:['#f7c948','#c9c6cf'],p:['#ef5d78','#8d8a96'],a:['#f3dc9c','#c4c1ca'],
- r:['#b8456a',greyOf('#b8456a')],R:['#7e2c4c',greyOf('#7e2c4c',true)]};
+ r:['#b8456a',greyOf('#b8456a')],m:['#dcd6e2',greyOf('#dcd6e2')],R:['#7e2c4c',greyOf('#7e2c4c',true)]};
 // Each level paints the land with its own letters: e E ground, c C shore, o O water, u U leaves, q Q rock.
 // Their grey copies are worked out from the colour, so the faded world looks alike everywhere.
 function greyOf(hex,dark){const n=parseInt(hex.slice(1),16),l=.3*(n>>16)+.59*(n>>8&255)+.11*(n&255),v=Math.round(dark?.45*l+30:.75*l+45);
@@ -201,7 +201,7 @@ function heroDraw(c,who,dir,fr,o){return r=>{
 const HERO=['p','y','b','G'].map((c,who)=>[0,1,2,3].map(dir=>[0,1].map(fr=>sprite(16,20,heroDraw(c,who,dir,fr,0),1))));
 
 // ---------- items ----------
-const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
+const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to make it taller'},{id:'d',name:'Door',cost:{wood:2}},{id:'F',name:'Floor',cost:{wood:1}},{id:'^',name:'Marble floor',cost:{stone:2},tip:'Smooth marble tiles: a floor like any other, only grander. Lay it over a wooden floor to change it (you get the wood back), or a wooden floor over marble to change it back'},{id:'L',name:'Grass',cost:{seed:1},tip:'Sow on bare ground, or over a floor to turn it back into grass. Brings colour back like a floor'},
  {id:'s',name:'Stone wall',cost:{stone:1},tip:'Place on a stone wall to make it taller'},
  {id:'i',name:'Inner wall',cost:{wood:1},tip:'Divides a house into rooms. It is not an outer wall, so a roof stays up. Doors can go in it'},{id:'l',name:'Lamp',cost:{wood:1,stone:1}},{id:'f',name:'Flowers',cost:{seed:1}},{id:'0',name:'Crop',cost:{seed:1}},
  {id:'r',name:'Roof',cost:{wood:4},tip:'Covers a closed room whose walls are at least 4 high'},
@@ -227,7 +227,9 @@ const ITEMS=[{id:'w',name:'Wood wall',cost:{wood:1},tip:'Place on a wood wall to
 // (6 is a zebra crossing, and 8 and 9 a car park: see parking.)
 const PATHS={P:3,Q:4,V:5,'=':7};
 // Flat ground you walk over: it can go right up to a door, in front of it and behind it.
-const flatItem=id=>id=='F'||id=='L'||!!PATHS[id];
+// The marble floor pattern (drawn by marbleTile).
+const MARBLE=[['w',0,0,16,16],['m',15,0,1,16],['m',0,15,16,1],['m',2,3,2,1],['m',4,4,2,1],['m',6,5,1,1],['m',7,6,1,1],['m',9,9,2,1],['m',11,10,1,1],['m',12,11,2,1],['m',3,11,1,1],['m',4,12,2,1]];
+const flatItem=id=>id=='F'||id=='^'||id=='L'||!!PATHS[id];
 // The pieces the Furniture item can be. Each is its own thing on the island once placed; hitting it gives the cost back.
 const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:2}},{id:'b',name:'Bookshelf',cost:{wood:3}},
  {id:'k',name:'Kitchen counter',cost:{wood:2,stone:2}},{id:'v',name:'TV',cost:{wood:1,stone:3}},
@@ -236,7 +238,7 @@ const FURN=[{id:'c',name:'Couch',cost:{wood:3}},{id:'t',name:'Table',cost:{wood:
  {id:'n',name:'Piano',cost:{wood:4,stone:1}},{id:'j',name:'Music box',cost:{wood:1,stone:1}},{id:'a',name:'Clock',cost:{wood:2,stone:1}},
  {id:'q',name:'Mailbox',cost:{wood:2}},{id:'A',name:'Bathtub',cost:{stone:3}},{id:'H',name:'Hammock',cost:{wood:2,seed:1}},
  {id:'C',name:'Wind chimes',cost:{wood:1,stone:1}},{id:'N',name:'Sign',cost:{wood:1}},{id:'G',name:'Gift box',cost:{wood:1,seed:1}},{id:'K',name:'Campfire',cost:{wood:2,stone:2}},
- {id:'!',name:'Big armchair',cost:{wood:4,seed:1}}];
+ {id:'!',name:'Big armchair',cost:{wood:4,seed:1}},{id:'*',name:'Mirror',cost:{wood:2,stone:1}}];
 // What the Outdoors item can put up. Each is its own thing on the island once placed; hitting it gives the cost back.
 const OUTS=[{id:'6',name:'Market stall',cost:{wood:4,stone:2}},{id:'4',name:'Sawmill',cost:{wood:8,stone:4}},{id:'5',name:'Quarry',cost:{wood:4,stone:8}},
  {id:'9',name:'Lighthouse',cost:{wood:4,stone:10}},{id:'D',name:'Tent',cost:{wood:3,wool:1}},
@@ -253,6 +255,8 @@ const COST=Object.fromEntries([...ITEMS,...FURN,...OUTS,...FARM].map(i=>[i.id,i.
 // so the pieces take no room on the sprite sheet. Each fits the 16 x 24 box a thing stands in: the tile, and 8 pixels above it.
 // [colour, x, y, width, height]
 const FURN_ART={
+ // a tall standing mirror in a wooden frame, on two feet
+ '*':[['k',2,0,12,20],['n',3,1,10,18],['N',3,18,10,1],['s',4,2,8,15],['k',4,19,2,5],['k',10,19,2,5],['n',4,19,1,4],['n',10,19,1,4],['k',2,22,12,2]],
  // a big wingback armchair in deep velvet, wide enough for two to squeeze in
  '!':[['k',3,0,10,1],['k',1,1,14,13],['R',4,1,8,1],['R',2,2,12,11],['r',4,2,8,10],['R',5,4,1,1],['R',10,4,1,1],['R',7,7,2,1],['R',5,10,1,1],['R',10,10,1,1],
   ['k',0,5,2,10],['R',1,6,1,8],['k',14,5,2,10],['R',14,6,1,8],
@@ -329,7 +333,7 @@ function drawRug(c,X,Y,b,m){const r=(k,x,y,w,h)=>{c.fillStyle=P[k][m];c.fillRect
  if(!(b&1))for(let y=U+1;y<D-1;y+=2)r('w',0,y,1,1);if(!(b&2))for(let y=U+1;y<D-1;y+=2)r('w',15,y,1,1)}
 const rugBits=i=>{const x=i%W,y=i/W|0,g=j=>G.o[j]=='g';return(x&&g(i-1)?1:0)|(x<W-1&&g(i+1)?2:0)|(y&&g(i-W)?4:0)|(y<H-1&&g(i+W)?8:0)};
 // How far each built thing spreads colour. Crops: 0 1 2 dry, x y z the same stages watered, 3 ripe.
-const REACH={U:1.5,E:1.5,I:1.5,6:1.5,4:1.5,5:1.5,9:4.5,D:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5,'!':1.5};
+const REACH={U:1.5,E:1.5,I:1.5,6:1.5,4:1.5,5:1.5,9:4.5,D:1.5,K:1.5,X:1.5,Y:1.5,n:1.5,j:1.5,a:1.5,q:1.5,A:1.5,H:1.5,C:1.5,N:1.5,G:1.5,w:1.5,s:1.5,i:1.5,p:1.5,g:1.5,h:1.5,o:1.5,m:1.5,F:1.1,d:2.3,l:3.3,f:2.3,e:1.5,c:1.5,t:1.5,b:1.5,k:1.5,v:1.5,0:1.5,1:1.5,2:1.5,3:1.5,x:1.5,y:1.5,z:1.5,'!':1.5,'*':1.5,'@':1.5};
 const WET={0:'x',1:'y',2:'z'},GROW={x:'1',y:'2',z:'3'};
 const RES=['wood','stone','seed','food','coin','egg','milk','wool','apple','honey'];
 // The goods that are not building materials are drawn as a few rectangles, so they take no room on the sprite sheet.
@@ -410,7 +414,7 @@ function fresh(lv=0){
  for(let n=0,tries=0;n<6&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
- return{veh:[],bld:[],g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:Object.fromEntries(RES.map(k=>[k,0])),tools:0,paint:{},prod:{},glint:[],farm:[],got:{},bus:false,fit:[0,0,0,0],wr:1,cnt:{},ach:{},won:false,step:0,p:[{on:true},{}],
+ return{veh:[],bld:[],mb:{},g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:Object.fromEntries(RES.map(k=>[k,0])),tools:0,paint:{},prod:{},glint:[],farm:[],got:{},bus:false,fit:[0,0,0,0],wr:1,cnt:{},ach:{},won:false,step:0,p:[{on:true},{}],
   lvl:lv,isle2:1,top:0,maps:{},beat:[],tired:[],pals:[],boat:null,sleep:[],rs:Array(N).fill(0),notes:{},things:{},mail:0,req:null,kids:[]};
 }
 const SEA0=70,SEA1=78; // the strip of sea between the two islands, always open water, and never built on
@@ -424,7 +428,7 @@ function regrid(s,lv){
  const f=fresh(lv),old=(k,i)=>s[k]?.[i];
  for(let y=0;y<15;y++)for(let x=0;x<24;x++){const i=y*ow+x,j=at(x+OX,y+OY),o=old('o',i)||'';
   f.o[j]=o&&!'TRBS'.includes(o)?o:'';f.fl[j]=old('fl',i)|0;f.h[j]=old('h',i)|0;f.rf[j]=old('rf',i)|0;f.g[j]=old('g',i)==1&&!f.fl[j]?1:2}
- for(const k of['g','o','fl','h','rf','rs'])s[k]=f[k];
+ for(const k of['g','o','fl','h','rf','rs','mb'])s[k]=f[k];
  for(const p of s.p||[])if(typeof p?.x=='number'&&typeof p?.y=='number'){p.x+=OX*T;p.y+=OY*T}
  for(const q of s.pals||[])if(typeof q?.x=='number'&&typeof q?.y=='number'){q.x+=OX*T;q.y+=OY*T}
  s.boat=null;return s;
@@ -443,7 +447,7 @@ function upgrade(s){
  tidy(s);if(!s.isle2){bigIsle(s,lv0);s.isle2=1}
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;for(const k of RES)s.inv[k]=Math.max(0,+s.inv[k]||0);
- s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);s.prod=okProd(s.prod);s.glint=okGlint(s.glint);s.farm=okFarm(s.farm);s.got=okGot(s.got);s.bus=!!s.bus;s.fit=okFit(s.fit);s.wr=Number.isInteger(s.wr)?(s.wr|1)&127:1;s.cnt=okCnt(s.cnt);s.ach=okAch(s.ach);s.jobs=okJobs(s.jobs);s.prodT=Number.isFinite(s.prodT)?s.prodT:Date.now();
+ s.tools=Number.isInteger(s.tools)?s.tools&7:0;s.paint=okPaint(s.paint);s.prod=okProd(s.prod);s.glint=okGlint(s.glint);s.farm=okFarm(s.farm);s.got=okGot(s.got);s.bus=!!s.bus;s.fit=okFit(s.fit);s.wr=Number.isInteger(s.wr)?(s.wr|1)&127:1;s.mb=okMb(s.mb);s.cnt=okCnt(s.cnt);s.ach=okAch(s.ach);s.jobs=okJobs(s.jobs);s.prodT=Number.isFinite(s.prodT)?s.prodT:Date.now();
  s.h=list(s.h,v=>v>=0&&v<=MAXH);s.rf=list(s.rf,v=>v>=0&&v<=MAXH);s.rs=list(s.rs,v=>v>=0&&v<=3);
  if(!WXK.includes(s.wx?.k))s.wx={k:'clear',t:60};s.wx.t=+s.wx.t||60;
  if(!s.love||typeof s.love!='object')s.love={};
@@ -460,15 +464,17 @@ function upgrade(s){
  s.sleep=[];
  return s;
 }
+// Which wooden-floor tiles are marble: {tile: 1}.
+const okMb=v=>{const o={};if(v&&typeof v=='object'&&!Array.isArray(v))for(const k in v)if(/^\d+$/.test(k)&&+k<N)o[k]=1;return o};
 const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=0&&n<4))]:[];
 // The levels you are not on are kept as short strings, a few kilobytes each.
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
-const pack=s=>({i2:1,pa:s.paint||{},pd:s.prod||{},gl:s.glint||[],pt:s.prodT,fm:s.farm||[],gt:s.got||{},bs:s.bus?1:0,boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
+const pack=s=>({i2:1,pa:s.paint||{},pd:s.prod||{},gl:s.glint||[],pt:s.prodT,fm:s.farm||[],gt:s.got||{},bs:s.bus?1:0,boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.map((v,i)=>v==1&&s.mb?.[i]?'a':v).join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
 function unpack(m,lv=0){
  const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
- if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456789'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(Number),h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},prod:n==N?okProd(m.pd):{},glint:n==N?okGlint(m.gl):[],farm:n==N?okFarm(m.fm):[],got:n==N?okGot(m.gt):{},bus:n==N&&!!m.bs,prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
+ if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456789a'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(c=>c=='a'?1:+c),mb:n==N?okMb(Object.fromEntries([...m.fl].flatMap((c,i)=>c=='a'?[[i,1]]:[]))):{},h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},prod:n==N?okProd(m.pd):{},glint:n==N?okGlint(m.gl):[],farm:n==N?okFarm(m.fm):[],got:n==N?okGot(m.gt):{},bus:n==N&&!!m.bs,prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
  return n==N?u:regrid(u,lv);
 }
@@ -477,9 +483,9 @@ function load(s){
  hands=[];asks=[];askIn={};fx=[];cool={};closePick();wxWas=G.wx.k;fishing={};star=null;steps=[];rainbowAt=-99;signShown=-1;puddleW=0;campAt=-1;roomShown=-1;peaceUI();
  rooms(true);recolour();if(boatStuck())resetBoat();for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();camSnap=true;hud();
 }
-const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,rs:m.rs,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
+const save=()=>{if(net.home)return;try{const m=pack(G);localStorage.setItem(KEY,JSON.stringify({...G,mb:undefined,g:m.g,o:m.o,fl:m.fl,h:m.h,rf:m.rf,rs:m.rs,p:G.p.map((p,i)=>({...p,on:!i||(!net.role&&i<2&&p.on)}))}))}catch{}};
 // A save with its map as strings gets its arrays back.
-function grids(s){if(typeof s?.g!='string')return s;const u=unpack(s,s.lvl|0);if(!u)return null;for(const k of['g','o','fl','h','rf','rs'])s[k]=u[k];return s}
+function grids(s){if(typeof s?.g!='string')return s;const u=unpack(s,s.lvl|0);if(!u)return null;for(const k of['g','o','fl','h','rf','rs','mb'])s[k]=u[k];return s}
 // Paint this level's colours, trees and boss into the sprite sheet.
 function setLevel(lv){
  if(lv==LV&&setLevel.done)return;setLevel.done=1;LV=lv;setPalette(lv);for(const s of byLevel)paintSprite(s);tallWalls.clear();repaintAll();
@@ -582,7 +588,7 @@ function fly(w,lv){
  if(lv==G.lvl){talk('The plane','You are already here.',w);return}
  G.maps[G.lvl]=pack(G);
  const pm=G.maps[lv],m=unpack(pm,lv)||fresh(lv);if(pm&&!pm.i2)bigIsle(m,lv);delete G.maps[lv];tidy(m);
- for(const k of['g','o','fl','h','rf','rs','won','beat','pals','boat','notes','things','veh','bld','paint','prod','glint','prodT','farm','got','bus'])G[k]=m[k]||(k=='bus'?false:k=='notes'||k=='things'||k=='paint'||k=='prod'||k=='got'?{}:k=='veh'||k=='bld'||k=='glint'||k=='farm'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
+ for(const k of['g','o','fl','h','rf','rs','mb','won','beat','pals','boat','notes','things','veh','bld','paint','prod','glint','prodT','farm','got','bus'])G[k]=m[k]||(k=='bus'?false:k=='notes'||k=='things'||k=='paint'||k=='prod'||k=='got'||k=='mb'?{}:k=='veh'||k=='bld'||k=='glint'||k=='farm'?[]:m[k]);for(const p of G.p)if(p.pose>=6)p.pose=0;parkedNow();
  G.lvl=lv;G.req=null;G.tired=[];G.sleep=[];setLevel(lv);for(const k of G.kids){k.st=null;k.x=null;k.spot=null}
  hp={};folk=[];foes=[];town=[];hands=[];fx=[];closePick();newWeather();wxWas=G.wx.k;
  rooms(true);recolour();if(boatStuck())resetBoat();G.boat.by=[];for(let i=0;i<N;i++)tint[i]=goal[i];repaintAll();
@@ -1115,7 +1121,7 @@ function canPlace(p,it){
  if(solidObj(it.id)&&!flatItem(it.id)&&blocksDoor(i))return false;
  // A bed only goes inside a closed room.
  if(it.id=='e')return !G.o[i]&&!!enclosure(i)&&!!(G.g[i]||G.fl[i])&&!anyoneOn(i)&&!blocksDoor(i);
- if(it.id=='F')return G.fl[i]!=1&&G.fl[i]<3&&!solidObj(G.o[i]);
+ if(it.id=='F'||it.id=='^')return(G.fl[i]!=1||(it.id=='^')!=!!G.mb[i])&&G.fl[i]<3&&!solidObj(G.o[i]);
  if(it.id=='L')return G.fl[i]!=2&&G.fl[i]<3&&G.g[i]>0&&!solidObj(G.o[i]);
  if(PATHS[it.id])return G.fl[i]<3&&!G.rf[i]&&!anyoneOn(i);
  if(it.id=='0')return G.g[i]==2&&G.fl[i]!=1&&G.fl[i]<3;
@@ -1140,7 +1146,7 @@ function place(p,style){
  if(it.id=='r'){const r=roofSpot(i);for(const c of r.cells){G.rf[c]=r.h;G.rs[c]=style&3}tune([392,523,659]);
   talk('The island','The roof is on. Only people inside can see into the room now.',G.p.indexOf(p));moment('roof'+LV,'The first roof went on, on the '+LEVELS[LV].name+'.')}
  else if(isWall(it.id)&&G.o[i]==it.id)G.h[i]=ht(i)+1;
- else if(it.id=='F'){G.fl[i]=1;if(G.o[i]=='S')G.o[i]=''}
+ else if(it.id=='F'||it.id=='^'){if(G.fl[i]==1)pop(i,...(G.mb[i]?['stone',2]:['wood',1]));G.fl[i]=1;if(it.id=='^'){G.mb[i]=1;moment('marble','The first marble floor was laid.')}else delete G.mb[i];if(G.o[i]=='S')G.o[i]=''}
  else if(it.bld!=null)buildBld(p,it.bld);
  else if(VEH[it.id]!=null)buildVeh(p,it,i);
  else if(it.id=='#')buildLot(p);
@@ -1839,6 +1845,7 @@ function useThing(p,w,k){
  if(o=='k'){cookHere(p,w);return true}
  if(o=='6'){openStall(k??0,w);return true}
  if(o=='o'){openWardrobe(k??0,w);return true}
+ if(o=='*'){mirror(w,i);return true}
  if(o=='U'){busInfo(w);return true}
  if(o=='@'){openBoard(k??0,w);return true}
  if(o=='4'||o=='5'||o=='E'||o=='I'){doCozy(p,w,o=='E'||o=='I'?34:33);return true}
@@ -2145,7 +2152,7 @@ $('photo').onclick=e=>{e.currentTarget.blur();if(!G)return;const whole=!B&&roomH
 // and a banner in the sender's colour at the top of the picture, and online it goes in the chat log too.
 // A guest only sends which message; the host works out the words (where they are, what the chest is short of) and sends them round.
 const PHONE_KEY=['KeyP','KeyJ'],PHONE=['Come home!',null,'Will you fetch some materials?','Come over here!','On my way!','I love you \u2665'];
-const PLACES={'6':'by the market stall','9':'by the lighthouse','4':'by the sawmill','5':'by the quarry','U':'at the bus stop','K':'by the campfire','D':'by the tent','I':'by the beehives','E':'by the fruit trees','@':'by the noticeboard'};
+const PLACES={'6':'by the market stall','9':'by the lighthouse','4':'by the sawmill','5':'by the quarry','U':'at the bus stop','K':'by the campfire','D':'by the tent','I':'by the beehives','E':'by the fruit trees','@':'by the noticeboard','*':'by the mirror'};
 let phoneT=[-9,-9,-9,-9],phoneBox=0;
 function placeOf(p){const i=tileOf(p),x=i%W,y=i/W|0;
  if(p.bi>=0&&BLD[p.bi])return 'at the '+BLD[p.bi].name.toLowerCase();
@@ -3730,10 +3737,10 @@ function crackle(){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.create
  g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(ac.destination);s.start(t,Math.random()*.9,d)}
 
 // ---------- interface ----------
-function icon(c,name){const x=c.getContext('2d'),s=S[name];if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='7'||name=='8'){x.save();x.scale(.8,.8);drawVeh(x,{k:VEH[name],x:10,y:17,d:3,c:name=='7'?4:1},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(GOODS_ART[name]){goodsArt(x,name,0,0);return}if(name=='+'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawFurn(x,'6',0,0,0);x.restore();return}if(TOOL_ICON[name]){for(const[k,a,b,w,h]of TOOL_ICON[name]){x.fillStyle=P[k][0];x.fillRect(a,b,w,h)}return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='#'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#f4f1ea';r('#3e3a49',0,0,16,16);for(const a of[0,5,10,15]){r(L,a,0,1,5);r(L,a,11,1,5)}r(L,0,0,16,1);r(L,0,15,16,1);r('#ef5d78',6,1,3,4);r('#3f8fe0',5,5,6,6);r(L,7,6,1,4);r(L,7,6,3,1);r(L,9,6,1,3);r(L,7,8,3,1);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
+function icon(c,name){const x=c.getContext('2d'),s=S[name];if(name=='marble'){marbleTile(x,0,0,1);return}if(PATHS[name]){pathArt(x,0,0,0,0,0,PATHS[name],(a,b)=>b==0);return}if(name=='M'){x.save();x.scale(.66,.66);drawVeh(x,{k:0,x:12,y:20,d:3,c:0},null);x.restore();return}if(name=='7'||name=='8'){x.save();x.scale(.8,.8);drawVeh(x,{k:VEH[name],x:10,y:17,d:3,c:name=='7'?4:1},null);x.restore();return}if(name=='O'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#d9d6de',ring=c=>{r(L,c-2,7,5,1);r(L,c-2,12,5,1);r(L,c-3,8,1,4);r(L,c+3,8,1,4)};ring(3);ring(13);r('#62c462',3,9,10,1);r('#62c462',6,5,1,4);r('#62c462',12,5,1,4);r(L,4,4,4,1);r(L,11,4,3,1);return}if(name=='W'){bldIcon(x);return}if(name=='u'){drawFurn(x,'c',0,-7,0);return}if(GOODS_ART[name]){goodsArt(x,name,0,0);return}if(name=='+'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawFurn(x,'6',0,0,0);x.restore();return}if(TOOL_ICON[name]){for(const[k,a,b,w,h]of TOOL_ICON[name]){x.fillStyle=P[k][0];x.fillRect(a,b,w,h)}return}if(name=='Z'){pathArt(x,0,0,0,0,0,6,(a,b)=>b==0);return}if(name=='#'){const r=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},L='#f4f1ea';r('#3e3a49',0,0,16,16);for(const a of[0,5,10,15]){r(L,a,0,1,5);r(L,a,11,1,5)}r(L,0,0,16,1);r(L,0,15,16,1);r('#ef5d78',6,1,3,4);r('#3f8fe0',5,5,6,6);r(L,7,6,1,4);r(L,7,6,3,1);r(L,9,6,1,3);r(L,7,8,3,1);return}if(name=='J'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawLight(x,0,0,0,0);x.restore();return}if(name=='i'){x.save();x.scale(11/16,16/24);x.translate(3.6,0);drawInner(x,0,0,0,0);x.restore();return}s.h>16?x.drawImage(sheet,s.x,s.y,16,24,2.5,0,11,16):x.drawImage(sheet,s.x,s.y,16,16,0,0,16,16)}
 for(const k of RES)icon($('i'+k),k);
 [0,1].forEach(w=>{ITEMS.forEach((it,n)=>{const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=16;
- b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
+ b.append(c);b.title=b.ariaLabel=it.name+', costs '+costText(it)+(it.tip?'. '+it.tip:'');b.onclick=()=>{useNext(G.p[mine[w]],n);b.blur()};$('b'+w).append(b);icon(c,it.id=='F'?'floor':it.id=='^'?'marble':it.id=='L'?'grass2':it.id=='0'?'3':it.id)})});
 const HINTS=['Wood grows on the island to the east. Face the boat at the east shore and hit to get in, then steer across. Hit a tree three times for wood.','You have wood. Pick an item and place it to wake up the ground.','Add a door, then close the walls around it to make a room.','Close the walls into a room with at least two empty tiles inside.'];
 function advice(){
  if(B)return B.phase=='dodge'?(B.kind=='boss'?'Your turn alone. ':'')+'Move your spark and do not get hit.':'Left and right to choose, hit to confirm. Fill the green bar to calm it.'+(B.kind=='boss'?' Saying the same thing twice does nothing.':'');
@@ -3982,6 +3989,10 @@ function slide(p,ax,s,v){
 const ORDER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const blit=(c,s,x,y)=>c.drawImage(sheet,s.x,s.y,s.w,s.h,x,y,s.w,s.h);
 // Colour arrives in small blocks, so a waking tile looks like it is being scribbled in.
+// Marble floor: pale tiles with soft grey veins (m) and fine joints. Drawn as rectangles, not kept on the sprite sheet,
+// and like a sprite it comes back to colour a few squares at a time.
+function marbleTile(c,X,Y,t){const draw=m=>{for(const[k,x,y,w,h]of MARBLE){c.fillStyle=P[k][m];c.fillRect(X+x,Y+y,w,h)}};
+ if(t>=1){draw(0);return}draw(1);if(t<=0)return;c.save();c.beginPath();for(let k=0;k<16;k++)if(ORDER[k]<t*16)c.rect(X+k%4*4,Y+(k>>2)*4,4,4);c.clip();draw(0);c.restore()}
 function put(c,s,x,y,t){
  if(t>=1){blit(c,s,x,y);return}
  c.drawImage(sheet,s.gx,s.gy,s.w,s.h,x,y,s.w,s.h);if(t<=0)return;
@@ -4032,7 +4043,7 @@ const tall=(x,y)=>{if(!inside(x,y))return false;const o=G.o[at(x,y)];return o=='
 function paint(i){
  const x=i%W,y=i/W|0;if(x<gwx||x>=gwx+GW_||y<gwy||y>=gwy+GH_)return;
  const X=x%GW_*T,Y=y%GH_*T,g=ground_(i),t=tint[i],o=G.o[i];held[x%GW_+y%GH_*GW_]=i;
- if(G.fl[i]==1)put(gx,S.floor,X,Y,t);
+ if(G.fl[i]==1)G.mb[i]?marbleTile(gx,X,Y,t):put(gx,S.floor,X,Y,t);
  else if(G.fl[i]>=3)pathTile(gx,X,Y,x,y,t,G.fl[i]);
  else{
   put(gx,g==0?(ripple[i]?S.water2:S.water):g==1?S.sand:GR[mix(x,y)],X,Y,t);
@@ -4047,8 +4058,8 @@ function paint(i){
  if(o=='T'||o=='R'||o=='B'||o=='l'){const w=o=='l'?6:12;gx.fillRect(X+(o=='l'?6:3),Y+13,w,3);gx.fillRect(X+(o=='l'?8:5),Y+12,w-2,1)}
 }
 // Each tile goes online as two bytes, (ground + floor*3) * CODES.length + thing.
-const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU!@';
-const code=i=>(G.g[i]+G.fl[i]*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
+const CODES='.TRBSwsdlf0123xyzectbkvipghomnjaqAHCNGXYKJ6459DEIU!@*';
+const code=i=>(G.g[i]+(G.fl[i]==1&&G.mb[i]?10:G.fl[i])*3)*CODES.length+(G.o[i]?CODES.indexOf(G.o[i]):0);
 function refresh(dtime){
  // Compare the world with what was painted, and mark a changed tile and its neighbours.
  for(let i=0;i<N;i++){const c=code(i);if(c!=was[i]){was[i]=c;const x=i%W,y=i/W|0;for(let b=-2;b<3;b++)for(let a=-2;a<3;a++)if(inside(x+a,y+b))dirty[at(x+a,y+b)]=1}}
@@ -4103,7 +4114,7 @@ function object(i,x,y){
  else if(o=='E'){fruitTree(i,X,y*T-8,tint[i]>=.5?0:1);return}
  else if(o=='9'){drawLighthouse(cx,X,y*T-8,tint[i]>=.5?0:1,isNight());return}
  else if(FURN_ART[o]||o=='g'){const m=tint[i]>=.5?0:1,Y=y*T-8;drawFurn(cx,o,X,Y,m,o=='g'?rugBits(i):0);
-  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m'||o=='K')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);else if(o=='D')tentSleepers(i,X,Y,m);else if(o=='I')hiveBees(i,X,Y,m);else if(o=='4'||o=='5')millStack(i,o,X,Y,m);
+  if(SEAT[o])seated(i,o,X,Y,m);else if(o=='v')tvScreen(i,X,Y);else if(o=='m'||o=='K')flames(i,X,Y,m);else if(o=='a')clockFace(X,Y,m);else if(o=='q')mailFlag(X,Y,m);else if(o=='C')chimeTubes(i,X,Y,m);else if(o=='*')mirrorGlass(i,X,Y,m);else if(o=='D')tentSleepers(i,X,Y,m);else if(o=='I')hiveBees(i,X,Y,m);else if(o=='4'||o=='5')millStack(i,o,X,Y,m);
   else if(o=='t'&&G.notes[i]){cx.fillStyle=P.w[m];cx.fillRect(X+2,Y+13,5,3);cx.fillStyle=P.s[m];cx.fillRect(X+3,Y+14,3,1)}return}
  else if(o=='i'){drawInner(cx,X,y*T-8,innerBits(i),tint[i]>=.5?0:1);return}
  else if(o=='J'){drawLight(cx,X,y*T-8,tint[i]>=.5?0:1,sigOf(lightAxis(i)));return}
@@ -4256,6 +4267,15 @@ function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)
  put(cx,open?S.D:S.d,X,Y,tint[i]);
  if(G.h[i]>0){const c=tint[i]>=.5?0:1;cx.fillStyle=P.k[c];cx.fillRect(X+5,Y+13,6,6);cx.fillRect(X+6,Y+10,4,1);cx.fillRect(X+6,Y+10,1,3);cx.fillRect(X+9,Y+10,1,3);
   cx.fillStyle=P.y[c];cx.fillRect(X+6,Y+14,4,4);cx.fillStyle=P.k[c];cx.fillRect(X+7,Y+15,2,2)}}
+// The mirror: whoever stands just in front of it, facing it, shows in the glass. The love key gets a compliment,
+// or a word for the two of you if someone is beside you in it. Nothing goes over the network: each device draws it.
+const MIRROR_SAY=['Looking good!','Hair: perfect. Smile: perfect.','Who is that good-looking islander?','A little smudge on your nose. There. Gone.','That outfit really suits you.','You look like someone who builds things. Because you do.'],
+ MIRROR_TWO=['You two look lovely together.','What a pair. Smile!','Matching smiles. Very cute.','Squeeze in, both of you. There.'];
+const inMirror=i=>[0,1,2,3].filter(w=>{const p=G.p[w];return p.on&&!(p.bi>=0)&&!p.pose&&p.dir==1&&Math.abs(p.x-cx8(i))<=14&&Math.floor((p.y-3)/T)==(i/W|0)+1});
+function mirrorGlass(i,X,Y,m){const ws=inMirror(i).slice(0,2).sort((a,b)=>G.p[a].x-G.p[b].x);if(ws.length){cx.save();cx.beginPath();cx.rect(X+4,Y+2,8,15);cx.clip();
+  ws.forEach((w,k)=>{const h=HERO[w][0][0],off=ws.length>1?k*6-3:Math.max(-3,Math.min(3,Math.round((G.p[w].x-cx8(i))/4)));cx.drawImage(sheet,h.x,h.y,16,20,X+3+off,Y+5,10,13)});cx.restore()}
+ cx.fillStyle=P.w[m];cx.fillRect(X+5,Y+3,1,5);cx.fillRect(X+6,Y+3,1,2);cx.fillRect(X+10,Y+13,1,3)}
+function mirror(w,i){const two=inMirror(i).length>1;tune(two?[659,784,988]:[784,988]);const L=two?MIRROR_TWO:MIRROR_SAY;talk('The mirror',L[rnd(L.length)],w)}
 // While two players hug or kiss, they lean in and face each other.
 function leanOf(w){const f=fx.find(f=>f.a==w||f.b==w);if(!f)return null;const o=f.a==w?f.b:f.a,d=Math.sign(G.p[o].x-G.p[w].x)||1;return{d,dir:d>0?3:2,f}}
 const flat=o=>o=='f'||o=='g'||o=='S'||(o>='0'&&o<='3')||o=='x'||o=='y'||o=='z';
@@ -4347,7 +4367,7 @@ function draw(){
    else if(id=='Z')pathArt(cx,X,Y,i%W,i/W|0,0,6);
    else if(id=='J')drawLight(cx,X,Y-8,0,sigOf(lightAxisAt(i)));
    else if(VEH[id]!=null)drawVeh(cx,{k:VEH[id],x:X+8,y:Y+14,d:p.dir,c:VEH[id]},null);
-   else id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
+   else id=='^'?marbleTile(cx,X,Y,1):id=='F'||id=='L'?blit(cx,id=='L'?S.grass2:S.floor,X,Y):blit(cx,S[id=='0'?'3':id],X,Y-8);cx.globalAlpha=1}
   // Holding a roof that will not fit: the walls that are too low get red corners at their tops.
   if(id=='r'){const r=roofWhy(i);if(!r.tall)for(const c of r.marks){const x=c%W*T,y=(c/W|0)*T,b=calm?1:.75+Math.sin(now*6)*.25;cx.fillStyle='rgba(239,93,120,'+(.55*b).toFixed(2)+')';cx.fillRect(x+1,y+1,14,14);
     cx.fillStyle='#ef5d78';cx.fillRect(x,y,5,2);cx.fillRect(x,y,2,5);cx.fillRect(x+11,y,5,2);cx.fillRect(x+14,y,2,5);cx.fillRect(x,y+14,5,2);cx.fillRect(x,y+11,2,5);cx.fillRect(x+11,y+14,5,2);cx.fillRect(x+14,y+11,2,5)}
