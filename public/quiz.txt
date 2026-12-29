@@ -1,0 +1,1042 @@
+What is your favourite season?|What is their favourite season?|Spring|Summer|Autumn|Winter
+What is your idea of a perfect date?|What is their idea of a perfect date?|A picnic on a rug|Dancing at the club|A film, side by side|Stargazing
+What do you most like to build?|What do they most like to build?|Houses|Gardens|Roads|Furniture
+What time of day do you like best?|What time of day do they like best?|Early morning|Midday|Sunset|The middle of the night
+What is your comfort food?|What is their comfort food?|Soup|Fish|Cake|Hot cocoa
+What scares you most?|What scares them most?|The dark|Deep water|Night creatures|Nothing at all
+Where is your dream home?|Where is their dream home?|By the sea|In the woods|In the middle of town|On a boat
+What weather do you love?|What weather do they love?|Sunshine|Rain on the roof|Snow|A windy day
+Which superpower would you pick?|Which superpower would they pick?|Flying|Being invisible|Talking to animals|Time travel
+How are you in the mornings?|How are they in the mornings?|Up with the sun|Five more minutes|Nothing before coffee|A night owl
+What is your favourite colour?|What is their favourite colour?|Red|Blue|Green|Gold
+What would you take to a desert island?|What would they take to a desert island?|A good book|A fishing rod|A guitar|The person next to me
+What is your favourite breakfast?|What is their favourite breakfast?|Pancakes|Eggs on toast|Fruit and yoghurt|Whatever is left from dinner
+What is your favourite drink on a cold night?|What is their favourite drink on a cold night?|Hot cocoa|Tea|Warm milk with honey|Soup in a mug
+What is your favourite snack?|What is their favourite snack?|Crisps|Chocolate|Fruit|Cheese and crackers
+What is your favourite fruit?|What is their favourite fruit?|Apples|Strawberries|Mangoes|Bananas
+What is your favourite flower?|What is their favourite flower?|Roses|Sunflowers|Daisies|Tulips
+What is your favourite animal?|What is their favourite animal?|Cats|Dogs|Owls|Otters
+What is your favourite sea creature?|What is their favourite sea creature?|Turtles|Octopuses|Seahorses|Whales
+What is your favourite bird?|What is their favourite bird?|Robins|Owls|Puffins|Swans
+What is your favourite insect?|What is their favourite insect?|Bees|Butterflies|Ladybirds|Fireflies
+What is your favourite tree?|What is their favourite tree?|Oak|Cherry blossom|Pine|Willow
+What is your favourite sweet treat?|What is their favourite sweet treat?|Ice cream|Cake|Biscuits|Candyfloss
+What is your favourite kind of cake?|What is their favourite kind of cake?|Chocolate|Carrot|Lemon|Strawberry sponge
+What is your favourite ice cream flavour?|What is their favourite ice cream flavour?|Vanilla|Chocolate|Strawberry|Mint choc chip
+What is your favourite pizza topping?|What is their favourite pizza topping?|Just cheese|Mushrooms|Pineapple|Pepperoni
+What is your favourite soup?|What is their favourite soup?|Tomato|Pumpkin|Chicken noodle|Leek and potato
+What is your favourite vegetable?|What is their favourite vegetable?|Carrots|Potatoes|Peas|Sweetcorn
+What is your favourite way to have potatoes?|What is their favourite way to have potatoes?|Chips|Mashed|Roasted|Baked with butter
+What is your favourite way to have eggs?|What is their favourite way to have eggs?|Boiled|Scrambled|Fried|In a cake
+What is your favourite sandwich?|What is their favourite sandwich?|Cheese and pickle|Egg and cress|Peanut butter and jam|A toastie
+What is your favourite hot drink?|What is their favourite hot drink?|Coffee|Tea|Hot cocoa|Hot apple juice
+What is your favourite cold drink?|What is their favourite cold drink?|Lemonade|Iced tea|Milkshake|Just water
+What is your favourite smell?|What is their favourite smell?|Fresh bread|Rain on grass|The sea|A campfire
+What is your favourite sound?|What is their favourite sound?|Rain on the roof|Waves|Birdsong|A crackling fire
+What is your favourite texture?|What is their favourite texture?|A soft blanket|Warm sand|Cool grass|A fluffy cat
+What is your favourite shape?|What is their favourite shape?|A circle|A star|A heart|A triangle
+What is your favourite number?|What is their favourite number?|Three|Seven|Eight|Twelve
+What is your favourite letter of the alphabet?|What is their favourite letter of the alphabet?|A|M|S|Z
+What is your favourite day of the week?|What is their favourite day of the week?|Friday|Saturday|Sunday|Wednesday
+What is your favourite month?|What is their favourite month?|January|April|July|October
+What is your favourite holiday?|What is their favourite holiday?|Midwinter|The spring fair|The lantern festival|A birthday
+What is your favourite game?|What is their favourite game?|Hide and seek|Cards|Board games|Tag
+What is your favourite card game?|What is their favourite card game?|Snap|Go fish|Rummy|Patience
+What is your favourite board game?|What is their favourite board game?|Chess|Snakes and ladders|A trading game|A word game
+What is your favourite kind of music?|What is their favourite kind of music?|Pop|Folk|Jazz|Classical
+What is your favourite instrument?|What is their favourite instrument?|Piano|Guitar|Drums|Violin
+What is your favourite kind of film?|What is their favourite kind of film?|Comedy|Adventure|Romance|Spooky
+What is your favourite kind of book?|What is their favourite kind of book?|Mystery|Fantasy|Love stories|True stories
+What is your favourite fairy tale?|What is their favourite fairy tale?|Cinderella|Jack and the Beanstalk|The Little Mermaid|Sleeping Beauty
+What is your favourite room in a house?|What is their favourite room in a house?|The kitchen|The bedroom|The living room|The bathroom
+What is your favourite piece of furniture?|What is their favourite piece of furniture?|The couch|The bed|The big armchair|The hammock
+What is your favourite building in town?|What is their favourite building in town?|The café|The cinema|The library|The party club
+What is your favourite place on the island?|What is their favourite place on the island?|The beach|The woods|Home|The café
+What is your favourite island to visit?|What is their favourite island to visit?|The meadow|The beach island|The woods|The snowy island
+What is your favourite thing to do on a rainy day?|What is their favourite thing to do on a rainy day?|Read|Bake|Nap|Splash in puddles
+What is your favourite thing to do on a sunny day?|What is their favourite thing to do on a sunny day?|Picnic|Swim|Fly a kite|Garden
+What is your favourite thing to do on a snowy day?|What is their favourite thing to do on a snowy day?|Build a snowman|Snowball fight|Stay in by the fire|Make hot cocoa
+What is your favourite thing to do at night?|What is their favourite thing to do at night?|Stargaze|Read in bed|Talk for hours|Sleep, obviously
+What is your favourite thing to do at the beach?|What is their favourite thing to do at the beach?|Swim|Build sandcastles|Look for shells|Lie in the sun
+What is your favourite thing to do in the woods?|What is their favourite thing to do in the woods?|Walk|Look for mushrooms|Climb trees|Listen to the birds
+What is your favourite thing about the sea?|What is their favourite thing about the sea?|The sound|The colour|Swimming in it|The boats
+What is your favourite thing about rain?|What is their favourite thing about rain?|The sound|The smell|Puddles|Staying in
+What is your favourite thing about snow?|What is their favourite thing about snow?|How quiet it is|Snowmen|Footprints|Hot drinks after
+What is your favourite thing about summer?|What is their favourite thing about summer?|Long days|Ice cream|Swimming|Warm nights
+What is your favourite thing about winter?|What is their favourite thing about winter?|Cosy evenings|Snow|Hot food|Warm jumpers
+What is your favourite thing about spring?|What is their favourite thing about spring?|Flowers|Baby animals|Longer days|Fresh air
+What is your favourite thing about autumn?|What is their favourite thing about autumn?|Crunchy leaves|Cosy jumpers|The colours|Pumpkins
+What is your favourite way to relax?|What is their favourite way to relax?|A bath|A nap|A walk|A good book
+What is your favourite way to say hello?|What is their favourite way to say hello?|A hug|A wave|A kiss|A silly voice
+What is your favourite way to say goodbye?|What is their favourite way to say goodbye?|A hug|A kiss|See you soon|A wave from far away
+What is your favourite pet name to be called?|What is their favourite pet name to be called?|Love|Darling|Sweetheart|My first name
+What is your favourite word?|What is their favourite word?|Cosy|Home|Sunshine|Snack
+What is your favourite memory of us?|What is their favourite memory of us?|Our first day here|Our first home|A night under the stars|Every single one
+What is your favourite outfit?|What is their favourite outfit?|Everyday clothes|Something warm|Something fancy|Pyjamas
+What is your favourite kind of shoes?|What is their favourite kind of shoes?|Trainers|Boots|Sandals|Barefoot
+What is your favourite kind of hat?|What is their favourite kind of hat?|A woolly hat|A sun hat|A cap|No hat at all
+What is your favourite kind of weather for a walk?|What is their favourite kind of weather for a walk?|Sunny|Cloudy and cool|Light rain|Crisp and frosty
+What is your favourite time to eat?|What is their favourite time to eat?|Breakfast|Lunch|Dinner|A midnight snack
+What is your favourite kind of picnic food?|What is their favourite kind of picnic food?|Sandwiches|Strawberries|Pie|Crisps
+What is your favourite thing to cook?|What is their favourite thing to cook?|Pasta|Soup|Cake|Anything with cheese
+What is your favourite herb?|What is their favourite herb?|Basil|Mint|Rosemary|Parsley
+What is your favourite spice?|What is their favourite spice?|Cinnamon|Pepper|Chilli|Ginger
+What is your favourite kind of bread?|What is their favourite kind of bread?|White|Brown|Sourdough|A soft roll
+What is your favourite thing on toast?|What is their favourite thing on toast?|Butter|Jam|Honey|Beans
+What is your favourite kind of fish?|What is their favourite kind of fish?|Cod|Salmon|Tuna|Fish fingers
+What is your favourite kind of nut?|What is their favourite kind of nut?|Peanuts|Almonds|Cashews|Not a fan of nuts
+What is your favourite kind of cheese?|What is their favourite kind of cheese?|Cheddar|Brie|Mozzarella|Any cheese at all
+What is your favourite kind of tea?|What is their favourite kind of tea?|Black tea|Green tea|Mint tea|Chamomile
+What is your favourite kind of juice?|What is their favourite kind of juice?|Orange|Apple|Cranberry|Pineapple
+What is your favourite kind of pie?|What is their favourite kind of pie?|Apple|Cherry|Pumpkin|Fish pie
+What is your favourite kind of biscuit?|What is their favourite kind of biscuit?|Chocolate chip|Shortbread|Ginger nut|Custard cream
+What is your favourite fairground ride?|What is their favourite fairground ride?|The carousel|The big wheel|The dodgems|The rollercoaster
+What is your favourite toy from when you were small?|What is their favourite toy from when they were small?|A teddy|Building blocks|A toy car|A doll
+What is your favourite school subject?|What is their favourite school subject?|Art|Maths|Reading|Break time
+What is your favourite sport to watch?|What is their favourite sport to watch?|Football|Tennis|Swimming|None of them
+What is your favourite sport to play?|What is their favourite sport to play?|Football|Tennis|Swimming|Running
+What is your favourite exercise?|What is their favourite exercise?|Walking|Swimming|Dancing|Lifting things
+What is your favourite dance move?|What is their favourite dance move?|A twirl|A slow sway|Something silly|A big jump
+What is your favourite emoji face?|What is their favourite emoji face?|A big smile|A wink|Heart eyes|Laughing tears
+What is your favourite gemstone?|What is their favourite gemstone?|Diamond|Emerald|Ruby|Sapphire
+What is your favourite metal?|What is their favourite metal?|Gold|Silver|Copper|Rose gold
+What is your favourite planet?|What is their favourite planet?|Earth|Mars|Saturn|Jupiter
+What is your favourite thing in the night sky?|What is their favourite thing in the night sky?|The moon|Shooting stars|Constellations|Northern lights
+What is your favourite constellation in the sky here?|What is their favourite constellation in the sky here?|The Kite|The Teapot|The Little Boat|The Sleeping Cat
+What is your favourite kind of lamp?|What is their favourite kind of lamp?|A big bright lamp|A candle|Fairy lights|A lantern
+What is your favourite kind of wall?|What is their favourite kind of wall?|Wood|Stone|Painted|Covered in plants
+What is your favourite floor?|What is their favourite floor?|Wood|Stone tiles|Soft carpet|Grass
+What is your favourite vehicle?|What is their favourite vehicle?|A car|A motorbike|A scooter|A bicycle
+What is your favourite way to travel?|What is their favourite way to travel?|Walking|By bus|By boat|By plane
+What is your favourite thing to hear in the morning?|What is their favourite thing to hear in the morning?|Birdsong|Good morning from you|The kettle|Nothing at all
+What is your favourite thing to wear to bed?|What is their favourite thing to wear to bed?|Pyjamas|A big T-shirt|Socks and anything|A cosy jumper
+What is your favourite position to sleep in?|What is their favourite position to sleep in?|On your back|On your side|On your front|Curled up in a ball
+What is your favourite kind of pillow?|What is their favourite kind of pillow?|Soft and squishy|Firm|Lots of them|Just one flat one
+How many blankets do you like on the bed?|How many blankets do they like on the bed?|None|One|Two|As many as possible
+Do you like the window open at night?|Do they like the window open at night?|Always|Only in summer|Never|A tiny crack
+How do you like your room at night?|How do they like their room at night?|Pitch dark|A night light|Moonlight through the window|Lamp on
+How do you like your tea?|How do they like their tea?|Strong|Weak with lots of milk|With sugar|No tea, thank you
+How do you like your coffee?|How do they like their coffee?|Black|Milky|Sweet|No coffee, thank you
+How do you like your eggs?|How do they like their eggs?|Runny|Hard|Scrambled|No eggs, thank you
+How do you like your toast?|How do they like their toast?|Barely toasted|Golden|Nearly burnt|Cut into triangles
+How spicy do you like your food?|How spicy do they like their food?|Not at all|A little|Quite hot|As hot as it goes
+How do you like your bath?|How do they like their bath?|Very hot|Warm|Lots of bubbles|A quick shower instead
+What do you eat first on your plate?|What do they eat first on their plate?|The best bit|The worst bit|A bit of everything|The vegetables
+Do you save the best bite for last?|Do they save the best bite for last?|Always|Never|Sometimes|I forget
+What do you put on chips?|What do they put on chips?|Salt|Vinegar|Ketchup|Mayonnaise
+Which do you prefer, sweet or salty?|Which do they prefer, sweet or salty?|Sweet|Salty|Both at once|Neither
+Which do you prefer, tea or coffee?|Which do they prefer, tea or coffee?|Tea|Coffee|Both|Neither
+Which do you prefer, cats or dogs?|Which do they prefer, cats or dogs?|Cats|Dogs|Both|Neither
+Which do you prefer, sunrise or sunset?|Which do they prefer, sunrise or sunset?|Sunrise|Sunset|Both|Whichever we see together
+Which do you prefer, the beach or the woods?|Which do they prefer, the beach or the woods?|The beach|The woods|Both|Neither
+Which do you prefer, summer or winter?|Which do they prefer, summer or winter?|Summer|Winter|Both|Neither
+Which do you prefer, books or films?|Which do they prefer, books or films?|Books|Films|Both|Neither
+Which do you prefer, the city or the countryside?|Which do they prefer, the city or the countryside?|The city|The countryside|A small town|An island
+Which do you prefer, rain or shine?|Which do they prefer, rain or shine?|Rain|Shine|Both|Clouds
+Which do you prefer, staying in or going out?|Which do they prefer, staying in or going out?|Staying in|Going out|Depends on the day|Going out then coming home early
+Which do you prefer, early nights or late nights?|Which do they prefer, early nights or late nights?|Early nights|Late nights|Depends|I nap instead
+Which do you prefer, big parties or small get-togethers?|Which do they prefer, big parties or small get-togethers?|Big parties|Small get-togethers|Just us two|No parties at all
+Which do you prefer, hugs or kisses?|Which do they prefer, hugs or kisses?|Hugs|Kisses|Both|Holding hands
+Which do you prefer, mountains or the sea?|Which do they prefer, mountains or the sea?|Mountains|The sea|Both|A lake
+Which do you prefer, chocolate or vanilla?|Which do they prefer, chocolate or vanilla?|Chocolate|Vanilla|Both swirled|Strawberry
+Which do you prefer, pancakes or waffles?|Which do they prefer, pancakes or waffles?|Pancakes|Waffles|Both|Neither
+Which do you prefer, sandals or boots?|Which do they prefer, sandals or boots?|Sandals|Boots|Trainers|Bare feet
+Which do you prefer, a bath or a shower?|Which do they prefer, a bath or a shower?|A bath|A shower|Both|A swim in the sea
+Which do you prefer, morning walks or evening walks?|Which do they prefer, morning walks or evening walks?|Morning|Evening|Midday|No walks, thank you
+Which do you prefer, fresh flowers or a plant in a pot?|Which do they prefer, fresh flowers or a plant in a pot?|Fresh flowers|A plant in a pot|Both|Neither
+Which do you prefer, building or decorating?|Which do they prefer, building or decorating?|Building|Decorating|Both|Watching someone else
+Which do you prefer, fishing or farming?|Which do they prefer, fishing or farming?|Fishing|Farming|Both|Neither
+Which do you prefer, a car or a bicycle?|Which do they prefer, a car or a bicycle?|A car|A bicycle|A motorbike|Walking
+Which do you prefer, the café or the restaurant?|Which do they prefer, the café or the restaurant?|The café|The restaurant|Both|Cooking at home
+Which do you prefer, the cinema or the party club?|Which do they prefer, the cinema or the party club?|The cinema|The party club|Both|Staying home
+Which do you prefer, a house with many rooms or one big room?|Which do they prefer, a house with many rooms or one big room?|Many rooms|One big room|Two cosy rooms|A tent
+Which do you prefer, wooden walls or stone walls?|Which do they prefer, wooden walls or stone walls?|Wood|Stone|A bit of both|Whatever is cheapest
+Which do you prefer, a hen, a sheep or a cow?|Which do they prefer, a hen, a sheep or a cow?|A hen|A sheep|A cow|All three
+Which do you prefer, apples or honey?|Which do they prefer, apples or honey?|Apples|Honey|Both together|Neither
+Which do you prefer, snow or sand?|Which do they prefer, snow or sand?|Snow|Sand|Both|Grass
+Which do you prefer, quiet music or loud music?|Which do they prefer, quiet music or loud music?|Quiet|Loud|Depends on the mood|No music
+Which do you prefer, a lie-in or an early start?|Which do they prefer, a lie-in or an early start?|A lie-in|An early start|An early start then a nap|Depends on the weather
+Which do you prefer, making plans or being spontaneous?|Which do they prefer, making plans or being spontaneous?|Making plans|Being spontaneous|A bit of both|Letting you decide
+Which do you prefer, giving gifts or getting them?|Which do they prefer, giving gifts or getting them?|Giving|Getting|Both|Neither
+Which do you prefer, writing notes or getting them?|Which do they prefer, writing notes or getting them?|Writing|Getting|Both|Neither
+Which do you prefer, a hammock or a couch?|Which do they prefer, a hammock or a couch?|A hammock|A couch|A bed|The big armchair
+Which do you prefer, a fireplace or a campfire?|Which do they prefer, a fireplace or a campfire?|A fireplace|A campfire|Both|Neither
+Which do you prefer, hot cocoa or coffee at the café?|Which do they prefer, hot cocoa or coffee at the café?|Hot cocoa|Coffee|Both|Neither
+Which do you prefer, popcorn sweet or salty?|Which do they prefer, popcorn sweet or salty?|Sweet|Salty|Mixed|No popcorn
+Which do you prefer, an old film or a new one?|Which do they prefer, an old film or a new one?|Old|New|Both|Neither
+Which do you prefer, sad songs or happy songs?|Which do they prefer, sad songs or happy songs?|Sad|Happy|Both|Songs to dance to
+Which do you prefer, warm socks or bare feet?|Which do they prefer, warm socks or bare feet?|Warm socks|Bare feet|Slippers|Odd socks
+Which do you prefer, a long chat or a quiet sit together?|Which do they prefer, a long chat or a quiet sit together?|A long chat|A quiet sit|Both|Depends on the day
+Which do you prefer, sunshine or a thunderstorm?|Which do they prefer, sunshine or a thunderstorm?|Sunshine|A thunderstorm|Both|Neither
+Which do you prefer, cooking or washing up?|Which do they prefer, cooking or washing up?|Cooking|Washing up|Neither|Both, with music
+Which do you prefer, sweeping or dusting?|Which do they prefer, sweeping or dusting?|Sweeping|Dusting|Neither|Paying someone
+Which do you prefer, an adventure or a rest?|Which do they prefer, an adventure or a rest?|An adventure|A rest|An adventure then a rest|A rest then an adventure
+Which do you prefer, a surprise or knowing what is coming?|Which do they prefer, a surprise or knowing what is coming?|A surprise|Knowing|Small surprises only|Depends who it is from
+Which do you prefer, writing or drawing?|Which do they prefer, writing or drawing?|Writing|Drawing|Both|Neither
+Which do you prefer, puzzles or games?|Which do they prefer, puzzles or games?|Puzzles|Games|Both|Neither
+Which do you prefer, a sleepover or a night out?|Which do they prefer, a sleepover or a night out?|A sleepover|A night out|Both|Neither
+Which do you prefer, a phone call or a letter?|Which do they prefer, a phone call or a letter?|A phone call|A letter|A message|Seeing each other
+Which do you prefer, bright colours or soft colours?|Which do they prefer, bright colours or soft colours?|Bright|Soft|Black and white|All of them
+Which do you prefer, gold or silver?|Which do they prefer, gold or silver?|Gold|Silver|Both|Neither
+Which do you prefer, stars or the moon?|Which do they prefer, stars or the moon?|Stars|The moon|Both|The sun
+Which do you prefer, owls or larks?|Which do they prefer, owls or larks?|Owls|Larks|Both|Neither
+Which do you prefer, frogs or crabs?|Which do they prefer, frogs or crabs?|Frogs|Crabs|Both|Neither
+Which do you prefer, a quiet beach or a busy one?|Which do they prefer, a quiet beach or a busy one?|Quiet|Busy|Depends|No beach
+Which do you prefer, the bus or the boat?|Which do they prefer, the bus or the boat?|The bus|The boat|Both|Walking
+Which do you prefer, the hospital or the gym?|Which do they prefer, the hospital or the gym?|The hospital|The gym|Neither|Both
+Which do you prefer, the library or the museum?|Which do they prefer, the library or the museum?|The library|The museum|Both|Neither
+Which do you prefer, the school or the shop?|Which do they prefer, the school or the shop?|The school|The shop|Both|Neither
+Which do you prefer, a lamp or candlelight?|Which do they prefer, a lamp or candlelight?|A lamp|Candlelight|Both|The moonlight
+Which do you prefer, watching rain or walking in it?|Which do they prefer, watching rain or walking in it?|Watching|Walking in it|Both|Neither
+Which do you prefer, making a snowman or a sandcastle?|Which do they prefer, making a snowman or a sandcastle?|A snowman|A sandcastle|Both|Neither
+Which do you prefer, a quiet morning or a lazy afternoon?|Which do they prefer, a quiet morning or a lazy afternoon?|A quiet morning|A lazy afternoon|Both|A late night
+Which do you prefer, fruit or chocolate?|Which do they prefer, fruit or chocolate?|Fruit|Chocolate|Chocolate-dipped fruit|Neither
+Which do you prefer, crunchy or soft food?|Which do they prefer, crunchy or soft food?|Crunchy|Soft|Both|Chewy
+Which do you prefer, salty sea air or pine forest air?|Which do they prefer, salty sea air or pine forest air?|Sea air|Forest air|Both|Café air
+Which do you prefer, holding hands or a hug?|Which do they prefer, holding hands or a hug?|Holding hands|A hug|Both|A kiss
+Which do you prefer, a love song or a dance song?|Which do they prefer, a love song or a dance song?|A love song|A dance song|Both|Silence
+Which do you prefer, a big breakfast or a big dinner?|Which do they prefer, a big breakfast or a big dinner?|A big breakfast|A big dinner|Both|Lots of small snacks
+Which do you prefer, fixing things or buying new ones?|Which do they prefer, fixing things or buying new ones?|Fixing|Buying|Both|Asking you to fix them
+Which do you prefer, a tidy room or a lived-in room?|Which do they prefer, a tidy room or a lived-in room?|Tidy|Lived-in|Tidy-ish|Messy and proud
+Which do you prefer, a slow dance or a fast dance?|Which do they prefer, a slow dance or a fast dance?|Slow|Fast|Both|No dancing
+Which do you prefer, wind chimes or a music box?|Which do they prefer, wind chimes or a music box?|Wind chimes|A music box|Both|Neither
+Which do you prefer, a bike ride or a walk?|Which do they prefer, a bike ride or a walk?|A bike ride|A walk|Both|A drive
+Which do you prefer, morning tea or afternoon tea?|Which do they prefer, morning tea or afternoon tea?|Morning|Afternoon|Both|No tea
+What do you do first when you wake up?|What do they do first when they wake up?|Stretch|Check the weather|Make a drink|Go back to sleep
+What do you do last before you sleep?|What do they do last before they sleep?|Read|Brush teeth|Say goodnight|Fall asleep mid-sentence
+How long does it take you to get ready?|How long does it take them to get ready?|Five minutes|Fifteen minutes|Half an hour|Ages
+How do you wake up best?|How do they wake up best?|An alarm|Sunlight|A kiss|Smelling breakfast
+How many times do you press snooze?|How many times do they press snooze?|Never|Once|Twice|Until someone drags me up
+Do you sing in the bath?|Do they sing in the bath?|Every time|Only when alone|Never|Loudly, always
+Do you talk in your sleep?|Do they talk in their sleep?|Never|Sometimes|All the time|Only nonsense
+Do you snore?|Do they snore?|Never|A little|Like a bear|Only when tired
+Do you steal the blankets?|Do they steal the blankets?|Never|Sometimes|Always|Only when cold
+Which side of the bed do you sleep on?|Which side of the bed do they sleep on?|Left|Right|The middle|Wherever I land
+How do you fall asleep?|How do they fall asleep?|Straight away|After a story|After a long think|Only after a cuddle
+What do you dream about most?|What do they dream about most?|Flying|Falling|Food|Being chased
+How do you deal with a bad day?|How do they deal with a bad day?|A long bath|Talking it out|A big snack|Sleeping it off
+How do you cheer yourself up?|How do they cheer themselves up?|Music|Food|A walk|A hug
+What do you do when you are bored?|What do they do when they are bored?|Build something|Tidy up|Snack|Bother you
+What do you do when you are nervous?|What do they do when they are nervous?|Talk a lot|Go quiet|Fidget|Make a joke
+What do you do when you are excited?|What do they do when they are excited?|Jump about|Talk fast|Hug someone|Smile and keep it in
+What do you do when you are angry?|What do they do when they are angry?|Go quiet|Shout a little|Go for a walk|Break some rocks
+What do you do when you are sad?|What do they do when they are sad?|Cry it out|Talk to someone|Hide under a blanket|Keep busy
+What do you do when you cannot sleep?|What do they do when they cannot sleep?|Read|Count sheep|Get a snack|Wake you up
+What do you do when you are hungry and tired?|What do they do when they are hungry and tired?|Eat|Sleep|Get grumpy|Both at once
+What makes you laugh the most?|What makes them laugh the most?|Silly faces|Bad jokes|Falling over|Animals
+What makes you cry at films?|What makes them cry at films?|Sad endings|Happy endings|Animals|Nothing at all
+What makes you feel safe?|What makes them feel safe?|A locked door|A warm bed|Being with you|A lamp in the dark
+What makes you feel loved?|What makes them feel loved?|Hugs|Kind words|Little gifts|Time together
+What makes you feel proud?|What makes them feel proud?|Finishing a build|Helping someone|Learning something|A good harvest
+What makes you grumpy?|What makes them grumpy?|Being hungry|Being tired|Being cold|Losing a game
+What makes you jealous?|What makes them jealous?|Nothing|Someone flirting with you|Someone else's house|Better snacks
+What makes you blush?|What makes them blush?|Compliments|Kisses|Being looked at|Saying something silly
+What makes you nervous?|What makes them nervous?|Speaking up|Deep water|The dark|Meeting new people
+What makes you happiest?|What makes them happiest?|Sunny days|Good food|Our home|You and me
+What is your biggest strength?|What is their biggest strength?|Kindness|Patience|Being funny|Hard work
+What is your biggest weakness?|What is their biggest weakness?|Snacks|Being stubborn|Worrying|Being late
+What is your best quality?|What is their best quality?|Loyalty|Kindness|Humour|Honesty
+What is your worst habit?|What is their worst habit?|Being late|Leaving things lying around|Biting nails|Snacking at night
+What is your secret talent?|What is their secret talent?|Singing|Drawing|Remembering everything|Finding things
+What are you best at?|What are they best at?|Building|Cooking|Making people laugh|Fishing
+What are you worst at?|What are they worst at?|Cooking|Waking up|Keeping secrets|Saying no
+What are you most afraid of losing?|What are they most afraid of losing?|Our home|Our memories|You|My hat
+What are you always losing?|What are they always losing?|Keys|Socks|Track of time|The shovel
+What are you always forgetting?|What are they always forgetting?|Names|Birthdays|Where I put things|To water the crops
+What are you always late for?|What are they always late for?|Breakfast|Everything|Nothing|Bedtime
+What are you always early for?|What are they always early for?|Dinner|Nothing|Everything|The bus
+How would you describe yourself in one word?|How would they describe themselves in one word?|Kind|Funny|Calm|Busy
+How would your friends describe you?|How would their friends describe them?|Loyal|Silly|Wise|Always hungry
+Are you a morning person or a night person?|Are they a morning person or a night person?|Morning|Night|Neither|Afternoon
+Are you tidy or messy?|Are they tidy or messy?|Very tidy|Mostly tidy|A bit messy|A total mess
+Are you early or late?|Are they early or late?|Always early|On time|A bit late|Very late
+Are you a planner or do you go with the flow?|Are they a planner or do they go with the flow?|A planner|Go with the flow|A bit of both|I let you plan
+Are you a talker or a listener?|Are they a talker or a listener?|A talker|A listener|Both|Depends on the topic
+Are you brave or careful?|Are they brave or careful?|Brave|Careful|Brave once I have thought about it|Neither
+Are you good at keeping secrets?|Are they good at keeping secrets?|Very good|Quite good|Not really|Terrible
+Are you good at surprises?|Are they good at surprises?|Great at them|Always spoil them|Too nervous|Never tried
+Are you a good loser?|Are they a good loser?|A great loser|An okay loser|A sore loser|I never lose
+Are you competitive?|Are they competitive?|Very|A little|Not at all|Only at games
+Are you ticklish?|Are they ticklish?|Very|A little|Not at all|Only on my feet
+Are you a cuddler?|Are they a cuddler?|Always|Sometimes|Not really|Only when cold
+Are you a hugger?|Are they a hugger?|Always|Only with you|Sometimes|Not really
+Are you a good cook?|Are they a good cook?|Very good|Okay|Bad|Dangerous
+Are you a good dancer?|Are they a good dancer?|Very good|Okay|Bad|Enthusiastic
+Are you a good singer?|Are they a good singer?|Very good|Okay|Bad|Loud
+Are you a good swimmer?|Are they a good swimmer?|Like a fish|Okay|Doggy paddle|I sink
+Are you a good driver?|Are they a good driver?|Very good|Okay|Wobbly|Please do not ask
+Are you good with money?|Are they good with money?|Very good|Okay|Bad|What money?
+Are you good at saving coins?|Are they good at saving coins?|I save every one|I save some|I spend them fast|I lose them
+Are you good at mornings?|Are they good at mornings?|Very|Okay|Bad|Do not talk to me
+Are you good at waiting?|Are they good at waiting?|Very patient|Okay|Bad|Terrible
+Are you good at saying sorry?|Are they good at saying sorry?|Very|Okay|It takes me a while|I say it with snacks
+Are you good at giving advice?|Are they good at giving advice?|Very|Okay|Not really|I just give hugs
+Are you good at fixing things?|Are they good at fixing things?|Very|Okay|I make it worse|I call you
+Are you good with animals?|Are they good with animals?|They love me|Okay|They ignore me|They run away
+Are you good with children?|Are they good with children?|Very|Okay|Nervous|I am still a child
+Are you good at remembering birthdays?|Are they good at remembering birthdays?|Always|Mostly|Sometimes|Never
+Are you good at directions?|Are they good at directions?|Very good|Okay|I get lost|I follow you
+Are you good at games?|Are they good at games?|I always win|Okay|I always lose|I make up the rules
+Are you good at drawing?|Are they good at drawing?|Very good|Okay|Stick figures|Not at all
+Are you good at puzzles?|Are they good at puzzles?|Very good|Okay|I give up fast|I hide pieces
+Are you good at gardening?|Are they good at gardening?|Green fingers|Okay|Everything dies|I just pick the flowers
+Are you good at fishing?|Are they good at fishing?|A natural|Okay|The fish laugh at me|I just enjoy the quiet
+How do you act when you are ill?|How do they act when they are ill?|Brave|Sleepy|Very sorry for myself|I pretend I am fine
+How do you act at a party?|How do they act at a party?|Life of the party|Chat in the corner|By the snacks|Ready to go home
+How do you act when you meet someone new?|How do they act when they meet someone new?|Chatty|Shy|Friendly but quiet|Too many questions
+How do you act when you win a game?|How do they act when they win a game?|Cheer loudly|Smile quietly|Do a dance|Ask for another round
+How do you act when you lose a game?|How do they act when they lose a game?|Laugh it off|Sulk a little|Demand a rematch|Blame the rules
+How do you act when it storms?|How do they act when it storms?|Hide under a blanket|Watch from the window|Run out in it|Sleep through it
+How do you act when you see a spider?|How do they act when they see a spider?|Scream|Catch it gently|Run|Say hello
+How do you act when someone cries?|How do they act when someone cries?|Hug them|Make them tea|Make them laugh|Cry too
+How do you act when you are lost?|How do they act when they are lost?|Ask for help|Keep walking|Panic a little|Pretend I meant to
+How do you act on the first warm day of the year?|How do they act on the first warm day of the year?|Run outside|Open every window|Plan a picnic|Get sunburnt
+How do you show that you care?|How do they show that they care?|Hugs|Little gifts|Doing jobs|Kind words
+How do you like to be cared for when ill?|How do they like to be cared for when ill?|Soup in bed|Left alone|Lots of cuddles|Someone reading to me
+How do you like to celebrate a birthday?|How do they like to celebrate a birthday?|A big party|A quiet dinner|A day out|Cake in bed
+How do you like to spend a free day?|How do they like to spend a free day?|Building|Exploring|Relaxing|With you
+How do you like to spend money?|How do they like to spend money?|Treats|Things for the house|Saving it|Gifts for others
+How do you like to be woken up?|How do they like to be woken up?|Gently|With breakfast|With a kiss|Not at all
+How do you most like to show your love?|How do they most like to show their love?|Out loud|With a hug|With a gift|With a silly face
+How do you like to make up after a quarrel?|How do they like to make up after a quarrel?|A hug|Talking|A snack|Pretend it never happened
+How do you handle a long queue?|How do they handle a long queue?|Patiently|Chatting to people|Grumbling|Leaving
+How do you handle the cold?|How do they handle the cold?|Lots of layers|Hot drinks|Stay by the fire|I like it
+How do you handle the heat?|How do they handle the heat?|Swim|Stay in the shade|Ice cream|I love it
+How do you get over a fright?|How do they get over a fright?|Laugh|Hide|Hug someone|Eat something
+How do you choose what to wear?|How do they choose what to wear?|The weather|My mood|Whatever is clean|Whatever you like
+How do you pick a film?|How do they pick a film?|Read about it|By the poster|Let you choose|Whatever is on
+How do you pack for a trip?|How do they pack for a trip?|A list, days early|The night before|Five minutes before|I forget things
+How do you eat a biscuit?|How do they eat a biscuit?|In one bite|Nibble round the edges|Dunk it|Break it in half
+How do you eat a sandwich?|How do they eat a sandwich?|Crusts and all|Crusts off|Middle first|Very fast
+How do you eat an orange?|How do they eat an orange?|Peel it|Cut it|Juice it|I do not
+How do you take a photo?|How do they take a photo?|Lots of them|One perfect one|Always blurry|I am always in it
+How do you remember things?|How do they remember things?|I write them down|I just remember|I ask you|I forget
+How do you keep warm in bed?|How do they keep warm in bed?|Socks|Lots of blankets|Cuddles|A hot water bottle
+What is the first thing you notice about a person?|What is the first thing they notice about a person?|Their smile|Their eyes|Their voice|Their shoes
+What is the first thing you notice in a house?|What is the first thing they notice in a house?|The smell|The colours|The furniture|The lamps
+What is the first thing you do in a new place?|What is the first thing they do in a new place?|Look around|Find the food|Sit down|Take a picture
+What is the first thing you do when you get home?|What is the first thing they do when they get home?|Kick off my shoes|Make a drink|Say hello to you|Flop on the couch
+What is the first thing you build on a new island?|What is the first thing they build on a new island?|A house|A lamp|A farm|A road
+What is the first thing you buy with coins?|What is the first thing they buy with coins?|Paint|Outfits|Animals|Something for you
+What is the last thing you ate?|What is the last thing they ate?|Something sweet|Something healthy|Something cheesy|I cannot remember
+What is the best compliment you could get?|What is the best compliment they could get?|You are kind|You are funny|You are clever|You are lovely
+What is the best gift you could get?|What is the best gift they could get?|Something handmade|Something to eat|Something to wear|A day out
+What is the best way to spend a rainy evening?|In their eyes, what is the best way to spend a rainy evening?|A film|A board game|A bath|A long chat
+What is the best way to start a day?|In their eyes, what is the best way to start a day?|A big breakfast|A walk|A lie-in|A cuddle
+What is the best way to end a day?|In their eyes, what is the best way to end a day?|A bath|A story|A cuddle|Stargazing
+What is the best smell in the world?|In their eyes, what is the best smell in the world?|Fresh bread|Cut grass|The sea|Your hair
+What is the best sound in the world?|In their eyes, what is the best sound in the world?|Laughter|Rain|Music|The kettle
+What is the best thing about home?|In their eyes, what is the best thing about home?|Our bed|The kitchen|The peace|You
+What is the best thing about our island?|In their eyes, what is the best thing about our island?|The people|The colours|The quiet|Us
+What is the best meal of the day?|In their eyes, what is the best meal of the day?|Breakfast|Lunch|Dinner|Pudding
+What is the best part of a holiday?|In their eyes, what is the best part of a holiday?|The journey|Arriving|The food|Coming home
+What is the best part of a party?|In their eyes, what is the best part of a party?|The music|The food|The people|Leaving
+What is the best part of a film?|In their eyes, what is the best part of a film?|The start|The twist|The ending|The popcorn
+What is the best part of a hug?|In their eyes, what is the best part of a hug?|The squeeze|The warmth|The smell|How long it lasts
+What is the best part of a kiss?|In their eyes, what is the best part of a kiss?|The first second|The surprise|The smile after|All of it
+What is the best part of waking up?|In their eyes, what is the best part of waking up?|The light|Breakfast|The quiet|Seeing you
+What is the worst chore?|In their eyes, what is the worst chore?|Washing up|Laundry|Sweeping|Taking out the rubbish
+What is the worst food?|In their eyes, what is the worst food?|Sprouts|Olives|Liver|Mushy peas
+What is the worst weather?|In their eyes, what is the worst weather?|Fog|Hail|A heatwave|Endless drizzle
+What is the worst thing to step on?|In their eyes, what is the worst thing to step on?|A plug|A toy brick|Something wet|A slug
+What is the worst sound?|In their eyes, what is the worst sound?|Nails on a board|An alarm|Snoring|A mosquito
+What is the worst smell?|In their eyes, what is the worst smell?|Old fish|Wet dog|Burnt toast|Old socks
+What is the worst way to wake up?|In their eyes, what is the worst way to wake up?|A loud alarm|Cold feet|A spider|Being hungry
+What is the worst habit someone can have?|In their eyes, what is the worst habit someone can have?|Being late|Being rude|Chewing loudly|Lying
+What is the worst job on the island?|In their eyes, what is the worst job on the island?|Breaking rocks|Felling trees|Fishing in the rain|Clearing weeds
+What is the worst thing about winter?|In their eyes, what is the worst thing about winter?|The cold|The dark|Wet socks|Colds
+What is the worst thing about summer?|In their eyes, what is the worst thing about summer?|Bugs|Sunburn|Heat|Sticky nights
+What is the worst film genre?|In their eyes, what is the worst film genre?|Horror|Musicals|Romance|Sport films
+What is your guilty pleasure?|What is their guilty pleasure?|Junk food|Silly songs|Reality TV|Long naps
+What is your pet peeve?|What is their pet peeve?|Loud chewing|Lateness|Mess|People who do not say thank you
+What is your hidden fear?|What is their hidden fear?|Heights|Clowns|Bugs|Being forgotten
+What is your happy place?|What is their happy place?|The beach|Our bed|The woods|The café
+What is your comfort film?|What is their comfort film?|A cartoon|A romance|A comedy|An old favourite
+What is your go-to song when you are happy?|What is their go-to song when they are happy?|A pop song|An old classic|Something to dance to|Whatever is on
+What is your go-to song when you are sad?|What is their go-to song when they are sad?|A slow song|A happy song|Silence|Our song
+What is your go-to drink order at the café?|What is their go-to drink order at the café?|A latte|Hot cocoa|Tea|Something fizzy
+What is your go-to snack at the cinema?|What is their go-to snack at the cinema?|Popcorn|Sweets|Nachos|Your snacks
+What is your go-to meal when you cannot be bothered?|What is their go-to meal when they cannot be bothered?|Toast|Pasta|Cereal|Whatever you make
+What is your go-to excuse?|What is their go-to excuse?|I forgot|I was busy|The dog did it|I was building something
+What is your go-to joke?|What is their go-to joke?|A pun|A knock-knock joke|A silly face|I never remember jokes
+What is your go-to outfit?|What is their go-to outfit?|Jeans and a jumper|Something comfy|Something bright|The same thing every day
+What is your go-to dance move?|What is their go-to dance move?|The sway|The twirl|The robot|Flailing
+What is your go-to pose for a photo?|What is their go-to pose for a photo?|A big smile|A peace sign|A silly face|Looking away
+What is your go-to compliment?|What is their go-to compliment?|You look nice|You are funny|Great hat|I love that
+What is your go-to cosy activity?|What is their go-to cosy activity?|Reading|Knitting|A film|Napping
+What is your go-to building material?|What is their go-to building material?|Wood|Stone|Whatever is in the chest|Whatever you chopped
+What is your go-to thing to build when bored?|What is their go-to thing to build when bored?|A wall|A path|A garden|A snowman
+What do you do with your first coins of the day?|What do they do with their first coins of the day?|Save them|Spend them|Give them to you|Forget about them
+What do you collect?|What do they collect?|Shells|Rocks|Books|Memories
+What do you always carry?|What do they always carry?|Snacks|A pen|Tissues|Nothing
+What do you hum while you work?|What do they hum while they work?|An old song|Something I made up|Nothing|The same tune all day
+What do you talk to when nobody is around?|What do they talk to when nobody is around?|Plants|Animals|Myself|The fridge
+What do you do in a lift?|What do they do in a lift?|Look at the floor|Chat|Hum|Take the stairs
+What do you do while waiting for food to cook?|What do they do while waiting for food to cook?|Watch it|Snack|Dance|Tidy up
+What do you do in the bath?|What do they do in the bath?|Sing|Read|Think|Fall asleep
+What do you do on the bus?|What do they do on the bus?|Look out of the window|Chat|Sleep|Read
+What do you do on a long boat trip?|What do they do on a long boat trip?|Watch the waves|Fish|Nap|Feel a bit sick
+What do you do on a plane?|What do they do on a plane?|Sleep|Watch the clouds|Snack|Grip the seat
+What do you do when the power goes out?|What do they do when the power goes out?|Light candles|Tell stories|Go to bed|Panic
+What do you do when nobody is watching?|What do they do when nobody is watching?|Dance|Sing|Eat snacks|Talk to myself
+What do you do when you find a coin on the ground?|What do they do when they find a coin on the ground?|Keep it|Hand it in|Make a wish|Look for more
+What do you do when you see a shooting star?|What do they do when they see a shooting star?|Make a wish|Point and shout|Kiss someone|Miss it
+What do you do with a rainy weekend?|What do they do with a rainy weekend?|Stay in bed|Watch films|Bake|Splash about
+What do you do when someone gives you a bad gift?|What do they do when someone gives them a bad gift?|Say thank you|Laugh|Give it away|Use it anyway
+What do you do when you burn the dinner?|What do they do when they burn the dinner?|Eat it anyway|Start again|Go to the restaurant|Blame the oven
+What do you do on the first snowy morning?|What do they do on the first snowy morning?|Run outside|Stay in bed|Make a snowman|Throw snowballs
+What did you think of me when we first met?|What did they think of you when we first met?|Cute|Funny|A bit odd|I knew straight away
+When did you know you liked me?|When did they know they liked you?|The first day|The first week|Our first build|I am still deciding
+What was your favourite moment of our first day?|What was their favourite moment of our first day?|Arriving|The first wall|The first meal|Watching the sunset
+What do you love most about me?|What do they love most about you?|My smile|My laugh|My kindness|My cooking
+What is my best feature?|In their eyes, what is your best feature?|Eyes|Smile|Hair|Hands
+What is my funniest habit?|In their eyes, what is your funniest habit?|Talking to plants|Dancing while cooking|Humming|Losing things
+What is my most annoying habit?|In their eyes, what is your most annoying habit?|Stealing blankets|Being late|Leaving things out|Eating your snacks
+What do I do that makes you smile?|What do you do that makes them smile?|My silly faces|My laugh|My little notes|Just being here
+What do I do that makes you laugh?|What do you do that makes them laugh?|Fall over|Tell bad jokes|Dance badly|Do voices
+What would you change about me?|What would they change about you?|Nothing|My snoring|My timing|My taste in music
+What do you think I am thinking right now?|What do they think you are thinking right now?|About food|About you|About building|Nothing at all
+What do you think I would be in another life?|What do they think you would be in another life?|A baker|A sailor|A cat|A pop star
+What animal am I most like?|In their eyes, what animal are you most like?|A cat|A puppy|An owl|A sloth
+What food am I most like?|In their eyes, what food are you most like?|Something sweet|Something spicy|Something cheesy|Something comforting
+What season am I most like?|In their eyes, what season are you most like?|Spring|Summer|Autumn|Winter
+What colour am I most like?|In their eyes, what colour are you most like?|Red|Blue|Yellow|Green
+What weather am I most like?|In their eyes, what weather are you most like?|Sunshine|A storm|A gentle breeze|A rainbow
+What song reminds you of me?|What song reminds them of you?|A love song|A silly song|A dance song|Every song
+What do you call me when I am not around?|What do they call you when you are not around?|My love|By my name|Something silly|The best person ever
+Who said I love you first?|Who would they say said I love you first?|Me|You|We said it together|Nobody has yet
+Who is the better cook?|Who would they say is the better cook?|Me|You|Both|Neither of us
+Who is the better builder?|Who would they say is the better builder?|Me|You|Both|Neither of us
+Who is the better dancer?|Who would they say is the better dancer?|Me|You|Both|Neither of us
+Who is the better singer?|Who would they say is the better singer?|Me|You|Both|Neither of us
+Who is the better driver?|Who would they say is the better driver?|Me|You|Both|Neither of us
+Who is tidier?|Who would they say is tidier?|Me|You|Both|Neither of us
+Who is funnier?|Who would they say is funnier?|Me|You|Both|Neither of us
+Who is more romantic?|Who would they say is more romantic?|Me|You|Both|Neither of us
+Who is more stubborn?|Who would they say is more stubborn?|Me|You|Both|Neither of us
+Who is braver?|Who would they say is braver?|Me|You|Both|Neither of us
+Who is more patient?|Who would they say is more patient?|Me|You|Both|Neither of us
+Who is the bigger snacker?|Who would they say is the bigger snacker?|Me|You|Both|Neither of us
+Who falls asleep first?|Who would they say falls asleep first?|Me|You|Both at once|Whoever had the bigger day
+Who wakes up first?|Who would they say wakes up first?|Me|You|Both at once|The birds
+Who says sorry first?|Who would they say says sorry first?|Me|You|Both at once|Neither of us
+Who spends more coins?|Who would they say spends more coins?|Me|You|Both|Neither of us
+Who gets lost more often?|Who would they say gets lost more often?|Me|You|Both|Neither of us
+Who is more likely to forget a birthday?|Who would they say is more likely to forget a birthday?|Me|You|Both|Neither of us
+Who is more likely to cry at a film?|Who would they say is more likely to cry at a film?|Me|You|Both|Neither of us
+Who is more likely to start a snowball fight?|Who would they say is more likely to start a snowball fight?|Me|You|Both|Neither of us
+Who is more likely to fall in the sea?|Who would they say is more likely to fall in the sea?|Me|You|Both|Neither of us
+Who is more likely to adopt every animal?|Who would they say is more likely to adopt every animal?|Me|You|Both|Neither of us
+Who is more likely to eat the last biscuit?|Who would they say is more likely to eat the last biscuit?|Me|You|Both|Neither of us
+Who is more likely to get us lost?|Who would they say is more likely to get us lost?|Me|You|Both|Neither of us
+Who is more likely to plan a surprise?|Who would they say is more likely to plan a surprise?|Me|You|Both|Neither of us
+Who is more likely to win the dance-off?|Who would they say is more likely to win the dance-off?|Me|You|Both|Neither of us
+Who is more likely to win an arm wrestle?|Who would they say is more likely to win an arm wrestle?|Me|You|Both|Neither of us
+Who hogs the blankets?|Who would they say hogs the blankets?|Me|You|Both|Neither of us
+Who takes longer in the bath?|Who would they say takes longer in the bath?|Me|You|Both|Neither of us
+Who is the morning person?|Who would they say is the morning person?|Me|You|Both|Neither of us
+Who is the night owl?|Who would they say is the night owl?|Me|You|Both|Neither of us
+Who chops more trees?|Who would they say chops more trees?|Me|You|Both|Neither of us
+Who breaks more rocks?|Who would they say breaks more rocks?|Me|You|Both|Neither of us
+Who catches more fish?|Who would they say catches more fish?|Me|You|Both|Neither of us
+Who picks the paint colours?|Who would they say picks the paint colours?|Me|You|Both|Neither of us
+Who decides where the furniture goes?|Who would they say decides where the furniture goes?|Me|You|Both|Neither of us
+Who keeps the island tidy?|Who would they say keeps the island tidy?|Me|You|Both|Neither of us
+Who talks to the townsfolk more?|Who would they say talks to the townsfolk more?|Me|You|Both|Neither of us
+Who is the boss of the house?|Who would they say is the boss of the house?|Me|You|Both|The cat
+What is our song?|In their eyes, what is our song?|A slow one|A silly one|One we made up|We need one
+What is our place?|In their eyes, what is our place?|The beach|The café|Our bed|The pier
+What is our best memory together?|In their eyes, what is our best memory together?|Our first home|Our first kiss|A night under the stars|Every day
+What should we build next?|In their eyes, what should we build next?|A bigger house|A garden|A pier|A tree house
+What should we name our next pet?|In their eyes, what should we name our next pet?|Biscuit|Pickles|Captain|Mister Whiskers
+What should we do this weekend?|In their eyes, what should we do this weekend?|Build|Go fishing|Stay in bed|Visit another island
+What should we cook tonight?|In their eyes, what should we cook tonight?|Soup|Pasta|Fish|Pancakes
+Where should we go on our next date?|In their eyes, where should we go on our next date?|The cinema|The café|The beach|Stay home
+What is the perfect present for me?|In their eyes, what is the perfect present for you?|Flowers|Food|Something handmade|You
+What is my love language?|In their eyes, what is your love language?|Hugs|Words|Gifts|Time together
+How do I like to be comforted?|In their eyes, how do you like to be comforted?|A hug|Talking|Being left alone|A snack
+How do I take my tea?|In their eyes, how do you take your tea?|Strong|Milky|Sweet|No tea
+What is my favourite meal?|In their eyes, what is your favourite meal?|Pasta|Soup|Fish|Pancakes
+What am I most proud of?|In their eyes, what are you most proud of?|Our home|Our garden|Us|My hat
+What would I grab in a fire?|In their eyes, what would you grab in a fire?|Our photos|The cat|The snacks|You
+What would I spend 100 coins on?|In their eyes, what would you spend 100 coins on?|A new outfit|Paint|Animals|A gift for you
+What would I do with a free day?|In their eyes, what would you do with a free day?|Build|Sleep|Explore|Bother you
+How many children would you like?|How many children would they like?|None|One|Two|A whole football team
+What would you name a child?|What would they name a child?|Something classic|Something unusual|After a grandparent|After a flower
+What kind of wedding would you like?|What kind of wedding would they like?|Big and loud|Small and quiet|On the beach|No wedding
+What would our first dance be to?|In their eyes, what would our first dance be to?|A slow song|A silly song|A classic|Whatever is on
+Where would you like to grow old?|Where would they like to grow old?|Here|By the sea|In the woods|Wherever you are
+What do you think we will be doing in ten years?|What do they think we will be doing in ten years?|Still building|Running the café|Raising kids|Exactly this
+What would you love us to do together?|What would they love us to do together?|Travel|Build a big house|Learn to dance|Grow a farm
+What do you want us to try that we have never done?|What do they want us to try that we have never done?|A night on the beach|Camping|Sailing far away|Cooking together
+What is the most romantic thing I have done?|In their eyes, what is the most romantic thing you have done?|Cooked for you|Built something for you|Left a note|Held your hand
+How do you like to spend an evening with me?|How do they like to spend an evening with you?|A film|Cooking|Talking|A walk
+Where do you like to sit with me?|Where do they like to sit with you?|The couch|The big armchair|By the fire|On the beach
+What do you like to do when I am away?|What do they like to do when you are away?|Miss you|Build something|Nap|Eat all the snacks
+What do you think about when we are apart?|What do they think about when we are apart?|You|Food|Work|What to build next
+How long can you go without seeing me?|How long can they go without seeing you?|An hour|A day|A week|Not even a minute
+What would you write in a love letter?|What would they write in a love letter?|A poem|A list of reasons|A drawing|Just I love you
+What would you put in a gift box for me?|What would they put in a gift box for you?|Flowers|Sweets|A note|A rock I found
+Would you rather have a fancy dinner or a picnic with me?|Would they rather have a fancy dinner or a picnic with you?|A fancy dinner|A picnic|Both|Neither
+Would you rather dance or watch a film with me?|Would they rather dance or watch a film with you?|Dance|Watch a film|Both|Neither
+Would you rather build a house or a garden with me?|Would they rather build a house or a garden with you?|A house|A garden|Both|Neither
+What is the hardest part of living together?|In their eyes, what is the hardest part of living together?|Sharing the blankets|The chores|Deciding dinner|Nothing
+What is the best part of living together?|In their eyes, what is the best part of living together?|Waking up together|Cooking together|Never being lonely|All of it
+What do we argue about most?|In their eyes, what do we argue about most?|Food|Chores|Where things go|We never argue
+How do we usually make up?|In their eyes, how do we usually make up?|A hug|A snack|A joke|A kiss
+What do you want to hear from me more often?|What do they want to hear from you more often?|I love you|Thank you|Well done|Dinner is ready
+What makes a good partner?|In their eyes, what makes a good partner?|Kindness|Humour|Loyalty|Good snacks
+What do you think makes us work?|What do they think makes us work?|We laugh a lot|We build together|We are patient|We just fit
+What is the island like without me?|In their eyes, what is the island like without you?|Grey|Quiet|Boring|Lonely
+What would you most like to build?|What would they most like to build?|A castle|A big library|A lighthouse|A tree house
+What is the best building in town?|In their eyes, what is the best building in town?|The café|The cinema|The party club|The library
+What is the most useful building?|In their eyes, what is the most useful building?|The hospital|The shop|The school|The gym
+What is the cosiest building?|In their eyes, what is the cosiest building?|The café|The library|The cinema|Our home
+What is the best room in our house?|In their eyes, what is the best room in our house?|The bedroom|The kitchen|The living room|The bathroom
+What would you add to our house?|What would they add to our house?|A bigger kitchen|A bath|A fireplace|More windows
+What colour would you paint our walls?|What colour would they paint our walls?|Red|Blue|Green|Leave them wood
+What would you name our house?|What would they name our house?|Sea View|The Nest|Home Sweet Home|Something silly
+What is your favourite thing we have built?|What is their favourite thing we have built?|Our house|A garden|A road|A lighthouse
+What is the hardest thing to build?|In their eyes, what is the hardest thing to build?|A roof|A big house|A town building|A road that joins up
+What job on the island do you like best?|What job on the island do they like best?|Chopping trees|Breaking rocks|Fishing|Farming
+What job on the island do you put off?|What job on the island do they put off?|Breaking rocks|Felling trees|Watering crops|Tidying up
+Which tool do you like best?|Which tool do they like best?|The axe|The pickaxe|The shovel|Bare hands
+Which farm animal is your favourite?|Which farm animal is their favourite?|The hen|The sheep|The cow|The bees
+Which pet would you adopt?|Which pet would they adopt?|A frog|A crab|A ghost|All of them
+Which townsperson would you be friends with?|Which townsperson would they be friends with?|Mabel|Otto|Juno|Whoever brings cake
+What would you sell at the market stall?|What would they sell at the market stall?|Fish|Crops|Eggs|Honey
+What do you spend coins on?|What do they spend coins on?|Paint|Outfits|Animals|Nothing yet
+Which outfit suits you best?|Which outfit suits them best?|Everyday|Sailor|Party|Night sky
+Which outfit suits me best?|In their eyes, which outfit suits you best?|Everyday|Sailor|Party|Winter knit
+How do you like to travel between islands?|How do they like to travel between islands?|By boat|By plane|Swimming|I stay put
+Which island would you live on?|Which island would they live on?|The meadow|The beach|The woods|The snowy one
+What is the scariest night creature?|In their eyes, what is the scariest night creature?|Something in the water|Something in the woods|The big boss|None of them
+How do you feel about the night creatures?|How do they feel about the night creatures?|Scared|Brave|Curious|I want one as a pet
+What should we do when a storm comes?|In their eyes, what should we do when a storm comes?|Hide inside|Watch it|Light every lamp|Cuddle up
+What is the best thing to do at the café?|In their eyes, what is the best thing to do at the café?|Hot cocoa|Coffee|Chat|People-watch
+What is the best thing to do at the cinema?|In their eyes, what is the best thing to do at the cinema?|Watch a film|Eat popcorn|The quiz|Hold hands
+What is the best thing to do at the party club?|In their eyes, what is the best thing to do at the party club?|Dance|Listen to the DJ|The dance-off|Sit and watch
+What is the best thing to do at the gym?|In their eyes, what is the best thing to do at the gym?|Work out|Arm wrestle|Watch others|Leave
+What is the best thing to do at the library?|In their eyes, what is the best thing to do at the library?|Read|Get a recommendation|Nap|Look out the window
+What is the best thing to do at the museum?|In their eyes, what is the best thing to do at the museum?|Look at the cases|Read every plaque|Find something new|Hold hands
+What would you do as the island mayor?|What would they do as the island mayor?|Build more parks|More festivals|Free cocoa|Nap a lot
+What would you put in the town square?|What would they put in the town square?|A fountain|A statue of us|A big tree|A bandstand
+What new building does the town need?|In their eyes, what new building does the town need?|A bakery|A swimming pool|A theatre|A pet shop
+What would you name a new island?|What would they name a new island?|Sunny Isle|Heart Island|Snack Island|Our Island
+What do you think is under the sea?|What do they think is under the sea?|Treasure|Sea monsters|Old ships|More fish
+Where would you hide treasure on the island?|Where would they hide treasure on the island?|Under a tree|On the beach|In the house|In my pocket
+What would you do if you found a chest of gold?|What would they do if they found a chest of gold?|Save it|Spend it|Share it|Bury it again
+What would you do on a desert island alone?|What would they do on a desert island alone?|Build a raft|Build a house|Wait for rescue|Talk to a coconut
+How long would you last alone on an island?|How long would they last alone on an island?|A day|A week|A year|Forever, happily
+What would you miss most from home?|What would they miss most from home?|My bed|Food|Friends|You
+What would you pack for a trip to the snowy island?|What would they pack for a trip to the snowy island?|A big coat|Hot cocoa|Gloves|A lamp
+What would you pack for a day at the beach?|What would they pack for a day at the beach?|Sun cream|A towel|Snacks|A book
+What is the best time to go fishing?|In their eyes, what is the best time to go fishing?|Early morning|Midday|Evening|In the rain
+What is the best time to go swimming?|In their eyes, what is the best time to go swimming?|Morning|Noon|Sunset|Never
+What is the best time for a walk?|In their eyes, what is the best time for a walk?|Morning|Afternoon|Sunset|Under the stars
+What is the best way to spend a festival night?|In their eyes, what is the best way to spend a festival night?|Watching lanterns|Dancing|Eating|Kissing under the lights
+How would you decorate for a festival?|How would they decorate for a festival?|Lanterns|Flowers|Flags|Everything at once
+What would you wish for on a shooting star?|What would they wish for on a shooting star?|Love|Luck|Snacks|Another wish
+What would you do if the colour never came back?|What would they do if the colour never came back?|Keep building|Paint everything|Cry a little|Move islands
+What does the island smell like?|In their eyes, what does the island smell like?|Salt and pine|Flowers|Bread|Rain
+What sound does the island make at night?|In their eyes, what sound does the island make at night?|Waves|Owls|Wind|Nothing at all
+What do you think the townsfolk say about us?|What do they think the townsfolk say about us?|We are sweet|We are noisy|We build too much|We are always kissing
+What would you do with a boat of your own?|What would they do with a boat of their own?|Sail around|Fish|Live on it|Race it
+What would you do with a lighthouse of your own?|What would they do with a lighthouse of their own?|Live in it|Watch the sea|Throw a party in it|Keep ships safe
+What is the most beautiful thing on the island?|In their eyes, what is the most beautiful thing on the island?|The sunset|The sea|The flowers|You
+What would you plant in a garden?|What would they plant in a garden?|Flowers|Vegetables|Fruit trees|Herbs
+How do you water a garden?|How do they water a garden?|Every morning|Whenever I remember|Only when it is dry|I let the rain do it
+What is the best crop to grow?|In their eyes, what is the best crop to grow?|Strawberries|Potatoes|Pumpkins|Carrots
+What do you do with too many apples?|What do they do with too many apples?|Make a pie|Sell them|Give them away|Eat them all
+What do you do with too much honey?|What do they do with too much honey?|Bake with it|Sell it|Gift it|Eat it with a spoon
+What do you do with too much wool?|What do they do with too much wool?|Knit|Sell it|Make a cosy bed|Make outfits
+What do you do with too many fish?|What do they do with too many fish?|Cook them|Sell them|Feed the cats|Put them back
+What would you do if a frog moved into our house?|What would they do if a frog moved into our house?|Keep it|Name it|Scream|Make it a tiny bed
+What would you do if a ghost moved in?|What would they do if a ghost moved in?|Run|Make friends|Ignore it|Charge it rent
+Which creature would make the best pet?|In their eyes, which creature would make the best pet?|A frog|A crab|A ghost|A firefly
+What do you like about the townsfolk?|What do they like about the townsfolk?|They are kind|They are funny|They bring gifts|They leave us alone
+What do you think the boss creature wants?|What do they think the boss creature wants?|To be friends|To be left alone|Food|The colour back
+What is the bravest thing you have done here?|What is the bravest thing they have done here?|Fought the boss|Swum in deep water|Stayed out at night|Asked you out
+What was the hardest day on the island?|In their eyes, what was the hardest day on the island?|The first day|A stormy one|When the creatures came|There was no hard day
+What was the best day on the island?|In their eyes, what was the best day on the island?|The day we arrived|Our first house|Our first festival|Today
+What is the funniest thing that has happened here?|In their eyes, what is the funniest thing that has happened here?|Someone fell in the sea|A frog in the bed|A burnt dinner|A bad dance
+What is the island missing?|In their eyes, what is the island missing?|A bakery|A beach bar|A zoo|Nothing at all
+What would you do on your last day on the island?|What would they do on their last day on the island?|Walk everywhere|Have a party|Sit on the beach|Refuse to leave
+What does home mean to you?|What does home mean to them?|A place|A feeling|A person|A bed
+Would you rather fly or breathe underwater?|Would they rather fly or breathe underwater?|Fly|Breathe underwater|Both|Neither
+Would you rather be invisible or read minds?|Would they rather be invisible or read minds?|Invisible|Read minds|Both|Neither
+Would you rather live in the past or the future?|Would they rather live in the past or the future?|The past|The future|Right now|Both, on weekends
+Would you rather be a cat or a dog for a day?|Would they rather be a cat or a dog for a day?|A cat|A dog|A bird|A fish
+Would you rather have a dragon or a unicorn?|Would they rather have a dragon or a unicorn?|A dragon|A unicorn|Both|A hamster
+Would you rather live in a castle or a cottage?|Would they rather live in a castle or a cottage?|A castle|A cottage|A tree house|A boat
+Would you rather be very tall or very small?|Would they rather be very tall or very small?|Very tall|Very small|Just as I am|Change every day
+Would you rather never be cold or never be hot?|Would they rather never be cold or never be hot?|Never cold|Never hot|Neither|Both
+Would you rather have endless pizza or endless cake?|Would they rather have endless pizza or endless cake?|Pizza|Cake|Both|Neither
+Would you rather talk to animals or speak every language?|Would they rather talk to animals or speak every language?|Talk to animals|Every language|Both|Neither
+Would you rather be famous or rich?|Would they rather be famous or rich?|Famous|Rich|Neither|Both
+Would you rather be a wizard or a superhero?|Would they rather be a wizard or a superhero?|A wizard|A superhero|A sidekick|Neither
+Would you rather explore space or the deep sea?|Would they rather explore space or the deep sea?|Space|The deep sea|Both|Neither
+Would you rather have no phone or no snacks?|Would they rather have no phone or no snacks?|No phone|No snacks|Neither|I could do both
+Would you rather live without music or without films?|Would they rather live without music or without films?|Without music|Without films|Neither|Both, if I have you
+Would you rather sing everything or dance everywhere?|Would they rather sing everything or dance everywhere?|Sing|Dance|Both|Neither
+Would you rather have a pet dinosaur or a pet whale?|Would they rather have a pet dinosaur or a pet whale?|A dinosaur|A whale|Both|Neither
+Would you rather be a pirate or a knight?|Would they rather be a pirate or a knight?|A pirate|A knight|A mermaid|A wizard
+Would you rather live by a volcano or a glacier?|Would they rather live by a volcano or a glacier?|A volcano|A glacier|Neither|Both
+Would you rather have summer all year or winter all year?|Would they rather have summer all year or winter all year?|Summer|Winter|Spring|Autumn
+Would you rather eat only sweet or only savoury?|Would they rather eat only sweet or only savoury?|Sweet|Savoury|Neither|Swap each day
+Would you rather wake up at five or go to bed at five?|Would they rather wake up at five or go to bed at five?|Wake at five|Bed at five|Neither|Both
+Would you rather go back in time or skip ahead?|Would they rather go back in time or skip ahead?|Back in time|Skip ahead|Neither|Both
+Would you rather meet a ghost or an alien?|Would they rather meet a ghost or an alien?|A ghost|An alien|Both|Neither
+Would you rather be a famous chef or a famous singer?|Would they rather be a famous chef or a famous singer?|A chef|A singer|Both|Neither
+Would you rather have a talking cat or a flying car?|Would they rather have a talking cat or a flying car?|A talking cat|A flying car|Both|Neither
+Would you rather live in a tree house or under the sea?|Would they rather live in a tree house or under the sea?|A tree house|Under the sea|Both|Neither
+Would you rather lose your hat or your shoes?|Would they rather lose their hat or their shoes?|My hat|My shoes|Neither|Both, I am brave
+Would you rather never sleep or never eat?|Would they rather never sleep or never eat?|Never sleep|Never eat|Neither|I need both
+Would you rather be the best at one thing or good at everything?|Would they rather be the best at one thing or good at everything?|Best at one thing|Good at everything|Neither|Both
+Would you rather have a giant garden or a giant library?|Would they rather have a giant garden or a giant library?|A garden|A library|Both|Neither
+Would you rather ride a horse or a camel?|Would they rather ride a horse or a camel?|A horse|A camel|An elephant|My bicycle
+Would you rather swim with dolphins or sharks?|Would they rather swim with dolphins or sharks?|Dolphins|Sharks|Neither|Both
+Would you rather be a bird or a fish?|Would they rather be a bird or a fish?|A bird|A fish|A frog|A cat
+Would you rather have a snowball fight or a water fight?|Would they rather have a snowball fight or a water fight?|Snowball fight|Water fight|Pillow fight|No fights
+Would you rather have a beach house or a mountain cabin?|Would they rather have a beach house or a mountain cabin?|A beach house|A mountain cabin|Both|Neither
+Would you rather read the book or watch the film?|Would they rather read the book or watch the film?|The book|The film|Both|Neither
+Would you rather cook or clean?|Would they rather cook or clean?|Cook|Clean|Neither|Both
+Would you rather go camping or stay in a hotel?|Would they rather go camping or stay in a hotel?|Camping|A hotel|Both|Neither
+Would you rather have a quiet life or an exciting one?|Would they rather have a quiet life or an exciting one?|Quiet|Exciting|A bit of both|Whatever comes
+Would you rather know the future or change the past?|Would they rather know the future or change the past?|Know the future|Change the past|Neither|Both
+Would you rather give up chocolate or cheese?|Would they rather give up chocolate or cheese?|Chocolate|Cheese|Neither|Both, sadly
+Would you rather be a giant or a fairy?|Would they rather be a giant or a fairy?|A giant|A fairy|A gnome|A troll
+Would you rather sleep in a hammock or a bed?|Would they rather sleep in a hammock or a bed?|A hammock|A bed|A tent|Anywhere
+Would you rather win a dance-off or an arm wrestle?|Would they rather win a dance-off or an arm wrestle?|A dance-off|An arm wrestle|Both|Neither
+Would you rather be stuck in a lift or on a ferris wheel?|Would they rather be stuck in a lift or on a ferris wheel?|A lift|A ferris wheel|Neither|Both with you
+Would you rather live on a boat or in a lighthouse?|Would they rather live on a boat or in a lighthouse?|A boat|A lighthouse|Both|Neither
+Would you rather never see rain or never see snow again?|Would they rather never see rain or never see snow again?|Never rain|Never snow|Neither|Both
+Would you rather have a robot helper or a magic wand?|Would they rather have a robot helper or a magic wand?|A robot helper|A magic wand|Both|Neither
+Would you rather be a baker or a builder?|Would they rather be a baker or a builder?|A baker|A builder|Both|Neither
+Would you rather spend a day in the woods or at the sea?|Would they rather spend a day in the woods or at the sea?|The woods|The sea|Both|Neither
+Would you rather grow a giant pumpkin or a giant sunflower?|Would they rather grow a giant pumpkin or a giant sunflower?|A pumpkin|A sunflower|Both|Neither
+Would you rather have a bath of jelly or a bath of custard?|Would they rather have a bath of jelly or a bath of custard?|Jelly|Custard|Neither|Both, why not
+Would you rather speak in rhyme or sing every word?|Would they rather speak in rhyme or sing every word?|Rhyme|Sing|Neither|Both
+Would you rather own a café or a bookshop?|Would they rather own a café or a bookshop?|A café|A bookshop|Both|Neither
+Would you rather travel by train or by boat?|Would they rather travel by train or by boat?|Train|Boat|Plane|Bicycle
+Would you rather see the northern lights or a volcano erupting?|Would they rather see the northern lights or a volcano erupting?|Northern lights|A volcano|Both|Neither
+Would you rather be brave or clever?|Would they rather be brave or clever?|Brave|Clever|Both|Kind instead
+Would you rather have more time or more money?|Would they rather have more time or more money?|More time|More money|Both|Neither
+Would you rather have breakfast in bed or dinner on a boat?|Would they rather have breakfast in bed or dinner on a boat?|Breakfast in bed|Dinner on a boat|Both|Neither
+Would you rather have one best friend or lots of friends?|Would they rather have one best friend or lots of friends?|One best friend|Lots of friends|Both|Just you
+Would you rather tickle or be tickled?|Would they rather tickle or be tickled?|Tickle|Be tickled|Neither|Both
+Would you rather do a puzzle or play a game?|Would they rather do a puzzle or play a game?|A puzzle|A game|Both|Neither
+Would you rather paint a picture or write a song?|Would they rather paint a picture or write a song?|Paint|Write a song|Both|Neither
+Would you rather stay up to see the sunrise or sleep through it?|Would they rather stay up to see the sunrise or sleep through it?|Stay up|Sleep through|Wake up for it|Both
+Would you rather have a cosy cold day or a lazy hot day?|Would they rather have a cosy cold day or a lazy hot day?|Cosy cold|Lazy hot|Both|Neither
+Would you rather eat soup with a fork or cereal with chopsticks?|Would they rather eat soup with a fork or cereal with chopsticks?|Soup with a fork|Cereal with chopsticks|Neither|Both
+Would you rather live without a couch or without a bath?|Would they rather live without a couch or without a bath?|Without a couch|Without a bath|Neither|Both
+Would you rather find a treasure map or a magic lamp?|Would they rather find a treasure map or a magic lamp?|A treasure map|A magic lamp|Both|Neither
+Would you rather have a pet owl or a pet fox?|Would they rather have a pet owl or a pet fox?|An owl|A fox|Both|Neither
+Would you rather float in the sea or in the clouds?|Would they rather float in the sea or in the clouds?|The sea|The clouds|Both|Neither
+What would you do with a million coins?|What would they do with a million coins?|Buy an island|Give it away|Save it|Buy all the snacks
+What would you do if you could fly for a day?|What would they do if they could fly for a day?|Fly over the sea|Visit every island|Touch a cloud|Show off
+What would you do if you were invisible for a day?|What would they do if they were invisible for a day?|Play tricks|Sneak snacks|Listen in|Nap anywhere
+What would you do if you were king or queen for a day?|What would they do if they were king or queen for a day?|Free cake for all|A day off for everyone|A big party|Nap on the throne
+What would you do if you were a giant?|What would they do if they were a giant?|Step over islands|Help build|Hug the townsfolk|Hide behind a mountain
+What would you do if you shrank to the size of a mouse?|What would they do if they shrank to the size of a mouse?|Explore|Ride a bird|Hide|Live in a teacup
+What would you do if you could talk to animals?|What would they do if they could talk to animals?|Chat with cats|Ask birds for directions|Apologise to fish|Start a band
+What would you do if you won a big prize?|What would they do if they won a big prize?|Throw a party|Buy a house|Travel|Give it away
+What would you do if you had a time machine?|What would they do if they had a time machine?|Visit the past|Visit the future|Fix a mistake|Relive our first day
+What would you do if you could have any job?|What would they do if they could have any job?|Baker|Explorer|Artist|Nap tester
+What would you do if it snowed for a week?|What would they do if it snowed for a week?|Build a snow castle|Stay in bed|Make snow angels|Ski everywhere
+What would you do if the sea turned to lemonade?|What would they do if the sea turned to lemonade?|Swim in it|Drink it|Sell it|Worry about the fish
+What would you do if a whale visited the island?|What would they do if a whale visited the island?|Say hello|Take a picture|Ride it|Write a song
+What would you do if you found a baby bird?|What would they do if they found a baby bird?|Look after it|Find its mum|Name it|Ask you
+What would you do with a day off from everything?|What would they do with a day off from everything?|Sleep|Read|Explore|Spend it with you
+What would you do with a whole free week?|What would they do with a whole free week?|Travel|Build something big|Rest|Learn something
+What would you do on a rainy day with no power?|What would they do on a rainy day with no power?|Play cards|Tell stories|Nap|Light candles
+What would you do if you could live anywhere?|What would they do if they could live anywhere?|A beach|A forest|A big city|Right here
+What would you do if you met your hero?|What would they do if they met their hero?|Ask for a hug|Freeze|Ask a hundred questions|Act cool
+What would you invent?|What would they invent?|A self-cleaning house|A snack machine|A teleporter|A cat translator
+What superpower would be most useful here?|In their eyes, what superpower would be most useful here?|Super strength|Flying|Building instantly|Controlling the weather
+What would be your superhero name?|What would be their superhero name?|Captain Cosy|The Builder|Snack Master|Night Owl
+What would your royal title be?|What would their royal title be?|Duke of Snacks|Queen of Naps|Lord of Lamps|Princess of Pancakes
+What would be your pirate name?|What would be their pirate name?|Captain Biscuit|Salty Sam|Old One Boot|The Pirate Who Hates Water
+What would be your wizard name?|What would be their wizard name?|Merlin the Second|The Grey One|Wizard of Snacks|Sparkle
+What would be your band name?|What would be their band name?|The Lamps|Night Creatures|The Cosy Ones|Snacks and Friends
+What would your autobiography be called?|What would their autobiography be called?|My Cosy Life|Late Again|The Builder|A Life of Snacks
+What would you be famous for?|What would they be famous for?|Cooking|Building|Being funny|Being late
+What would you be in a fairy tale?|What would they be in a fairy tale?|The hero|The wise old one|The dragon|The talking animal
+What would you be in a circus?|What would they be in a circus?|The juggler|The clown|The lion tamer|In the audience with popcorn
+What would you be in a band?|What would they be in a band?|The singer|The drummer|The guitarist|The one with the tambourine
+What would you be on a ship?|What would they be on a ship?|The captain|The cook|The lookout|The one who gets seasick
+What would you be in a haunted house?|What would they be in a haunted house?|The brave one|The one who screams|The ghost|Already outside
+What would you be in a zombie story?|What would they be in a zombie story?|The leader|The fighter|The first to go|The one with snacks
+What would you be in a detective story?|What would they be in a detective story?|The detective|The sidekick|The suspect|The one who solves it by accident
+What would you be in a kitchen?|What would they be in a kitchen?|The chef|The taster|The washer-up|In the way
+What would you be at a wedding?|What would they be at a wedding?|The one dancing|The one crying|The one at the buffet|The one giving a speech
+What kind of animal would you be?|What kind of animal would they be?|A cat|A dog|A bear|A bird
+What kind of plant would you be?|What kind of plant would they be?|A sunflower|A cactus|An oak tree|A daisy
+What kind of weather would you be?|What kind of weather would they be?|Sunshine|Rain|A storm|Fog
+What kind of food would you be?|What kind of food would they be?|Pizza|Cake|Soup|A pickle
+What kind of drink would you be?|What kind of drink would they be?|Hot cocoa|Coffee|Lemonade|Tea
+What kind of building would you be?|What kind of building would they be?|A cottage|A castle|A lighthouse|A café
+What kind of vehicle would you be?|What kind of vehicle would they be?|A car|A boat|A bicycle|A bus
+What kind of dessert would you be?|What kind of dessert would they be?|Ice cream|Pie|Jelly|A cupcake
+What kind of sweet would you be?|What kind of sweet would they be?|A lollipop|A toffee|A gummy bear|A sour sweet
+What kind of instrument would you be?|What kind of instrument would they be?|A piano|A drum|A flute|A trumpet
+What kind of shoe would you be?|What kind of shoe would they be?|A trainer|A slipper|A boot|A flip-flop
+What kind of tree would you be?|What kind of tree would they be?|An oak|A pine|A willow|An apple tree
+What kind of sea creature would you be?|What kind of sea creature would they be?|A dolphin|A crab|An octopus|A jellyfish
+What kind of bird would you be?|What kind of bird would they be?|An owl|A parrot|A robin|A penguin
+What kind of magic would you have?|What kind of magic would they have?|Healing|Fire|Weather|Making snacks appear
+What did you want to be when you grew up?|What did they want to be when they grew up?|A doctor|A builder|An astronaut|A pop star
+What was your favourite toy as a child?|What was their favourite toy as a child?|A teddy|Blocks|A bike|A doll
+What was your favourite game as a child?|What was their favourite game as a child?|Hide and seek|Tag|Make-believe|Board games
+What was your favourite food as a child?|What was their favourite food as a child?|Fish fingers|Pasta|Ice cream|Anything with ketchup
+What was your favourite cartoon as a child?|What was their favourite cartoon as a child?|Something with animals|Something with robots|Something with magic|I did not watch cartoons
+What was your favourite subject at school?|What was their favourite subject at school?|Art|Science|Music|Lunch
+What were you like as a child?|What were they like as a child?|Shy|Loud|Curious|Always in trouble
+Were you a naughty child?|Were they a naughty child?|Very|A little|Not at all|Only when caught
+What scared you as a child?|What scared them as a child?|The dark|Monsters under the bed|Thunder|Dogs
+What did you collect as a child?|What did they collect as a child?|Stickers|Stones|Cards|Shells
+What was your first pet?|What was their first pet?|A cat|A dog|A fish|I never had one
+What was the first thing you learned to cook?|What was the first thing they learned to cook?|Toast|An egg|Pancakes|I still cannot cook
+Who was your first crush?|Who was their first crush?|A friend|A teacher|A film star|You
+What was your first job?|What was their first job?|In a shop|Babysitting|Delivering things|Helping at home
+What was your best birthday?|What was their best birthday?|A big party|A small one|A surprise one|This year's
+What was the best holiday you have had?|What was the best holiday they have had?|At the beach|In the mountains|In a city|Here with you
+What was your favourite childhood holiday?|What was their favourite childhood holiday?|The beach|Camping|Visiting family|Staying home
+What was your childhood bedroom like?|What was their childhood bedroom like?|Tidy|Messy|Full of toys|Full of books
+What did you do in the summer holidays as a child?|What did they do in the summer holidays as a child?|Played outside|Went away|Read|Got bored
+What was your favourite thing to do after school?|What was their favourite thing to do after school?|Play outside|Watch TV|Read|Eat snacks
+What was your best friend like as a child?|What was their best friend like as a child?|Funny|Kind|Naughty|Quiet
+What did you dress up as most?|What did they dress up as most?|A pirate|A princess|A superhero|An animal
+What was your favourite book as a child?|What was their favourite book as a child?|A fairy tale|An adventure|A funny one|A picture book
+What was your favourite sweet as a child?|What was their favourite sweet as a child?|Chocolate|Lollipops|Gummy sweets|Ice lollies
+How did you get to school?|How did they get to school?|Walked|By bus|By bike|Someone drove me
+What were you best at in school?|What were they best at in school?|Reading|Maths|Sport|Making friends
+What were you worst at in school?|What were they worst at in school?|Maths|Sport|Sitting still|Spelling
+What did you get in trouble for?|What did they get in trouble for?|Talking|Being late|Messing around|I was always good
+What did you want for every birthday?|What did they want for every birthday?|A pet|A bike|Toys|Cake
+What was your favourite place to hide?|What was their favourite place to hide?|Under the bed|In a cupboard|Behind the curtains|Up a tree
+What is your earliest memory?|What is their earliest memory?|A birthday|A holiday|A pet|A place
+What song do you remember from childhood?|What song do they remember from childhood?|A lullaby|A nursery rhyme|A pop song|A song from a film
+Who taught you to swim?|Who taught them to swim?|A parent|A teacher|Nobody|I taught myself
+Who taught you to cook?|Who taught them to cook?|A parent|A grandparent|Nobody|I am still learning
+What is the best advice you were ever given?|What is the best advice they were ever given?|Be kind|Be yourself|Never give up|Always carry a snack
+What is something you are proud of from your past?|What is something they are proud of from their past?|Learning something hard|Helping someone|Being brave|Meeting you
+What is something you would tell your younger self?|What is something they would tell their younger self?|It gets better|Be braver|Eat more vegetables|Wait for the island
+What is your dream job?|What is their dream job?|Something creative|Something outdoors|Something helping people|No job at all
+What is your dream holiday?|What is their dream holiday?|A tropical beach|A snowy cabin|A city trip|A road trip
+What is your dream house?|What is their dream house?|A cottage|A castle|A beach house|A tree house
+What is your dream car?|What is their dream car?|Something fast|Something old|A camper van|A bicycle
+What is your dream pet?|What is their dream pet?|A cat|A dog|A horse|A dragon
+What is your dream meal?|What is their dream meal?|A huge feast|Something simple|Breakfast for dinner|Dessert only
+What is your dream day?|What is their dream day?|A day at the beach|A day of building|A day in bed|A day with you
+Where would you love to travel?|Where would they love to travel?|Somewhere hot|Somewhere snowy|Somewhere old|Somewhere new
+What do you want to learn?|What do they want to learn?|An instrument|A language|To dance|To cook
+What would you like to get better at?|What would they like to get better at?|Cooking|Building|Waking up|Patience
+What is on your list of things to do one day?|What is on their list of things to do one day?|See the northern lights|Swim with dolphins|Write a book|Learn to sail
+What would you do if you did not have to work?|What would they do if they did not have to work?|Travel|Build|Rest|Help others
+What do you hope people remember about you?|What do they hope people remember about them?|Kindness|Humour|Courage|My cooking
+What would make your life perfect?|What would make their life perfect?|More sleep|More adventures|More snacks|Nothing, it is perfect
+What would you do with one more hour every day?|What would they do with one more hour every day?|Sleep|Read|Build|Spend it with you
+What do you think happens after the colour comes back?|What do they think happens after the colour comes back?|A party|More islands|We rest|We start again
+What do you want to do when you are old?|What do they want to do when they are old?|Garden|Travel|Knit|Sit on the porch with you
+What would you like to be good at by next year?|What would they like to be good at by next year?|Fishing|Dancing|Cooking|Saying no
+How do you feel about surprises?|How do they feel about surprises?|Love them|Hate them|Small ones only|Depends who plans them
+How do you feel about spiders?|How do they feel about spiders?|Terrified|Fine|Fascinated|I name them
+How do you feel about the dark?|How do they feel about the dark?|Scared|Calm|Cosy|I prefer it
+How do you feel about heights?|How do they feel about heights?|Scared|Fine|I love them|Only with a railing
+How do you feel about crowds?|How do they feel about crowds?|Love them|Hate them|Fine for a while|Only at festivals
+How do you feel about camping?|How do they feel about camping?|Love it|Hate it|Only with a proper bed|Only in summer
+How do you feel about mornings?|How do they feel about mornings?|Love them|Hate them|Fine after a drink|Not a fan
+How do you feel about Mondays?|How do they feel about Mondays?|Fine|Hate them|Love them|What is a Monday?
+How do you feel about long walks?|How do they feel about long walks?|Love them|Hate them|Short walks please|Only with snacks
+How do you feel about cooking for others?|How do they feel about cooking for others?|Love it|Nervous|Fine|Please do not make me
+How do you feel about dancing in public?|How do they feel about dancing in public?|Love it|Hate it|Only after a while|Only with you
+How do you feel about singing in front of people?|How do they feel about singing in front of people?|Love it|Hate it|Only in a group|Only in the bath
+How do you feel about scary films?|How do they feel about scary films?|Love them|Hate them|Watch through my fingers|Only in daylight
+How do you feel about romantic films?|How do they feel about romantic films?|Love them|Hate them|Secretly love them|Only the funny ones
+How do you feel about cleaning?|How do they feel about cleaning?|Love it|Hate it|It is fine with music|I avoid it
+How do you feel about being alone?|How do they feel about being alone?|Love it|Hate it|Fine for a while|Only to recharge
+How do you feel about public kisses?|How do they feel about public kisses?|Love them|Hate them|A quick one is fine|Only at festivals
+How do you feel about holding hands in public?|How do they feel about holding hands in public?|Love it|Shy about it|Always|Only when cold
+How do you feel about pet names?|How do they feel about pet names?|Love them|Cringe|Only one or two|Only silly ones
+How do you feel about breakfast in bed?|How do they feel about breakfast in bed?|Love it|Too many crumbs|Only on birthdays|Every day please
+How do you feel about rainy days?|How do they feel about rainy days?|Love them|Hate them|Cosy|Only from inside
+How do you feel about the snowy island?|How do they feel about the snowy island?|Love it|Too cold|Pretty but brrr|Only with cocoa
+How do you feel about the night?|How do they feel about the night?|Love it|Scared of it|Peaceful|Best for stars
+How do you feel about bugs?|How do they feel about bugs?|Love them|Hate them|Bees are fine|Only butterflies
+How do you feel about the sea at night?|How do they feel about the sea at night?|Beautiful|Scary|Peaceful|Mysterious
+How do you feel about storms?|How do they feel about storms?|Exciting|Scary|Cosy|Loud
+How do you feel about getting old?|How do they feel about getting old?|Excited|Worried|Fine|Never going to happen
+How do you feel about change?|How do they feel about change?|Love it|Hate it|Slowly fine|Depends
+How do you feel about losing a game?|How do they feel about losing a game?|Fine|Grumpy|Very grumpy|Rematch
+How do you feel about sharing food?|How do they feel about sharing food?|Happy to|Never|Only the bits I dislike|Only with you
+How do you feel about cuddling all night?|How do they feel about cuddling all night?|Love it|Too hot|For a while|Only in winter
+How do you feel about pineapple on pizza?|How do they feel about pineapple on pizza?|Love it|Hate it|Fine|Never tried
+How do you feel about cats?|How do they feel about cats?|Love them|Not a fan|Allergic|Obsessed
+How do you feel about dogs?|How do they feel about dogs?|Love them|Not a fan|Scared|Obsessed
+How do you feel about frogs?|How do they feel about frogs?|Love them|Ew|Cute from far away|I want one
+How do you feel about ghosts?|How do they feel about ghosts?|Scared|Curious|Want to befriend one|Not real
+How do you feel about the boss creature?|How do they feel about the boss creature?|Scared|Angry|Sorry for it|Ready to fight
+How do you feel about building roads?|How do they feel about building roads?|Fun|Boring|Satisfying|Only straight ones
+How do you feel about weeding?|How do they feel about weeding?|Relaxing|Boring|Satisfying|Not my job
+What do you think about while fishing?|What do they think about while fishing?|Nothing|Food|Life|You
+What do you think about in the bath?|What do they think about in the bath?|Plans|Nothing|Memories|Bubbles
+What do you think about before you sleep?|What do they think about before they sleep?|Tomorrow|Today|You|Nothing at all
+What do you think about on a long walk?|What do they think about on a long walk?|The view|Plans|Food|Everything
+What do you daydream about?|What do they daydream about?|Adventures|Food|Holidays|You
+What do you worry about most?|What do they worry about most?|Money|Health|Family|The crops
+What do you look forward to most each day?|What do they look forward to most each day?|Breakfast|Bedtime|Seeing you|Finishing a job
+What do you look forward to most each year?|What do they look forward to most each year?|My birthday|Summer|The festival|Midwinter
+What are you thankful for?|What are they thankful for?|Our home|Good food|Good health|You
+What gives you energy?|What gives them energy?|Coffee|Sunshine|Music|Snacks
+What drains your energy?|What drains their energy?|Crowds|Chores|Arguing|Early mornings
+What helps you calm down?|What helps them calm down?|Breathing|A walk|Music|A cuddle
+What helps you focus?|What helps them focus?|Quiet|Music|Coffee|A list
+What helps you sleep?|What helps them sleep?|Reading|Warm milk|White noise|A cuddle
+What helps you wake up?|What helps them wake up?|Coffee|A shower|Sunlight|Music
+What do you need after a long day?|What do they need after a long day?|Food|A bath|Quiet|A hug
+What do you need on a bad day?|What do they need on a bad day?|Space|Chocolate|A hug|A nap
+What do you need to be happy?|What do they need to be happy?|Food|Love|Sunshine|A purpose
+What could you not live without?|What could they not live without?|Music|Coffee|Snacks|You
+What is your idea of luxury?|What is their idea of luxury?|A long bath|A lie-in|Fancy food|A clean house
+What is your idea of a perfect morning?|What is their idea of a perfect morning?|A lie-in|A walk|A big breakfast|Coffee in bed
+What is your idea of a perfect evening?|What is their idea of a perfect evening?|A film|Dinner out|A walk|Sitting by the fire
+What is your idea of a perfect weekend?|What is their idea of a perfect weekend?|Adventure|Rest|Friends|Building
+What is your idea of fun?|What is their idea of fun?|Games|Dancing|Exploring|Building
+What is your idea of romance?|What is their idea of romance?|Candles|Little notes|Dancing in the kitchen|Stargazing
+What is your idea of a perfect gift?|What is their idea of a perfect gift?|Something handmade|Something useful|Something sweet|An experience
+What is your idea of a perfect home?|What is their idea of a perfect home?|Cosy and small|Big and bright|By the sea|Full of plants
+What is your idea of a perfect party?|What is their idea of a perfect party?|Big and loud|Small and cosy|Fancy dress|With good food
+What is your idea of a perfect holiday?|What is their idea of a perfect holiday?|Lazing on a beach|Exploring a city|Hiking|Staying home
+What is your idea of a perfect meal?|What is their idea of a perfect meal?|A feast|A picnic|Breakfast for dinner|Cake
+What is your idea of a perfect nap?|What is their idea of a perfect nap?|On the couch|In a hammock|In the sun|In bed
+What is your idea of a perfect walk?|What is their idea of a perfect walk?|Along the beach|Through the woods|Round the town|To the café
+What would you never eat?|What would they never eat?|Snails|Liver|Insects|Anything green
+What would you never wear?|What would they never wear?|Socks with sandals|A big hat|Bright pink|A suit
+What would you never do?|What would they never do?|Skydive|Eat a bug|Lie to you|Get up early
+What would you never give up?|What would they never give up?|Snacks|Coffee|Naps|You
+What would you never lend?|What would they never lend?|My books|My clothes|My bed|My snacks
+What would you never forget?|What would they never forget?|Our first day|Your face|A good meal|A birthday
+What would you do for a whole day of rain?|What would they do for a whole day of rain?|Read|Bake|Watch films|Sleep
+What would you do if you saw a shooting star with me?|What would they do if they saw a shooting star with you?|Wish|Kiss|Point|Make a wish for us both
+What would you cook to impress me?|What would they cook to impress you?|Pasta|Soup|Pancakes|Something burnt but with love
+What would you do on a snow day with me?|What would they do on a snow day with you?|Build a snowman|Snowball fight|Stay in bed|Sledge
+What would you do on a beach day with me?|What would they do on a beach day with you?|Swim|Sunbathe|Build a sandcastle|Look for shells
+What do you do at a festival?|What do they do at a festival?|Dance|Eat|Watch the lanterns|Hold hands
+What is the best festival food?|In their eyes, what is the best festival food?|Toffee apples|Candyfloss|Hot chestnuts|Sausages
+What is the best kind of party?|In their eyes, what is the best kind of party?|Birthday|Fancy dress|Dance party|Pyjama party
+What is the best party game?|In their eyes, what is the best party game?|Musical chairs|Charades|Pass the parcel|Hide and seek
+What is the best thing to do at a sleepover?|In their eyes, what is the best thing to do at a sleepover?|Stay up late|Tell stories|Eat snacks|Pillow fight
+What is the best kind of weather for a nap?|In their eyes, what is the best kind of weather for a nap?|Rain|Sun|Snow|Wind
+What is the best kind of nap?|In their eyes, what is the best kind of nap?|Five minutes|An hour|All afternoon|Accidental
+What is the best pizza?|In their eyes, what is the best pizza?|Cheese|Mushroom|Hawaiian|Veggie
+What is the best sandwich filling?|In their eyes, what is the best sandwich filling?|Cheese|Ham|Egg|Jam
+What is the best breakfast cereal?|In their eyes, what is the best breakfast cereal?|Cornflakes|Porridge|Muesli|Something sugary
+What is the best biscuit for dunking?|In their eyes, what is the best biscuit for dunking?|Digestive|Ginger nut|Rich tea|Chocolate one
+What is the best fruit for a picnic?|In their eyes, what is the best fruit for a picnic?|Strawberries|Grapes|Apples|Watermelon
+What is the best smell from a kitchen?|In their eyes, what is the best smell from a kitchen?|Bread|Cake|Onions frying|Coffee
+What is the best soup for a cold day?|In their eyes, what is the best soup for a cold day?|Tomato|Chicken|Vegetable|Leek and potato
+What is the best thing to have with a cup of tea?|In their eyes, what is the best thing to have with a cup of tea?|A biscuit|Cake|Toast|Good company
+What is the best topping for pancakes?|In their eyes, what is the best topping for pancakes?|Lemon and sugar|Syrup|Chocolate|Fruit
+What is the best way to eat strawberries?|In their eyes, what is the best way to eat strawberries?|Plain|With cream|Dipped in chocolate|In a cake
+What is the best cake for a birthday?|In their eyes, what is the best cake for a birthday?|Chocolate|Sponge|Carrot|Ice cream cake
+What is the best thing to cook on a fire?|In their eyes, what is the best thing to cook on a fire?|Marshmallows|Sausages|Fish|Potatoes
+What is the best time for ice cream?|In their eyes, what is the best time for ice cream?|Summer afternoon|After dinner|Winter, by the fire|Any time
+What is the best colour for a front door?|In their eyes, what is the best colour for a front door?|Red|Blue|Green|Yellow
+What is the best colour for a car?|In their eyes, what is the best colour for a car?|Red|Blue|Black|Yellow
+What is the best colour for a bedroom?|In their eyes, what is the best colour for a bedroom?|Blue|Green|White|Pink
+What is the best kind of lamp for a bedroom?|In their eyes, what is the best kind of lamp for a bedroom?|A soft lamp|Fairy lights|A candle|No lamp
+What is the best piece of furniture to have?|In their eyes, what is the best piece of furniture to have?|A big bed|A comfy couch|A kitchen table|A bookshelf
+What is the best thing to have in a garden?|In their eyes, what is the best thing to have in a garden?|Flowers|A swing|A pond|A vegetable patch
+What is the best thing to keep by the bed?|In their eyes, what is the best thing to keep by the bed?|Water|A book|A lamp|Snacks
+What is the best place to read?|In their eyes, what is the best place to read?|In bed|In a hammock|By the fire|On the beach
+What is the best place to think?|In their eyes, what is the best place to think?|In the bath|On a walk|In bed|By the sea
+What is the best place to watch the sunset?|In their eyes, what is the best place to watch the sunset?|The beach|The pier|A hilltop|The roof
+What is the best place to watch the stars?|In their eyes, what is the best place to watch the stars?|A rug outside|The hammock|The beach|The roof
+What is the best place for a first date?|In their eyes, what is the best place for a first date?|The café|The cinema|The beach|The restaurant
+What is the best place for a nap?|In their eyes, what is the best place for a nap?|The couch|The hammock|The bed|The beach
+What is the best place to hide on the island?|In their eyes, what is the best place to hide on the island?|Behind the café|In the woods|On the beach|Under the bed
+What is the best way to say sorry?|In their eyes, what is the best way to say sorry?|Out loud|With a hug|With a gift|With a cake
+What is the best way to say thanks?|In their eyes, what is the best way to say thanks?|A hug|A note|A gift|Doing a chore
+What is the best way to cheer someone up?|In their eyes, what is the best way to cheer someone up?|A joke|A hug|A treat|Listening
+What is the best way to make friends?|In their eyes, what is the best way to make friends?|Be kind|Share snacks|Make them laugh|Listen
+What is the best way to spend coins?|In their eyes, what is the best way to spend coins?|On treats|On the house|On gifts|Saving them
+What is the best way to get somewhere?|In their eyes, what is the best way to get somewhere?|Walk|Drive|Bus|Boat
+What is the best thing to do when it is too hot?|In their eyes, what is the best thing to do when it is too hot?|Swim|Nap in the shade|Ice cream|Stay indoors
+What is the best thing to do when it is too cold?|In their eyes, what is the best thing to do when it is too cold?|Hot cocoa|Cuddle|Sit by the fire|Go to bed
+What is the best sound to fall asleep to?|In their eyes, what is the best sound to fall asleep to?|Rain|Waves|Music|Your breathing
+What is the best thing about being in love?|In their eyes, what is the best thing about being in love?|Never lonely|Butterflies|Someone to share with|Hugs on tap
+What is the sweetest thing someone has done for you?|What is the sweetest thing someone has done for them?|Cooked for me|Made me something|Looked after me|Remembered something small
+What is the kindest thing you have done?|What is the kindest thing they have done?|Helped a stranger|Given a gift|Listened|Shared my snacks
+What is the bravest thing you have done?|What is the bravest thing they have done?|Spoken up|Travelled alone|Faced a fear|Moved to an island
+What is the silliest thing you have done?|What is the silliest thing they have done?|Fallen over in public|Worn odd shoes|Talked to a statue|Too many to count
+What is the most embarrassing thing you have done?|What is the most embarrassing thing they have done?|Tripped up|Waved at a stranger|Called someone the wrong name|Sung too loud
+What is the most adventurous thing you have done?|What is the most adventurous thing they have done?|Climbed something big|Swum far out|Travelled far|Moved here
+What is the best thing you have ever eaten?|What is the best thing they have ever eaten?|A home-cooked meal|A fancy dinner|Something on holiday|Your cooking
+What is the best thing you have ever made?|What is the best thing they have ever made?|A meal|A house|A gift|Our home
+What is the best thing you have ever found?|What is the best thing they have ever found?|Money|A shell|A friend|You
+What is the best present you have ever had?|What is the best present they have ever had?|A toy|A pet|Something handmade|A trip
+What is the nicest thing anyone has said to you?|What is the nicest thing anyone has said to them?|You are kind|You are funny|I love you|You are clever
+What is the biggest risk you have taken?|What is the biggest risk they have taken?|Moving here|Saying I love you|Trying something new|Eating a mystery dish
+What is your proudest moment?|What is their proudest moment?|Building our home|Learning something|Helping someone|Meeting you
+What is something that always makes you smile?|What is something that always makes them smile?|Animals|Sunshine|Silly jokes|You
+What is something you cannot resist?|What is something they cannot resist?|Chocolate|A sale|A nap|A cute animal
+What is something you are bad at but love doing?|What is something they are bad at but love doing?|Singing|Dancing|Drawing|Cooking
+What is something you always say?|What is something they always say?|Oh dear|Lovely|Let me think|Snack time
+What is something you do every day?|What is something they do every day?|Make a drink|Go for a walk|Water the plants|Say I love you
+What is something you would never share?|What is something they would never share?|My toothbrush|My dessert|My diary|My blanket
+What is something you keep for luck?|What is something they keep for luck?|A coin|A stone|A charm|Nothing
+What is something you believe in?|What is something they believe in?|Luck|Fate|Ghosts|Kindness
+What is something you want to try?|What is something they want to try?|Sailing|Painting|Surfing|Baking bread
+What is something that annoys you?|What is something that annoys them?|Noise|Mess|Waiting|Being interrupted
+What is something that relaxes you?|What is something that relaxes them?|Water|Music|Gardening|Reading
+What is something that scares you a little?|What is something that scares them a little?|Deep water|The dark|Heights|Getting lost
+What is something you could talk about for hours?|What is something they could talk about for hours?|Food|Films|Building|You
+What is something you hope never changes?|What is something they hope never changes?|Us|This island|Our home|My hat
+What is a word you always spell wrong?|What is a word they always spell wrong?|Necessary|Beautiful|Rhythm|Definitely
+What is a smell that takes you back?|What is a smell that takes them back?|Cut grass|A bakery|The sea|Rain on stone
+What is a sound that makes you happy?|What is a sound that makes them happy?|Laughter|Birds|Rain|The kettle
+What is a food you could eat every day?|What is a food they could eat every day?|Pasta|Toast|Rice|Cheese
+What is a song you know all the words to?|What is a song they know all the words to?|A pop song|An old song|A nursery rhyme|None at all
+What is a place you never want to visit?|What is a place they never want to visit?|A desert|A cave|A swamp|Somewhere cold
+What is a hobby you would like to start?|What is a hobby they would like to start?|Painting|Knitting|Fishing|Dancing
+What is a skill you wish you had?|What is a skill they wish they had?|Singing|Drawing|Cooking|Juggling
+What is a game you always win?|What is a game they always win?|Cards|Hide and seek|Arm wrestling|None
+What is a chore you secretly like?|What is a chore they secretly like?|Washing up|Laundry|Sweeping|Gardening
+What is a habit you want to break?|What is a habit they want to break?|Snacking|Staying up late|Being late|Worrying
+What is a tradition you love?|What is a tradition they love?|Birthdays|Midwinter|Festivals|Sunday breakfast
+What is a rule you like to break?|What is a rule they like to break?|Bedtime|Dessert first|Shoes off|No snacks in bed
+What is a sound you hate?|What is a sound they hate?|Chewing|An alarm|Squeaky doors|Buzzing
+What is a film you could watch again and again?|What is a film they could watch again and again?|A comedy|A love story|A cartoon|An adventure
+What is a book you would recommend?|What is a book they would recommend?|A mystery|A fantasy|A love story|A cookbook
+What is a smell you dislike?|What is a smell they dislike?|Smoke|Fish|Perfume|Damp
+How often do you think about me?|How often do they think about you?|All the time|Every day|When I am hungry|When you are away
+How often would you like to go out?|How often would they like to go out?|Every night|Once a week|Once a month|Rarely
+How often do you tidy up?|How often do they tidy up?|Every day|Once a week|When guests come|Never
+How often do you cook?|How often do they cook?|Every day|Sometimes|Rarely|Never
+How often do you call your family?|How often do they call their family?|Every day|Every week|Every month|Rarely
+How often do you go for a walk?|How often do they go for a walk?|Every day|A few times a week|Rarely|Only when I must
+How often do you read?|How often do they read?|Every day|Sometimes|Rarely|Only menus
+How often do you laugh?|How often do they laugh?|All the time|Often|Sometimes|When something is really funny
+How often do you dance?|How often do they dance?|All the time|At parties|Rarely|Only in the kitchen
+How often do you sing?|How often do they sing?|All the time|In the bath|Rarely|Never
+How often do you say the three little words?|How often do they say the three little words?|Every day|Many times a day|When it matters|Not enough
+How many hugs a day is enough?|In their eyes, how many hugs a day is enough?|One|Five|Ten|There is no such thing as enough
+How many pets is too many?|In their eyes, how many pets is too many?|One|Three|Ten|There is no such thing
+How many cups of tea do you drink a day?|How many cups of tea do they drink a day?|None|One|Three|Too many to count
+How much sleep do you need?|How much sleep do they need?|Six hours|Eight hours|Ten hours|All of it
+How many pillows do you sleep with?|How many pillows do they sleep with?|One|Two|Four|All of them
+How many lamps should a room have?|In their eyes, how many lamps should a room have?|One|Two|Three|As many as fit
+How many rooms should our house have?|In their eyes, how many rooms should our house have?|Two|Four|Six|One big one
+How long could you live without coffee?|How long could they live without coffee?|Forever|A week|A day|An hour
+How long could you go without a snack?|How long could they go without a snack?|All day|A few hours|An hour|Ten minutes
+How long can you stay angry?|How long can they stay angry?|A minute|An hour|A day|Until someone brings cake
+How long do you take in the bath?|How long do they take in the bath?|Ten minutes|Half an hour|An hour|Until the water is cold
+How long would you wait for me?|How long would they wait for you?|A minute|An hour|A day|Forever
+How long have you wanted to live by the sea?|How long have they wanted to live by the sea?|Always|A few years|Since we came here|I just ended up here
+How brave are you at night?|How brave are they at night?|Very brave|Fairly brave|Not very|I stay inside
+How patient are you?|How patient are they?|Very|Quite|Not very|Not at all
+How messy is your side of the room?|How messy is their side of the room?|Spotless|A bit messy|Very messy|What floor?
+How loud is your laugh?|How loud is their laugh?|Very quiet|Normal|Loud|Very loud
+How good is your memory?|How good is their memory?|Excellent|Good|Bad|What was the question?
+How tall would you like to be?|How tall would they like to be?|Taller|Shorter|Just right|As tall as a tree
+How sweet is your tooth?|How sweet is their tooth?|Very sweet|A bit sweet|Not at all|I am all sweet tooth
+How fast do you walk?|How fast do they walk?|Very fast|Normal|Slow|I stop to look at everything
+How fast do you eat?|How fast do they eat?|Very fast|Normal|Slow|I forget to eat
+How fussy are you about food?|How fussy are they about food?|Very fussy|A little|Not at all|I eat anything
+How do you feel about our island right now?|How do they feel about our island right now?|Proud|Happy|Still lots to do|It is home
+What kind of songs do you sing in the kitchen?|What kind of songs do they sing in the kitchen?|Love songs|Pop songs|Made-up songs|I hum instead
+What would you play on the piano first?|What would they play on the piano first?|A lullaby|A happy tune|Something sad|Random keys
+What tune would you put in a music box?|What tune would they put in a music box?|A lullaby|A dance tune|Our song|Something spooky
+What would you want playing at a party?|What would they want playing at a party?|Dance music|Old favourites|Quiet jazz|Whatever is loud
+What do you listen to when you work?|What do they listen to when they work?|Music|Birdsong|Silence|My own humming
+Which film would you watch at the cinema tonight?|Which film would they watch at the cinema tonight?|A comedy|A love story|An adventure|A spooky one
+Where do you like to sit in a cinema?|Where do they like to sit in a cinema?|At the front|In the middle|At the back|Wherever you sit
+Do you talk during films?|Do they talk during films?|Never|A little|All the time|Only to ask what happened
+Do you read the last page of a book first?|Do they read the last page of a book first?|Always|Never|Sometimes|Only if it is scary
+How do you mark your page in a book?|How do they mark their page in a book?|A bookmark|Fold the corner|Leave it open|I remember
+What kind of story would you write?|What kind of story would they write?|A love story|An adventure|A mystery|A funny one
+What kind of hero would you be in a story?|What kind of hero would they be in a story?|A brave knight|A clever thief|A kind healer|A lucky fool
+What would you put in a time capsule?|What would they put in a time capsule?|A photo of us|A letter|A toy|A snack
+What would you put on a sign outside our house?|What would they put on a sign outside our house?|Our names|Welcome|No creatures allowed|Wipe your feet
+What would you write on a note for me?|What would they write on a note for you?|I love you|Thank you|Dinner is in the oven|Back soon
+What would you leave on the table for me in the morning?|What would they leave on the table for you in the morning?|Breakfast|A note|A flower|Nothing, I would still be asleep
+What would you knit if you had lots of wool?|What would they knit if they had lots of wool?|A scarf|A jumper|A blanket|Socks for everyone
+What would you buy at the shop?|What would they buy at the shop?|Snacks|Something for the house|A gift|Nothing, just looking
+What would you order at the restaurant?|What would they order at the restaurant?|Fish|Pasta|Soup|Pudding first
+What would you ask the librarian for?|What would they ask the librarian for?|A mystery|A love story|A cookbook|A book about the island
+What would you do at the hospital?|What would they do at the hospital?|Get a check-up|Visit someone|Avoid it|Help out
+What would you learn at the school?|What would they learn at the school?|Maths|History|Music|How to bake
+What would you do in the gym?|What would they do in the gym?|Lift weights|Run|Stretch|Watch everyone else
+What would you name a frog?|What would they name a frog?|Hoppy|Sir Croaks|Lily|Mr Green
+What would you name a crab?|What would they name a crab?|Pinchy|Shelly|Captain Claws|Sidney
+What would you name a ghost?|What would they name a ghost?|Boo|Casper|Wisp|Mister Spooky
+What would you name a hen?|What would they name a hen?|Henrietta|Nugget|Peggy|Egg
+What would you name a sheep?|What would they name a sheep?|Woolly|Fluffy|Dolly|Cloud
+What would you name a cow?|What would they name a cow?|Daisy|Bessie|Moo-Moo|Buttercup
+What would you name a boat?|What would they name a boat?|The Lucky Duck|Sea Sweetheart|The Wanderer|Floaty
+What would you name a car?|What would they name a car?|Speedy|Old Faithful|Bluebell|The Beast
+What would you name a garden?|What would they name a garden?|The Secret Garden|Petal Patch|Our Corner|The Jungle
+What do you do when a townsperson asks for help?|What do they do when a townsperson asks for help?|Help straight away|Help later|Ask you to help|Pretend I did not hear
+Which townsperson is most like you?|Which townsperson is most like them?|The chatty one|The quiet one|The funny one|The one who naps
+What would you bring a townsperson as a gift?|What would they bring a townsperson as a gift?|Crops|Flowers|A fish|A meal
+What is the first thing you look for on a new island?|What is the first thing they look for on a new island?|Trees|Rocks|A good spot for a house|The beach
+How do you decide where to build a house?|How do they decide where to build a house?|By the sea|Near the trees|Near the town|Wherever you point
+How do you choose a roof?|How do they choose a roof?|By colour|By shape|Whatever is quickest|I let you choose
+How big should a bedroom be?|In their eyes, how big should a bedroom be?|Tiny and cosy|Medium|Big|Big enough for a hammock too
+Where should the kitchen be?|In their eyes, where should the kitchen be?|By the front door|At the back|Next to the bedroom|As close to the couch as possible
+What should be in every room?|In their eyes, what should be in every room?|A lamp|A plant|A rug|A snack
+What is the most important thing in a kitchen?|In their eyes, what is the most important thing in a kitchen?|A good counter|A big table|A fridge full of food|A window
+What makes a house a home?|In their eyes, what makes a house a home?|The people|The smell of food|Pictures and memories|A cat
+What is your favourite way to light a room?|What is their favourite way to light a room?|Lamps|The fire|Candles|Daylight
+How many plants should a house have?|In their eyes, how many plants should a house have?|None|One or two|Lots|A jungle
+What should the garden path be made of?|In their eyes, what should the garden path be made of?|Stone|Wood|Grass|Footpath tiles
+Do you prefer a road to the door or a footpath?|Do they prefer a road to the door or a footpath?|A road|A footpath|Both|Just grass
+How would you get to work if you had a job in town?|How would they get to work if they had a job in town?|Walk|Car|Bicycle|Bus
+What would your shop sell?|What would their shop sell?|Cakes|Books|Flowers|Everything
+What would your café be called?|What would their café be called?|The Cosy Cup|Sunrise Café|Mugs and Hugs|Island Brew
+What would be on your café menu first?|What would be on their café menu first?|Cocoa|Coffee|Cake|Soup
+How would you spend a festival night alone?|How would they spend a festival night alone?|Watch the lanterns|Go home early|Dance anyway|I would find you
+How do you feel when the colour comes back to a place?|How do they feel when the colour comes back to a place?|Proud|Happy|Emotional|Ready for the next one
+What colour do you most like to see come back?|What colour do they most like to see come back?|Green grass|Blue sea|Red flowers|Golden sand
+What do you do when the creatures come at night?|What do they do when the creatures come at night?|Hide|Fight|Light lamps|Go to sleep and hope
+Where do you feel safest at night?|Where do they feel safest at night?|In bed|Under a roof|By a lamp|Next to you
+What would you do if we were stuck inside all day?|What would they do if we were stuck inside all day?|Play games|Cook together|Nap|Build furniture
+What is your favourite way to spend a Sunday?|What is their favourite way to spend a Sunday?|A lie-in|A walk|A big lunch|Doing nothing
+What is your favourite way to spend a Friday night?|What is their favourite way to spend a Friday night?|Out dancing|A film|Dinner|Early bed
+What is your favourite way to spend a birthday morning?|What is their favourite way to spend a birthday morning?|Breakfast in bed|Opening presents|A walk|Sleeping in
+How do you like your birthday cake?|How do they like their birthday cake?|Big and fancy|Small and simple|Chocolate|With lots of candles
+How do you feel about your birthday?|How do they feel about their birthday?|Love it|Hate the fuss|Just another day|Excited for cake
+What would be your perfect birthday gift from me?|What would be their perfect birthday gift from you?|A day out|Something handmade|A surprise party|Just you
+What is the best season for a picnic?|In their eyes, what is the best season for a picnic?|Spring|Summer|Autumn|Winter, with blankets
+What is the best season for a wedding?|In their eyes, what is the best season for a wedding?|Spring|Summer|Autumn|Winter
+What is the best season for a holiday?|In their eyes, what is the best season for a holiday?|Spring|Summer|Autumn|Winter
+What is the best season for building?|In their eyes, what is the best season for building?|Spring|Summer|Autumn|Winter
+How do you know summer has arrived?|How do they know summer has arrived?|Ice cream|Long evenings|Warm nights|Sunburn
+How do you know winter has arrived?|How do they know winter has arrived?|The first snow|Frost on the windows|Hot cocoa|Cold feet
+What do you do on the longest day of the year?|What do they do on the longest day of the year?|Stay up late|Watch the sunset|Have a party|Nothing special
+What do you do on the shortest day of the year?|What do they do on the shortest day of the year?|Light candles|Sleep a lot|Have a feast|Stay in bed
+How do you like to say good morning?|How do they like to say good morning?|With a kiss|With a hug|With breakfast|With a grunt
+How do you like to say goodnight?|How do they like to say goodnight?|With a kiss|With a hug|With a story|Sweet dreams
+What is the last thing you say before sleep?|What is the last thing they say before sleep?|Goodnight|I love you|Sleep tight|Something sleepy and confused
+How would you comfort me after a bad dream?|How would they comfort you after a bad dream?|A hug|Talk it through|Turn the lamp on|Make cocoa
+What would you do if I was ill?|What would they do if you were ill?|Make soup|Stay with you|Let you sleep|Fetch the doctor
+What would you do if I was sad?|What would they do if you were sad?|Hug you|Make you laugh|Listen|Bring snacks
+What would you do if I forgot your birthday?|What would they do if you forgot their birthday?|Forgive you|Sulk|Remind you|Never let you forget it
+What would you do if I burnt dinner?|What would they do if you burnt dinner?|Eat it anyway|Laugh|Cook something else|Order from the restaurant
+What would you do if I got lost?|What would they do if you got lost?|Come and find you|Call you|Wait at home|Light a lamp for you
+What do you think I am most afraid of?|What do they think you are most afraid of?|The dark|Deep water|Spiders|Losing you
+What do you think I want most?|What do they think you want most?|A big house|Adventure|Peace and quiet|Snacks
+What do you think I dream about?|What do they think you dream about?|Food|Flying|You|The island
+What do you think I would never do?|What do they think you would never do?|Wake up early|Give up|Share dessert|Leave you
+What do you think my favourite thing about you is?|What do they think your favourite thing about them is?|My smile|My jokes|My hugs|My cooking
+What do you think I would be like as a parent?|What do they think you would be like as a parent?|Fun|Strict|Soft|Nervous
+What do you think I would be like as a townsperson?|What do they think you would be like as a townsperson?|Chatty|Shy|Nosy|The one who brings cake
+What do you think I do when you are not looking?|What do they think you do when they are not looking?|Eat snacks|Dance|Talk to plants|Stare at you
+How do you think I see you?|How do they think you see them?|Funny|Kind|Clever|Perfect
+How well do you think we know each other?|How well do they think we know each other?|Very well|Quite well|Still learning|We know everything
+What do you want to do together next?|What do they want to do together next?|Build something big|Go on a trip|Learn something new|Nap
+What should we try together next time at the club?|In their eyes, what should we try together next time at the club?|Dance|The dance-off|Ask the DJ for our song|Sit and watch
+What should we bring back from the next island?|In their eyes, what should we bring back from the next island?|Wood|Stone|A souvenir|A new pet
+How should we celebrate when the island is all in colour?|In their eyes, how should we celebrate when the island is all in colour?|A party|A quiet dinner|A festival|A long nap

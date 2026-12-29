@@ -2526,7 +2526,7 @@ function openBld(k,w){const opts=BLD.map((b,st)=>({st,label:b.name+' ('+costText
  pick={k,w,roof:1,bldm:1,at:tileOf(G.p[w]),opts,sel:Math.max(0,BLD.findIndex((b,st)=>!bldOf(st))),title:'Which building?'};beep(560,.03);drawPick()}
 
 // Going in and out. Players on one keyboard share one view, so they go in and come out together.
-function enterBld(p,w,b){const R=BLD[b.k];
+function enterBld(p,w,b){const R=BLD[b.k];if(b.k==2)quizLoad();
  if(!bldOpen(R)){beep(90,.1);hint('Closed. The '+R.name.toLowerCase()+' is open '+openText(R)+'.');return}
  const crew=mine.filter(m=>G.p[m]?.on);for(const m of crew){const q=G.p[m];if(q.pose>=6||q.inB||q.zz){beep(90,.1);hint('Player '+(m+1)+' needs to come along too. Everyone on this keyboard goes in together.');return}}
  crew.forEach((m,j)=>joinRoom(G.p[m],m,b.k,j));tune([523,659]);
@@ -2952,7 +2952,11 @@ function favour(w,k){const p=G.p[w],f=FAVOURS[k];if(!f||p.bi!=k)return;if(G.fav?
 
 // The three games. On the island's own device, game is the one going on (one at a time). Every device keeps its own
 // dance or arm-wrestling state for the players at its keyboard, and sends their scores to the island's device.
-const QUIZ=[
+// The couple's quiz. The full list (over a thousand) is in quiz.txt, one line each: the question for the one answering,
+// the same question for the one guessing, and four answers, split by |. Its first lines are these, in this order, so a
+// question number means the same on every device. It is fetched when a quiz starts, so it costs nothing until then;
+// these few are the fallback if it cannot be. An answer of "Me" or "You" is shown to the one guessing as a player.
+let QUIZ=[
  ['What is your favourite season?','What is their favourite season?',['Spring','Summer','Autumn','Winter']],
  ['What is your idea of a perfect date?','What is their idea of a perfect date?',['A picnic on a rug','Dancing at the club','A film, side by side','Stargazing']],
  ['What do you most like to build?','What do they most like to build?',['Houses','Gardens','Roads','Furniture']],
@@ -2965,12 +2969,18 @@ const QUIZ=[
  ['How are you in the mornings?','How are they in the mornings?',['Up with the sun','Five more minutes','Nothing before coffee','A night owl']],
  ['What is your favourite colour?','What is their favourite colour?',['Red','Blue','Green','Gold']],
  ['What would you take to a desert island?','What would they take to a desert island?',['A good book','A fishing rod','A guitar','The person next to me']]];
+let quizGot=0;
+const quizQ=i=>{const e=QUIZ[i];if(typeof e!='string')return e;const p=e.split('|');return[p[0],p[1],p.slice(2)]};
+// Starts the fetch, and says whether it is over (with the full list, or with the fallback if it failed).
+function quizLoad(){if(quizGot)return quizGot>1;quizGot=1;
+ fetch('quiz.txt').then(r=>r.ok?r.text():'').then(t=>{const a=t.split('\n').filter(l=>l);if(a.length>=QUIZ.length&&a.length<4096&&a.every(l=>/^[^|]+(\|[^|]+){5}$/.test(l)))QUIZ=a}).catch(()=>{}).finally(()=>{quizGot=2});
+ return false}
 const DANCE_N=24,ARM_T=12,ARM_WIN=15;
 let game=null,dance=null,arm=null,quizLast=null,quizLastT=0,funT=0,armT=0;
 function funCozy(w,a,b){if(a==18){showEmote(w,b);tell('emo',w,b);return}if(a==19){quizAnswer(w,b);return}if(a==20){funStart(w,b>>2,b&3);return}if(a==21)funScore(w,b)}
 function funStart(w,kind,o){const p=G.p[w],q=G.p[o],host=['Rex the usher','DJ Vee','Coach Max'][kind];if(!p?.on||!host)return;
  if(game){talk(host,'Hang on, there is a game going on already. Wait for it to finish.',w);return}
- if(kind==0){if(p.bi!=2||!q?.on||q.bi!=2||o==w)return;const qs=[];while(qs.length<6){const i=rnd(QUIZ.length);if(!qs.includes(i))qs.push(i)}
+ if(kind==0){if(p.bi!=2||!q?.on||q.bi!=2||o==w)return;if(!quizLoad()){setTimeout(()=>funStart(w,kind,o),250);return}const qs=[];while(qs.length<6){const i=rnd(QUIZ.length);if(!qs.includes(i))qs.push(i)}
   game={kind,k:2,a:w,b:o,qs,i:0,ph:0,ans:-1,n:0,wait:1.5};const t='The couple\'s quiz! Six questions. One of you answers about yourself, then the other guesses. A match is worth 2 love.';talk(host,t,w);if(!mine.includes(o)||!mine.includes(w))talk(host,t,o);return}
  if(kind==1){if(p.bi!=3)return;const ps=[0,1,2,3].filter(j=>G.p[j].on&&G.p[j].bi==3);game={kind,k:3,ps,seed:1+rnd(60000),sc:{},end:now+22};danceBegin(game.seed,ps);tell('dance',game.seed,ps.reduce((m,j)=>m|1<<j,0));return}
  if(kind==2){if(p.bi!=6||!q?.on||q.bi!=6||o==w)return;game={kind,k:6,a:w,b:o,ca:0,cb:0,t0:now+3,end:now+3+ARM_T,sync:0};armBegin(w,o);tell('arm0',w,o)}}
@@ -2981,11 +2991,12 @@ function funOver(text,who,ps){if(text)funSay(who,text,ps);game=null;gameOff();te
 function gameOff(){dance=null;arm=null;quizLast=null;if(pick?.quiz)closePick()}
 // The quiz: question i is about player a when i is even, b when odd. They answer first; then the other guesses.
 function quizAsk(){const g=game,s=g.i%2?g.b:g.a,who=g.ph==0?s:s==g.a?g.b:g.a;quizOpen(who,g.qs[g.i],s,g.ph,g.i);if(!mine.includes(who))tell('quiz',who,g.qs[g.i],s,g.ph,g.i)}
-function quizOpen(w,qid,s,ph,i){if(!mine.includes(w)||!G.p[w]?.on)return;const Q=QUIZ[qid];if(!Q)return;quizLast=[w,qid,s,ph,i];quizLastT=now;
- pick={k:Math.max(0,mine.indexOf(w)),w,to:s,quiz:1,opts:[...Q[2].map((label,j)=>({j,label})),{j:9,label:'Stop the quiz'}],sel:0,title:'Question '+(i+1)+' of 6. '+(ph==0?Q[0]:'Player '+(s+1)+': '+Q[1])};beep(560,.03);drawPick();
+function quizOpen(w,qid,s,ph,i){if(!mine.includes(w)||!G.p[w]?.on)return;if(!QUIZ[qid]&&!quizLoad()){setTimeout(()=>quizOpen(w,qid,s,ph,i),250);return}quizLast=[w,qid,s,ph,i];quizLastT=now;
+ const Q=quizQ(qid)||['This question did not load.','This question did not load.',[]],as=t=>w==s?t:t=='Me'?'Player '+(s+1):t=='You'?'Player '+(w+1)+' (you)':t;
+ pick={k:Math.max(0,mine.indexOf(w)),w,to:s,quiz:1,opts:[...Q[2].map((label,j)=>({j,label:as(label)})),{j:9,label:'Stop the quiz'}],sel:0,title:'Question '+(i+1)+' of 6. '+(ph==0?Q[0]:'Player '+(s+1)+': '+Q[1])};beep(560,.03);drawPick();
  hint(ph==0?'Answer about yourself. Your answer stays hidden until the other player guesses.':'Guess what player '+(s+1)+' said.')}
 function quizAnswer(w,j){const g=game;if(!g||g.kind!=0)return;if(j==9){if(w==g.a||w==g.b)funOver('The quiz is off. Player '+(w+1)+' stopped it.','Rex the usher',[g.a,g.b]);return}
- if(g.wait>0)return;const s=g.i%2?g.b:g.a,o=s==g.a?g.b:g.a,who=g.ph==0?s:o,Q=QUIZ[g.qs[g.i]];if(w!=who||!Q[2][j])return;
+ if(g.wait>0)return;const s=g.i%2?g.b:g.a,o=s==g.a?g.b:g.a,who=g.ph==0?s:o,Q=quizQ(g.qs[g.i]);if(w!=who||!Q?.[2][j])return;
  if(g.ph==0){g.ans=j;g.ph=1;quizAsk();if(!mine.includes(o)||!mine.includes(s))talk('Quiz','Player '+(o+1)+' is guessing...',s);return}
  const hit=j==g.ans;if(hit){g.n++;G.love[pairKey(g.a,g.b)]=loveOf(g.a,g.b)+2;showLove(g.a,g.b,3,2);tell('love',g.a,g.b,3,2);hud()}
  funSay('Quiz','Player '+(s+1)+' said "'+Q[2][g.ans]+'". Player '+(o+1)+' guessed "'+Q[2][j]+'". '+(hit?'A match! +2 love.':'Not quite!'),[g.a,g.b]);
@@ -3035,7 +3046,7 @@ function funTick(dt){
 // What the island's device tells everyone about the games and emotes.
 function funEvent(e){const k=e[0];if(k=='ph'){if(num_(e[1],0,3))phoneShow(e[1]|0,String(e[2]).slice(0,140));return}if(k=='kidhug'){if(num(e[1],0,W*T)&&num(e[2],0,H*T))kidHeart(e[1],e[2]);return}
  if(k=='emo'&&num_(e[1],0,3)&&!mine.includes(e[1]))showEmote(e[1],e[2]|0);
- if(k=='quiz'&&e[1]==net.slot&&QUIZ[e[2]]&&num_(e[3],0,3)&&num_(e[5],0,5))quizOpen(e[1],e[2],e[3],e[4]?1:0,e[5]);
+ if(k=='quiz'&&e[1]==net.slot&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<4096&&num_(e[3],0,3)&&num_(e[5],0,5))quizOpen(e[1],e[2],e[3],e[4]?1:0,e[5]);
  if(k=='dance'&&num_(e[1],1,1e6)&&num_(e[2],0,15))danceBegin(e[1],[0,1,2,3].filter(j=>e[2]>>j&1));
  if(k=='arm0'&&num_(e[1],0,3)&&num_(e[2],0,3)&&e[1]!=e[2])armBegin(e[1],e[2]);
  if(k=='arm'&&arm&&num_(e[1],0,1e4)&&num_(e[2],0,1e4)){if(!mine.includes(arm.a))arm.c[arm.a]=e[1];if(!mine.includes(arm.b))arm.c[arm.b]=e[2]}
@@ -4087,7 +4098,7 @@ function object(i,x,y){
   if(n>1&&(t>=1||t<=0)){const c=tallWall(s,n,t>=1);cx.drawImage(c,X,y*T-8-(n-1)*8);return}
   for(let L=0;L<n;L++)put(cx,s,X,y*T-8-L*8,t);return}
  else if(o=='T')s=TREES[mix(y,x)&3];
- else if(o=='d'){lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
+ else if(o=='d'){if(sideDoor(i)){sideDoorArt(i,X,y*T-8);return}lintel(i,x,y,X);doorOf(i,X,y*T-8);return}
  else if(o=='e'){bed(i,X,y*T-8);return}
  else if(o=='E'){fruitTree(i,X,y*T-8,tint[i]>=.5?0:1);return}
  else if(o=='9'){drawLighthouse(cx,X,y*T-8,tint[i]>=.5?0:1,isNight());return}
@@ -4232,6 +4243,15 @@ function weatherFx(){
 function heroAt(w){const p=G.p[w],l=p.swing>0?3:0,lean=leanOf(w),dance=p.pose==4&&!calm,b=now*5|0,dir=lean?lean.dir:dance?[0,3,0,2][(now*2.5|0)%4]:p.dir;
  return[HERO[w][dir][p.walk?((p.step||0)*7&1):dance?b&1:0],Math.round(p.x-8)+DIR[dir][0]*l+(lean?lean.d*3:0),Math.round(p.y-19)+DIR[dir][1]*l-(dance?b&1:0)]}
 // An open door into a roofed house seen from outside: dark inside, not the floor.
+// A door in an inner wall that runs up and down is seen from the side: the wall stops above and below it, and the door
+// stands in the gap along the line of the wall, swung back against the wall while someone is in the doorway.
+const wallish=j=>j>=0&&j<N&&(isWall(G.o[j])||G.o[j]=='i'||G.o[j]=='d');
+function sideDoor(i){const x=i%W,y=i/W|0;if(!y||y>=H-1||!wallish(i-W)||!wallish(i+W))return false;
+ if(x&&wallish(i-1)||x<W-1&&wallish(i+1))return false;return G.o[i-W]=='i'||G.o[i+W]=='i'}
+function sideDoorArt(i,X,Y){const m=tint[i]>=.5?0:1,r=(k,x,y,w,h)=>{cx.fillStyle=P[k][m];cx.fillRect(X+x,Y+y,w,h)};
+ if(anyoneOn(i)){r('k',5,1,6,6);r('R',6,2,4,4);r('r',7,2,2,3);return}
+ r('k',5,1,6,22);r('R',6,2,4,20);r('r',7,2,2,19);r('k',6,11,4,1);r('y',6,13,1,2);r('y',9,13,1,2);
+ if(G.h[i]>0){r('k',4,10,8,7);r('y',5,11,6,5);r('k',7,12,2,2)}}
 function doorOf(i,X,Y){const open=anyoneOn(i);if(open&&G.rf[i]&&!revealed.has(i)){cx.fillStyle='#0f0c1a';cx.fillRect(X+3,Y+9,10,15)}
  put(cx,open?S.D:S.d,X,Y,tint[i]);
  if(G.h[i]>0){const c=tint[i]>=.5?0:1;cx.fillStyle=P.k[c];cx.fillRect(X+5,Y+13,6,6);cx.fillRect(X+6,Y+10,4,1);cx.fillRect(X+6,Y+10,1,3);cx.fillRect(X+9,Y+10,1,3);
