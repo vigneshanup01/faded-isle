@@ -1,8 +1,8 @@
 // ---------- setup ----------
 const $=id=>document.getElementById(id);
-// The world is two screens wide: building land on the left, raw materials past the bridge on the right.
+// The world: building land on the left, raw materials past the sea on the right. 96x90 tiles (it was 96x45; old saves grow south).
 // The view shows one screen and slides along.
-const W=96,H=45,T=16,N=W*H,KEY='faded-isle-1',VW=384,VH=240,ZONE=72,MZ=80,MID=22,TOWN_X=35;
+const W=96,H=90,OLD_H=45,T=16,N=W*H,OLD_N=W*OLD_H,ISLE_Y=44.5,ISLE_R=35.5,KEY='faded-isle-1',VW=384,VH=240,ZONE=72,MZ=80,MID=22,TOWN_X=35;
 // The boss of a level comes once the town is big enough: this many homes with someone living in them, and this much colour.
 const HOMES_NEED=[4,5,6,7,8,9],COLOUR_NEED=25;
 const view=$('view'),cx=view.getContext('2d',{alpha:false});
@@ -421,7 +421,7 @@ const guest=()=>net.role=='guest';
 // the raw materials island, where the trees and rocks grow. A boat goes between them.
 // The raw materials island is a wobbly oval, tall rather than wide, as the map ends just past it: twice the land it had
 // at first. 0 sea, 1 shore, 2 grass.
-const isleAt=(x,y,ph,sand)=>{const dx=(x-87.3)/7.5,dy=(y-MID)/12.85,t=Math.atan2(dy,dx),e=Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7);
+const isleAt=(x,y,ph,sand)=>{const dx=(x-87.3)/7.5,dy=(y-ISLE_Y)/ISLE_R,t=Math.atan2(dy,dx),e=Math.hypot(dx,dy)+.07*Math.sin(3*t+ph)+.05*Math.sin(5*t+ph*1.7);
  return x<=SEA1||x>=W-1||e>.98?0:e>sand?1:2};
 // A tree or rock, or nothing, for a new grass tile of the raw materials island.
 const wild=(L,x)=>{if(x<MZ)return'';const r=Math.random();return r<L.wood?'T':r<L.wood+L.rock?'R':''};
@@ -436,7 +436,7 @@ function fresh(lv=0){
   g.push(k);
   o.push(k==2?wild(L,x):'');
  }
- for(let n=0,tries=0;n<6&&tries<500;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
+ for(let n=0,tries=0;n<10&&tries<800;tries++){const i=rnd(N);if(g[i]==2&&i%W>=MZ&&o[i]!='B'){o[i]='B';n++}}
  // The cold island starts with two lamps by the landing, so nobody freezes on the first day.
  if(lv==5)for(const x of[TOWN_X-3,TOWN_X+3])o[at(x,MID-2)]='l';
  return{veh:[],bld:[],mb:{},g,o,fl:Array(N).fill(0),h:Array(N).fill(0),rf:Array(N).fill(0),inv:Object.fromEntries(RES.map(k=>[k,0])),tools:0,paint:{},prod:{},glint:[],farm:[],got:{},bus:false,fit:[0,0,0,0],wr:1,cnt:{},ach:{},won:false,step:0,p:[{on:true},{}],
@@ -447,7 +447,7 @@ const list=(v,ok)=>Array.isArray(v)&&v.length==N&&v.every(ok)?v:Array(N).fill(0)
 // Saves from before: one screen wide (24x15), then two islands side by side (48x15). The building land of an old save
 // is set down in the middle of the new, much bigger building land, houses and all; everything around it is new.
 const OLD_SIZES=[24*15,48*15],OLD_W=[24,48],OX=TOWN_X-11,OY=MID-7;
-const valid=s=>s&&Array.isArray(s.g)&&(s.g.length==N||OLD_SIZES.includes(s.g.length))&&s.o?.length==s.g.length&&s.fl?.length==s.g.length&&s.inv&&s.p?.length>=2;
+const valid=s=>s&&Array.isArray(s.g)&&(s.g.length==N||s.g.length==OLD_N||OLD_SIZES.includes(s.g.length))&&s.o?.length==s.g.length&&s.fl?.length==s.g.length&&s.inv&&s.p?.length>=2;
 function regrid(s,lv){
  const ow=OLD_W[OLD_SIZES.indexOf(s.g.length)];if(!ow)return s;
  const f=fresh(lv),old=(k,i)=>s[k]?.[i];
@@ -458,6 +458,13 @@ function regrid(s,lv){
  for(const q of s.pals||[])if(typeof q?.x=='number'&&typeof q?.y=='number'){q.x+=OX*T;q.y+=OY*T}
  s.boat=null;return s;
 }
+// An island from before the building land was doubled (96x45) grows south to 96x90, once. Everything already there keeps
+// its place (a tile keeps its number), the new rows come from a new island, and the old south coast becomes land where
+// nothing stands on it. The raw materials island grows to the new, taller outline.
+function taller(s,lv){if(s.g?.length!=OLD_N)return s;const f=fresh(lv);
+ for(const k of['g','o','fl','h','rf','rs'])s[k]=[...(Array.isArray(s[k])&&s[k].length==OLD_N?s[k]:Array(OLD_N).fill(k=='o'?'':0)),...f[k].slice(OLD_N)];
+ for(let x=0;x<SEA0;x++){const i=at(x,OLD_H-1);if(s.g[i]==1&&f.g[i]==2&&!s.fl[i]&&!s.o[i])s.g[i]=2}
+ bigIsle(s,lv);return s}
 // An island from before the raw materials island was doubled grows to the new size, once. Sea becomes shore or grass
 // and shore becomes grass where the new outline says so; nothing already there is taken away or moved, and a bridge
 // or anything else on the water stays as it is. New grass gets trees and rocks like a new island.
@@ -468,7 +475,7 @@ function bigIsle(s,lv){const L=LEVELS[lv]||LEVELS[0],ph=Math.random()*6,sand=L.s
 const tidy=s=>{for(let i=0;i<N;i++)if(i%W<ZONE&&'TRBS'.includes(s.o[i]||'-'))s.o[i]=''};
 // Fill in whatever an older save did not have yet.
 function upgrade(s){
- const lv0=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;regrid(s,lv0);
+ const lv0=Number.isInteger(s.lvl)&&s.lvl>=0&&s.lvl<=LAST?s.lvl:0;regrid(s,lv0);taller(s,lv0);
  tidy(s);if(!s.isle2){bigIsle(s,lv0);s.isle2=1}
  if(!s.day)s.won=false;
  s.day??=1;s.t??=0;s.pals??=[];s.fed??={};s.harvest??=0;for(const k of RES)s.inv[k]=Math.max(0,+s.inv[k]||0);
@@ -496,12 +503,12 @@ const slots=v=>Array.isArray(v)?[...new Set(v.filter(n=>Number.isInteger(n)&&n>=
 const okBoat=b=>b&&num_(b.x,0,W*T)&&num_(b.y,0,H*T)?{x:+b.x,y:+b.y,by:[]}:null,num_=(v,a,b)=>typeof v=='number'&&v>=a&&v<=b;
 const pack=s=>({i2:1,pa:s.paint||{},pd:s.prod||{},gl:s.glint||[],pt:s.prodT,fm:s.farm||[],gt:s.got||{},bs:s.bus?1:0,boat:s.boat&&{x:s.boat.x|0,y:s.boat.y|0},g:s.g.join(''),o:s.o.map(o=>o||'.').join(''),fl:s.fl.map((v,i)=>v==1&&s.mb?.[i]?String.fromCharCode(96+s.mb[i]):v).join(''),h:s.h.join(''),rf:s.rf.join(''),rs:(s.rs||[]).some(Boolean)?s.rs.join(''):'',won:!!s.won,beat:s.beat,pals:s.pals.map(f=>f.kind),nt:s.notes||{},th:s.things||{},ve:(s.veh||[]).map(v=>[v.k,v.lx!=null&&v.by>=0?v.lx|0:v.x|0,v.ly!=null&&v.by>=0?v.ly|0:v.y|0,v.d,v.c]),bd:(s.bld||[]).map(b=>[b.k,b.x,b.y,b.d|0])});
 function unpack(m,lv=0){
- const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&!OLD_SIZES.includes(n))return null;
+ const n=typeof m?.g=='string'?m.g.length:0;if(n!=N&&n!=OLD_N&&!OLD_SIZES.includes(n))return null;const keep=n==N||n==OLD_N;
  const str=(v,ok)=>typeof v=='string'&&v.length==n&&[...v].every(ok);
  if(!m||!str(m.g,c=>'012'.includes(c))||!str(m.o,c=>c=='.'||CODES.includes(c))||!str(m.fl,c=>'0123456789abcdefghijk'.includes(c))||!str(m.h,c=>c>='0'&&c<='5')||!str(m.rf,c=>c>='0'&&c<='5'))return null;
- const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(c=>c>='a'?1:+c),mb:n==N?okMb(Object.fromEntries([...m.fl].flatMap((c,i)=>c>='a'?[[i,c.charCodeAt(0)-96]]:[]))):{},h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:n==N?okNotes(m.nt):{},things:n==N?okThings(m.th):{},veh:n==N?okVeh(m.ve):[],bld:n==N?okBld(m.bd):[],paint:n==N?okPaint(m.pa):{},prod:n==N?okProd(m.pd):{},glint:n==N?okGlint(m.gl):[],farm:n==N?okFarm(m.fm):[],got:n==N?okGot(m.gt):{},bus:n==N&&!!m.bs,prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
+ const u={boat:okBoat(m.boat),g:[...m.g].map(Number),o:[...m.o].map(c=>c=='.'?'':c),fl:[...m.fl].map(c=>c>='a'?1:+c),mb:keep?okMb(Object.fromEntries([...m.fl].flatMap((c,i)=>c>='a'?[[i,c.charCodeAt(0)-96]]:[]))):{},h:[...m.h].map(Number),rf:[...m.rf].map(Number),rs:str(m.rs,c=>c>='0'&&c<='3')?[...m.rs].map(Number):Array(n).fill(0),won:!!m.won,beat:slots(m.beat),notes:keep?okNotes(m.nt):{},things:keep?okThings(m.th):{},veh:keep?okVeh(m.ve):[],bld:keep?okBld(m.bd):[],paint:keep?okPaint(m.pa):{},prod:keep?okProd(m.pd):{},glint:keep?okGlint(m.gl):[],farm:keep?okFarm(m.fm):[],got:keep?okGot(m.gt):{},bus:keep&&!!m.bs,prodT:Number.isFinite(m.pt)?m.pt:Date.now(),
   pals:(Array.isArray(m.pals)?m.pals:[]).filter(k=>FOES[k]&&k!='boss').slice(0,8).map(kind=>({kind,x:cx8(at(TOWN_X,MID)),y:cy8(at(TOWN_X,MID))}))};
- return n==N?u:regrid(u,lv);
+ return n==N?u:keep?taller(u,lv):regrid(u,lv);
 }
 function load(s){
  s=grids(s);G=upgrade(valid(s)?s:fresh());town=[];setLevel(G.lvl);hp={};bits=[];folk=[];foes=[];B=null;closeSay();
@@ -777,10 +784,12 @@ function recolour(){
  const spread=(i,r)=>{const X=i%W,Y=i/W|0,R=Math.ceil(r);for(let y=Y-R;y<=Y+R;y++)for(let x=X-R;x<=X+R;x++)if(inside(x,y)&&Math.hypot(x-X,y-Y)<=r)goal[at(x,y)]=1};
  for(let i=0;i<N;i++){if(REACH[G.o[i]])spread(i,REACH[G.o[i]]);if(G.fl[i])spread(i,REACH.F)}
  for(const f of folk)spread(f.base,3.3);
- // Only the building land counts. The raw materials past the bridge stay wild.
- let land=0,lit=0;for(let i=0;i<N;i++)if(G.g[i]&&i%W<ZONE){land++;lit+=goal[i]}
+ // Only the building land counts. The raw materials past the bridge stay wild. The building land was doubled, to the south,
+ // so there is room for a bigger town, but the colour needed is still measured against the land of the old, smaller one:
+ // colour anywhere counts, and an island takes no longer to finish.
+ let land=0,lit=0;for(let i=0;i<N;i++)if(G.g[i]&&i%W<ZONE){if(i<OLD_N)land++;lit+=goal[i]}
  // How far the town has come: homes with someone living in them, and colour. The boss comes when both are there.
- colourPct=Math.floor(lit/land*100);homes=folk.filter(f=>f.base%W<ZONE).length;
+ colourPct=Math.min(100,Math.floor(lit/Math.max(1,land)*100));homes=folk.filter(f=>f.base%W<ZONE).length;
  const was=G.pct;G.pct=Math.floor(100*Math.min(1,homes/HOMES_NEED[LV],colourPct/COLOUR_NEED));
  if(!guest()&&G.pct>=100&&was<100&&!G.won){tune([523,659,784]);talk('The island','The town is thriving. Out in the water, something big noticed. It comes tonight.')}
  if(G.won)goal.fill(1);
